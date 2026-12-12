@@ -195,14 +195,30 @@ def rotm(axis, ang):
     return Matrix.Rotation(ang, 3, axis)
 
 # ---------------------------------------------------------------- parts
-def eye_into(e, s=1., off=Vector((0, 0, 0)), lid=True, pupil=(1, 1, .55), iris=None):
-    mk(e.name + '_white', xform(sphere(.26 * s), off + Vector((0, 0, .05 * s))), EYE_W(), e)
-    mk(e.name + '_iris', xform(sphere(.14 * s, scale=(1, 1, .35)), off + Vector((0, 0, .29 * s))), (iris or PATTERN)(), e)
-    mk(e.name + '_pupil', xform(sphere(.075 * s, scale=pupil), off + Vector((0, 0, .325 * s))), PUPIL(), e)
-    if lid:
-        bm = sphere(.295 * s, u=24, v=16)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -.02 * s or v.co.z > .17 * s], context='VERTS')
-        mk(e.name + '_lid', xform(bm, off + Vector((0, 0, .05 * s))), BODY(), e)
+def eye_into(e, s=1., off=Vector((0, 0, 0)), lid=True, pupil='ROUND'):
+    """Anatomical eye: one eyeball with a corneal bulge (radial UVs, the game paints
+    sclera, veins, iris fibres and pupil) plus folded upper and lower eyelids."""
+    R = .26 * s; c = off + Vector((0, 0, .05 * s))
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=36, v_segments=26, radius=1.)
+    uvl = bm.loops.layers.uv.new('UVMap')
+    for f in bm.faces:
+        for l in f.loops:
+            d = l.vert.co.normalized(); th = math.acos(max(-1, min(1, d.z))); h = math.hypot(d.x, d.y) or 1.
+            rr = min(.5, th / 1.7 * .5); l[uvl].uv = (.5 + d.x / h * rr, .5 + d.y / h * rr)
+    for v in bm.verts:
+        th = math.acos(max(-1, min(1, v.co.normalized().z)))
+        v.co = v.co * R * (1 + (.085 * (1 - (th / .66) ** 2) if th < .66 else 0)) + c
+    mk(e.name + '_ball', bm, mat('EYEBALL_' + pupil, '#c8963c', .05), e)
+    if not lid: return
+    for nm, sg, gap in (('up', -1, .46), ('lo', 1, .66)):      # -X is "up" once mounted on a head
+        def fn(u, v):
+            be = (u - .5) * 2 * 1.5; op = gap * max(0., math.cos(be)) ** .75
+            if v < .18: psi = op; rad = 1.015 + .17 * math.sin(v / .18 * math.pi / 2); psi += .05 * (1 - v / .18)
+            else:
+                w = (v - .18) / .82; psi = op + (1.95 - op) * w
+                rad = 1.185 - .05 * w + .022 * math.sin(w * 19) * (1 - w) + .02 * math.sin(w * math.pi)
+            return (c.x + sg * math.cos(be) * math.sin(psi) * R * rad, c.y + math.sin(be) * R * rad * 1.02, c.z + math.cos(be) * math.cos(psi) * R * rad)
+        mk(f'{e.name}_lid{nm}', surface(fn, 26, 22), BODY(), e)
 
 def m_eye():
     e = root('eye'); eye_into(e)
@@ -310,17 +326,24 @@ def m_wing():
     mk('membrane', bm, MEMBRANE(), e)
 
 def m_limb():
+    """Muscled limb segment: rounded joint, muscle bellies fading into a tendon."""
     e = root('limb')
-    prof = [(.05, -.11), (.5, -.08), (.85, 0), (1.12, .3), (1.02, .55), (.78, .85), (.62, 1.), (.4, 1.07), (.05, 1.1)]
-    mk('limb', lathe(prof, 14, 26, prof=lambda t, a: 1 + .12 * max(0, math.cos(a)) * math.sin(math.pi * t)), BODY(), e)
+    prof = [(.05, -.12), (.6, -.09), (.92, 0), (1.06, .14), (1.12, .3), (.96, .52), (.72, .74), (.6, .88), (.66, 1.), (.5, 1.08), (.05, 1.12)]
+    def mus(t, a):
+        b = math.sin(math.pi * min(1, max(0, t * 1.15))) ** 2
+        return 1 + b * (.13 * math.cos(a) + .09 * math.cos(3 * a + 1.2 + t * 2.2) + .04 * math.cos(5 * a - t * 5)) + .05 * math.sin(math.pi * t) * math.cos(a * 2)
+    mk('limb', lathe(prof, 26, 34, prof=mus), BODY(), e)
 
 def foot_into(e, claws):
-    pad = sphere(1, (.05, 0, .06), (.24, .2, .09))
-    mk(e.name + '_pad', pad, BODY_DARK(), e)
-    for k, y in enumerate((-.11, 0, .11)):
-        mk(f'{e.name}_toe{k}', sphere(.07, (.25, y, .05), (1.3, 1, .8), 12, 8), BODY_DARK(), e)
-        if claws:
-            mk(f'{e.name}_claw{k}', taper(spline([(.3, y, .07), (.4, y * 1.1, .08), (.48, y * 1.15, .01)], 8), .045, .003, 1, 8), IVORY(), e)
+    pad = sphere(1, (0, 0, .075), (.17, .15, .085), 24, 16); sculpt(pad, .02, 7, 4); mk(e.name + '_pad', pad, BODY(), e)
+    mk(e.name + '_heel', sphere(1, (-.13, 0, .045), (.075, .085, .05), 16, 10), BODY_DARK(), e)
+    for k, a in enumerate((-.5, -.02, .46)):
+        d = Vector((math.cos(a), math.sin(a), 0)); L = .34 if k == 1 else .3
+        path = spline([d * .06 + Vector((0, 0, .1)), d * (.06 + L * .45) + Vector((0, 0, .12)), d * (.06 + L * .75) + Vector((0, 0, .07)), d * (.06 + L) + Vector((0, 0, .045))], 18); n = len(path)
+        mk(f'{e.name}_toe{k}', loft(path, [.062 * (1 + .16 * math.cos(i / n * math.tau * 2.2) - .22 * i / n) for i in range(n)], 14), BODY(), e)
+        mk(f'{e.name}_tp{k}', sphere(1, path[-3] - Vector((0, 0, .025)), (.05, .045, .025), 12, 8), BODY_DARK(), e)
+        p = path[-1]; ln = .19 if claws else .075
+        mk(f'{e.name}_claw{k}', taper(spline([p - d * .035 + Vector((0, 0, .012)), p + d * ln * .55 + Vector((0, 0, .03 if claws else .012)), p + d * ln + Vector((0, 0, -.035))], 12), .036 if claws else .032, .004, .8, 12), KERATIN(), e)
 
 def m_foot():
     foot_into(root('foot'), False)
@@ -582,10 +605,10 @@ def m_beady():
     mk('shine', sphere(.035, (.05, .04, .17)), EYE_W(), e)
 
 def m_slit():
-    e = root('slit'); eye_into(e, 1., pupil=(.22, 1, .55), iris=ELEC)
+    e = root('slit'); eye_into(e, 1., pupil='SLIT')
 
 def m_goggle():
-    e = root('goggle'); eye_into(e, 1.45, lid=False, iris=GLOW)
+    e = root('goggle'); eye_into(e, 1.45, lid=False, pupil='GOAT')
     mk('rim', xform(torus(.31, .07, 26, 10, .8), (0, 0, .12)), BODY_DARK(), e)
 
 def m_triple():
@@ -1007,17 +1030,219 @@ NEW2_PARTS = [m_crocjaw, m_sawjaw, m_crusher, m_grinder,
               m_hand_grasp, m_hand_claw, m_hand_scythe, m_hand_pincer, m_hand_shovel, m_tentseg,
               m_gills, m_barnacles, m_scales, m_warts, m_eyespots, m_fungus, m_crystals, m_ears]
 
+# ================================================================ skeletal parts
+BONE = lambda: mat('BONE', '#e2d3b4', .5)
+DARK = lambda: mat('SOCKET', '#1c100b', .9)
+
+def longbone(name, a, b, r, e, m=None, flare=1.7, segs=12):
+    """A single long bone: thin shaft, flared knobbly ends."""
+    a, b = V(a), V(b); N = 16; path = [a.lerp(b, i / (N - 1)) for i in range(N)]; rad = []
+    for i in range(N):
+        t = i / (N - 1); end = max(0., abs(t - .5) * 2 - .45) / .55
+        rad.append(r * (.72 + (flare - .72) * end ** 2) * (math.sqrt(max(.02, 1 - ((abs(t - .5) * 2 - .88) / .12) ** 2)) if abs(t - .5) * 2 > .88 else 1))
+    bm = loft(path, rad, segs, lambda t, a: 1 + .14 * math.cos(2 * a) * abs(t - .5) * 2); sculpt(bm, r * .16, 3 / max(r, .02) * .25, sum(map(ord, name)) % 17, 2)
+    mk(name, bm, m or BONE(), e)
+
+def bonechain(name, pts, r, e, claw=0.):
+    for i in range(len(pts) - 1): longbone(f'{name}_{i}', pts[i], pts[i + 1], r * (1 - .13 * i), e)
+    if claw:
+        d = (V(pts[-1]) - V(pts[-2])).normalized(); p = V(pts[-1])
+        mk(name + '_claw', taper(spline([p - d * .01, p + d * claw * .55 + V((0, 0, .03)), p + d * claw + V((.02, 0, -.04))], 10), r * 1.1, .003, .9, 10), KERATIN(), e)
+
+def vertebra_into(e, n, off, s=1., spine=.4, lean=-.16):
+    off = V(off)
+    bm = lathe([(.02, -.1), (.105, -.095), (.07, 0), (.105, .095), (.02, .1)], 16, 14)
+    xform(bm, (0, 0, 0), rotm('Y', math.pi / 2)); bmesh.ops.scale(bm, vec=V((s, s, s)), verts=bm.verts); mk(n + '_cent', xform(bm, off), BONE(), e)
+    path = [off + V((lean * s * t * t, 0, s * (.05 + spine * t))) for t in (i / 13 for i in range(14))]
+    bm = loft(path, [(.028 * s * (1 + .5 * (t > 11)), s * (.075 - .03 * math.sin(math.pi * t / 13))) for t in range(14)], 12, lambda t, a: 1 + .08 * math.sin(t * 17 + a)); sculpt(bm, .008 * s, 11, 3, 2)
+    mk(n + '_spine', bm, BONE(), e)
+    for sd in (-1, 1):
+        longbone(f'{n}_tp{sd}', off + V((0, sd * .05 * s, .06 * s)), off + V((-.05 * s, sd * .23 * s, .1 * s)), .03 * s, e)
+
+def m_vertebra(): vertebra_into(root('vertebra'), 'vx', (0, 0, 0), 1., .28)
+
+def m_ribpair():
+    e = root('ribpair')
+    for sd in (-1, 1):
+        path = spline([(0, sd * .08, .92), (-.05, sd * .62, .72), (-.1, sd * .93, .05), (-.06, sd * .74, -.6), (.05, sd * .26, -.9)], 26); n = len(path)
+        mk(f'rib{sd}', loft(path, [(.05 * (1 - .4 * i / n), .075 * (1 - .4 * i / n)) for i in range(n)], 10), BONE(), e)
+
+def m_vertspines():
+    e = root('vertspines')
+    for k in range(5): vertebra_into(e, f'v{k}', ((2 - k) * .25, 0, .03 - .012 * (k - 2) ** 2), 1. - .07 * abs(k - 2), .44 - .05 * abs(k - 2))
+
+def m_ribcage():
+    e = root('ribcage')
+    for k in range(5):
+        x = (k - 2) * .17; L = .46 - .045 * abs(k - 1.5)
+        path = [V((x - .1 * (y / L) ** 2 + .03 * y, y, .075 - .2 * (y / .45) ** 2)) for y in (L * (i / 12 - 1) for i in range(25))]
+        bm = loft(path, [(.05 * (1 + .25 * abs(i / 12 - 1) ** 3), .034) for i in range(25)], 12); sculpt(bm, .008, 9, k, 2)
+        mk(f'rib{k}', bm, BONE(), e)
+
+def m_skullmask():
+    e = root('skullmask')
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.)
+    g = lambda d, c, w: math.exp(-((d - V(c).normalized()).length / w) ** 2)
+    for v in bm.verts:
+        d = v.co.normalized()
+        r = 1 + .05 * g(d, (-.7, 0, .7), .5)
+        fx = max(0., d.x); snout = fx ** 2
+        x = d.x * (.36 + .3 * snout); y = d.y * (.3 - .13 * snout); z = d.z * (.3 - .1 * snout)
+        for sd in (-1, 1):
+            r -= .42 * g(d, (.62, sd * .62, .42), .27)                       # eye socket
+            r += .13 * g(d, (.42, sd * .5, .78), .2)                          # brow ridge
+            r += .16 * g(d, (.5, sd * .9, -.02), .26)                         # cheekbone
+            r -= .16 * g(d, (-.15, sd * 1., .1), .3)                          # temple
+            r -= .3 * g(d, (.97, sd * .12, .24), .09)                        # nostril
+        r += .05 * g(d, (-.2, 0, 1), .16) * (1 if abs(d.y) < .2 else 0)
+        v.co = V((x, y, z)) * r
+    sculpt(bm, .012, 7, 8, 3)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -.09], context='VERTS')
+    mk('skull', bm, BONE(), e)
+    for sd in (-1, 1):
+        mk(f'orbit{sd}', sphere(1, (.25, sd * .115, .1), (.075, .045, .06), 16, 10), DARK(), e)
+        for k in range(6):
+            x = .28 + k * .055; y = sd * (.15 - .012 * k * k * .4)
+            mk(f'tooth{sd}{k}', taper(spline([(x, y, -.05), (x + .005, y * 1.03, -.1), (x + .005, y, -.16 - .03 * (k == 4))], 7), .024, .004, .8, 8), IVORY(), e)
+
+def m_ramhorn():
+    e = root('ramhorn'); N = 74; path = []; rad = []
+    for i in range(N):
+        t = i / (N - 1); a = t * 5.6; R = .34 * (1 - .52 * t)
+        path.append(V((-.34 + R * math.cos(a), -.34 * t ** 1.2, .04 + R * math.sin(a)))); rad.append((.135 * (1 - t) ** .75 + .006, .115 * (1 - t) ** .75 + .006))
+    mk('horn', loft(path, rad, 20, lambda t, a: 1 + .07 * (abs(math.sin(t * 62)) - .5) * (1 - t * .5) + .06 * math.cos(3 * a)), mat('HORN', '#8a6f4c', .5), e)
+
+def m_bonecrown():
+    e = root('bonecrown'); ring = torus(.27, .055, 40, 12, .9); sculpt(ring, .02, 8, 2, 2); mk('ring', ring, BONE(), e)
+    for k in range(9):
+        a = k / 9 * math.tau; d = V((math.cos(a), math.sin(a), 0)); L = .5 if k == 0 else (.42 if k % 2 == 0 else .28); p = d * .27
+        bm = taper(spline([p, p + d * .05 + V((0, 0, L * .4)), p + d * .13 + V((0, 0, L * .8)), p + d * .1 + V((0, 0, L))], 16), .058, .004, .9, 12, lambda t, a: 1 + .08 * math.cos(4 * a + t * 3))
+        mk(f'spike{k}', bm, BONE(), e)
+
+def m_stegoplates():
+    e = root('stegoplates')
+    for k in range(5):
+        x = (2 - k) * .26; y = .07 * (-1) ** k; H = (.34, .5, .62, .48, .3)[k]; N = 16
+        path = [V((x - .1 * (i / (N - 1)) ** 2 * H, y * (1 + .5 * i / N), H * i / (N - 1))) for i in range(N)]
+        rad = []
+        for i in range(N):
+            t = i / (N - 1); w = (.35 + 1.0 * math.sin(math.pi * min(1, t * .62 + .2)) ** 1.3) * (1 - t ** 3.2)
+            rad.append((.034 * (1 - .75 * t) + .004, H * .31 * w + .006))
+        bm = loft(path, rad, 22, lambda t, a: 1 + .035 * math.sin(a * 2 + t * 22)); sculpt(bm, .008, 8, k, 3); mk(f'plate{k}', bm, BONE(), e)
+
+def m_thagomizer():
+    e = root('thagomizer'); N = 14
+    mk('core', loft([V((0, 0, .62 * i / (N - 1))) for i in range(N)], [.17 * (1 - .5 * i / N) * (1 + .1 * math.sin(i * 1.9)) for i in range(N)], 18), BODY(), e)
+    for k, (z, sd) in enumerate(((.2, 1), (.2, -1), (.48, 1), (.48, -1))):
+        L = .75 if z < .3 else .62; b = V((-.04, sd * .08, z))
+        bm = taper(spline([b, b + V((-.08, sd * L * .45, .12)), b + V((-.12, sd * L * .85, .3)), b + V((-.12, sd * L, .42))], 22), .085, .004, .85, 14, lambda t, a: 1 + .05 * math.cos(5 * a) * (1 - t))
+        mk(f'spike{k}', bm, BONE(), e)
+
+def m_bonespur():
+    e = root('bonespur')
+    for k, (x, L, r) in enumerate(((.05, .72, .085), (-.12, .42, .06), (.19, .3, .05))):
+        path = spline([(x, 0, -.02), (x - .02, 0, L * .4), (x - .14 * L, 0, L * .8), (x - .34 * L, 0, L)], 22); n = len(path)
+        bm = loft(path, [(r * .42 * (1 - i / n) ** .8 + .003, r * (1 - i / n) ** .7 + .004) for i in range(n)], 14); sculpt(bm, .006, 9, k, 2)
+        mk(f'spur{k}', bm, BONE(), e)
+
+def bonejaw_half(name, side, L):
+    e = root(name)
+    for sd in (-1, 1):
+        path = spline([(side * .05, sd * .2, -.02), (side * .07, sd * .21, L * .35), (side * .055, sd * .14, L * .75), (side * .04, sd * .02, L)], 26); n = len(path)
+        bm = loft(path, [(.032, .062 * (1 - .35 * i / n)) for i in range(n)], 14); sculpt(bm, .007, 9, 4 + sd, 2); mk(f'{name}_ram{sd}', bm, BONE(), e)
+        for k in range(7):
+            q = path[7 + k * 2 + (k > 3)]; ln = .075 + .07 * (k == 5) + .012 * (k % 2)
+            mk(f'{name}_t{sd}{k}', taper(spline([q + V((side * -.03, 0, 0)), q + V((-side * (.03 + ln * .6), 0, .008)), q + V((-side * (.03 + ln), -sd * .012, -.005))], 8), .024, .003, .85, 8), IVORY(), e)
+        if side > 0: longbone(f'{name}_cor{sd}', (.06, sd * .2, .05), (-.1, sd * .2, .03), .026, e)
+    if side < 0:
+        path = spline([(-.16, 0, -.02), (-.15, 0, L * .4), (-.07, 0, L * .9)], 18); n = len(path)
+        bm = loft(path, [(.17 * (1 - .7 * i / n), .055) for i in range(n)], 18); sculpt(bm, .01, 7, 9, 3); mk(name + '_nasal', bm, BONE(), e)
+        for sd in (-1, 1): mk(f'{name}_nos{sd}', sphere(1, (-.135, sd * .045, L * .72), (.03, .02, .05), 10, 8), DARK(), e)
+    mk(name + '_dark', sphere(1, (side * .05, 0, .04), (.045, .15, .06)), DARK(), e)
+
+def m_bonejaw():
+    bonejaw_half('bonejaw_up', -1, .66); bonejaw_half('bonejaw_lo', 1, .62)
+
+def m_bonelimb():
+    e = root('bonelimb')
+    bm = lathe([(.05, -.08), (.75, -.06), (.8, .03), (.46, .14), (.36, .35), (.34, .6), (.44, .84), (.72, .95), (.7, 1.04), (.05, 1.08)], 20, 30, prof=lambda t, a: 1 + .16 * math.cos(2 * a) * abs(t - .5) * 2 + .05 * math.cos(3 * a + t * 4))
+    mk('shaft', bm, BONE(), e)
+    for sd in (-1, 1):
+        mk(f'cond{sd}', sphere(1, (0, sd * .42, 1.0), (.62, .5, .1), 16, 10), BONE(), e)
+    path = [V((-.62 + .2 * abs(t - .5), .1, t)) for t in (.05 + .9 * i / 9 for i in range(10))]
+    mk('fibula', loft(path, [.17 + .12 * abs(i / 4.5 - 1) ** 3 for i in range(10)], 10), BONE(), e)
+
+def m_hand_bone():
+    e = root('hand_bone')
+    for k in range(6): mk(f'carp{k}', blob(.038, 2, (1, 1, .8), ((k % 2) * .03 - .01, (k - 2.5) * .035, .03 + .03 * (k % 2)), .01, 12, k, 2), BONE(), e)
+    for k, y in enumerate((-.1, -.035, .035, .1)):
+        b = V((0, y * .7, .07)); bonechain(f'f{k}', [b, b + V((.01, y * .35, .15)), b + V((.06, y * .6, .26)), b + V((.15, y * .7, .31))], .021, e, .15)
+    bonechain('th', [V((.03, .1, .04)), V((.09, .18, .12)), V((.16, .18, .18))], .02, e, .1)
+
+def m_bonefoot():
+    e = root('bonefoot')
+    for k in range(5): mk(f'tars{k}', blob(.05, 2, (1.1, 1, .8), ((k % 3) * .06 - .07, (k // 3) * .08 - .04, .07), .012, 11, k, 2), BONE(), e)
+    for k, y in enumerate((-.12, 0, .12)):
+        b = V((.07, y * .6, .08)); bonechain(f't{k}', [b, b + V((.13, y * .45, .03)), b + V((.24, y * .8, 0)), b + V((.32, y, -.04))], .028, e, .16)
+    bonechain('spur', [V((-.07, 0, .07)), V((-.17, 0, .04))], .026, e, 0.)
+
+def m_bonewing():
+    e = root('bonewing'); rnd = random.Random(8)
+    longbone('hum', (0, 0, 0), (.06, 0, .52), .05, e); longbone('ulna', (.06, 0, .5), (.15, 0, 1.02), .042, e); longbone('rad', (.0, 0, .52), (.1, 0, .98), .022, e)
+    hand = V((.15, 0, 1.)); tips = [(-.6, 0, 2.05), (-.12, 0, 2.4), (.35, 0, 2.3), (.72, 0, 1.8)]; lines = []
+    for k, t in enumerate(tips):
+        path = spline([hand, (hand + V(t)) * .5 + V((0, .06, 0)), t], 17); lines.append(path)
+        bonechain(f'fg{k}', [path[0], path[6], path[11], path[16]], .024, e)
+    edges = [spline([(0, 0, .05), (-.35, .05, .9), tips[0]], 17)] + lines; bm = bmesh.new(); M = 8
+    for a, b in zip(edges, edges[1:]):
+        g = [[bm.verts.new(a[i].lerp(b[i], j / M) + V((0, .015 + .05 * math.sin(math.pi * j / M) * i / 16, 0)) - (a[i] - a[0]) * .13 * math.sin(math.pi * j / M) * (i / 16) ** 2) for j in range(M + 1)] for i in range(17)]
+        hole = [(rnd.uniform(6, 15), rnd.uniform(1.5, 6.5), rnd.uniform(.9, 1.9)) for _ in range(4)]
+        for i in range(16):
+            for j in range(M):
+                if any(math.hypot((i - hi) * .8, j - hj) < hr for hi, hj, hr in hole): continue
+                bm.faces.new((g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.002); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    mk('membrane', bm, MEMBRANE(), e)
+
+BONE_PARTS = [m_vertebra, m_ribpair, m_vertspines, m_ribcage, m_skullmask, m_ramhorn, m_bonecrown, m_stegoplates, m_thagomizer,
+              m_bonespur, m_bonejaw, m_bonelimb, m_hand_bone, m_bonefoot, m_bonewing]
+
 # ---------------------------------------------------------------- build
-for f in NEW_PARTS + NEW2_PARTS + [m_eye, m_stalkeye, m_beak, m_jaw, m_maw, m_horn, m_spike, m_frill, m_sac, m_antenna, m_fin, m_wing,
+for f in NEW_PARTS + NEW2_PARTS + BONE_PARTS + [m_eye, m_stalkeye, m_beak, m_jaw, m_maw, m_horn, m_spike, m_frill, m_sac, m_antenna, m_fin, m_wing,
           m_limb, m_foot, m_clawfoot, m_mandible, m_frond, m_nucleus, m_organelle,
           m_tree_a, m_tree_b, m_tree_c, lambda: rock('rock_a', 1, (1.3, 1, .8)), lambda: rock('rock_b', 5, (1, 1.2, 1.1)),
           m_bush, m_nest, m_egg, m_fruit, m_meat, m_plant, m_meatbit, m_relic_sea, m_relic_land]:
     f()
 
+# ---------------------------------------------------------------- ambient occlusion
+# Baked per vertex into the custom attribute _OCC (0 = open, 1 = fully hidden); the
+# game darkens creases, sockets and contact areas with it.
+from mathutils.bvhtree import BVHTree
+_rr = random.Random(3); DIRS = []
+while len(DIRS) < 22:
+    d = Vector((_rr.uniform(-1, 1), _rr.uniform(-1, 1), _rr.uniform(-1, 1)))
+    if .05 < d.length < 1: DIRS.append(d.normalized())
+for rt in [o for o in bpy.data.objects if o.name.startswith('P_')]:
+    kids = [o for o in rt.children if o.type == 'MESH']; unit = rt.name in ('P_limb', 'P_bonelimb', 'P_tentseg'); vs = []; fs = []
+    for o in kids:
+        b = len(vs); vs += [v.co.copy() for v in o.data.vertices]; fs += [tuple(b + i for i in q.vertices) for q in o.data.polygons]
+    tree = BVHTree.FromPolygons(vs, fs); mx = .22
+    for o in kids:
+        at = o.data.attributes.new('_OCC', 'FLOAT', 'POINT')
+        if unit: continue
+        for v in o.data.vertices:
+            occ = tot = 0.
+            for d in DIRS:
+                c = d.dot(v.normal)
+                if c < 0: d = -d; c = -c
+                h = tree.ray_cast(v.co + v.normal * .006 + d * .003, d, mx); tot += c
+                if h[0] is not None: occ += c * (1 - h[3] / mx)
+            at.data[v.index].value = round(occ / (tot or 1) * 15) / 15
+
 blend = os.path.join(HERE, 'primordia_models.blend')
 glb = os.path.join(HERE, 'primordia_parts.glb')
 bpy.ops.wm.save_as_mainfile(filepath=blend)
-bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_texcoords=False, export_normals=True,
+bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_texcoords=True, export_normals=True, export_attributes=True,
                           export_yup=True, export_apply=True, export_cameras=False, export_lights=False)
 tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print('PRIMORDIA_OK objects=%d faces=%d glb=%d bytes' % (len(bpy.data.objects), tris, os.path.getsize(glb)))
@@ -1040,6 +1265,8 @@ SHEETS = {
                                  'baleen', 'eye', 'stalkeye', 'compound', 'beady', 'slit', 'goggle', 'triple', 'crystaleye'],
     'preview_limbs_weapons': ['limb', 'foot', 'clawfoot', 'hoof', 'stompfoot', 'padfoot', 'talonfoot', 'springfoot',
                               'wing', 'flipper', 'horn', 'spike', 'tailclub', 'stinger', 'antlers', 'armor', 'quills', 'shockorgan'],
+    'preview_bones': ['vertspines', 'ribcage', 'skullmask', 'ramhorn', 'bonecrown', 'stegoplates', 'thagomizer', 'bonespur',
+                      'bonejaw_up', 'bonejaw_lo', 'hand_bone', 'bonefoot', 'bonewing', 'vertebra', 'eye', 'foot'],
     'preview_jaws_arms': ['crocjaw_up', 'crocjaw_lo', 'sawjaw_up', 'sawjaw_lo', 'crusher_up', 'crusher_lo', 'grinder_up', 'grinder_lo',
                           'hand_grasp', 'hand_claw', 'hand_scythe', 'hand_pincer', 'hand_shovel', 'tentseg',
                           'gills', 'barnacles', 'scales', 'warts', 'eyespots', 'fungus', 'crystals', 'ears'],
