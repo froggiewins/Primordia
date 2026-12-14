@@ -1207,11 +1207,355 @@ def m_bonewing():
 BONE_PARTS = [m_vertebra, m_ribpair, m_vertspines, m_ribcage, m_skullmask, m_ramhorn, m_bonecrown, m_stegoplates, m_thagomizer,
               m_bonespur, m_bonejaw, m_bonelimb, m_hand_bone, m_bonefoot, m_bonewing]
 
+# ================================================================ biome parts (sea and land)
+CORAL = lambda: mat('CORAL', '#ff7f6a', .6, double=True)
+ICE = lambda: mat('ICE', '#a8dcf2', .12, alpha=.86)
+SNOW = lambda: mat('SNOW', '#f2f6fa', .9)
+LAVA = lambda: mat('LAVA', '#ff5a14', .4, emit=True)
+BASALT = lambda: mat('BASALT', '#2c2826', .9)
+MOSS = lambda: mat('MOSS', '#5f8a34', .95, double=True)
+CACTUS = lambda: mat('CACTUS', '#4f7f45', .7)
+WOOL = lambda: mat('WOOL', '#d8d0c0', 1.)
+
+def finray(name, fn, us, e, r=.02, n=9, m=None, off=.008):
+    for k, u in enumerate(us):
+        mk(f'{name}{k}', taper([V(fn(u, v / (n - 1))) + V((0, off, 0)) for v in range(n)], r, .004, 1, 6), m or BODY(), e)
+
+# ---- sea
+def m_tailfin():
+    e = root('tailfin')
+    mk('stem', taper(spline([(0, 0, -.06), (0, 0, .12), (0, 0, .3)], 8), .15, .07, 1, 14), BODY(), e)
+    def fn(u, v):
+        s = u * 2 - 1; r = (.42 + .62 * abs(s) ** 1.5) * v
+        a = s * 1.02; return (math.sin(a) * r * 1.05, .02 * math.sin(u * 40) * v, .14 + math.cos(a) * r * 1.05)
+    mk('web', surface(fn, 30, 10), PATTERN(), e)
+    finray('ray', fn, [i / 12 for i in range(13)], e, .022)
+
+def m_dorsal():
+    e = root('dorsal')
+    H = lambda u: .3 + .5 * math.sin(math.pi * min(1, u * 1.25 + .08)) ** .8 * (1 - .35 * u)
+    def fn(u, v):
+        saw = 1 - .16 * abs(math.sin(u * math.pi * 7)) ** .5 * (1 if v > .8 else 0)
+        return (.62 - 1.24 * u - .34 * v * v, .012 * math.sin(u * 30) * v, H(u) * v * saw)
+    mk('web', surface(fn, 42, 9), PATTERN(), e)
+    finray('ray', fn, [i / 7 for i in range(8)], e, .026, m=IVORY())
+
+def m_pecfin():
+    e = root('pecfin')
+    mk('stem', taper(spline([(0, 0, -.03), (0, 0, .1), (-.03, 0, .2)], 6), .09, .06, 1, 12), BODY(), e)
+    def fn(u, v):
+        a = -1.05 + 1.35 * u; r = .95 * v * (1 - .38 * u ** 1.6)
+        return (math.sin(a) * r, .1 * v * v + .02 * math.sin(u * 35) * v, .08 + math.cos(a) * r)
+    mk('web', surface(fn, 24, 9), MEMBRANE(), e)
+    finray('ray', fn, [i / 8 for i in range(9)], e, .022)
+
+def branchy(e, m, base, d, L, r, depth, rnd, tag='b', tipm=None):
+    """Recursive coral / antler style branching."""
+    end = base + d * L; mid = base.lerp(end, .5) + V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)) * L * .12
+    mk(tag, taper(spline([base, mid, end], 5), r, r * .68, 1, 7), m, e)
+    if depth <= 0:
+        mk(tag + 't', sphere(r * .85, end, u=7, v=5), tipm or m, e); return
+    for k in range(2 if rnd.random() < .75 else 3):
+        nd = (d + V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.1, .5))) * .75).normalized()
+        branchy(e, m, end, nd, L * rnd.uniform(.62, .85), r * .68, depth - 1, rnd, f'{tag}{k}', tipm)
+
+def m_coralcrown():
+    e = root('coralcrown'); rnd = random.Random(21)
+    mk('base', blob(.16, 2, (1.2, 1, .5), (0, 0, 0), .03, 5, 2, 2), CORAL(), e)
+    for k in range(3):
+        a = k * 2.1; branchy(e, CORAL(), V((math.cos(a) * .06, math.sin(a) * .05, .02)), V((math.cos(a) * .45, math.sin(a) * .4, 1)).normalized(), .26, .055, 2, rnd, f'c{k}', IVORY())
+
+def m_lionspines():
+    e = root('lionspines')
+    for k in range(7):
+        a = -1.15 + k * .38; L = .95 - abs(a) * .2; d = V((math.sin(a), 0, math.cos(a)))
+        path = [d * L * t + V((-.12 * t * t, .03 * math.sin(t * 5 + k), 0)) for t in (i / 11 for i in range(12))]
+        mk(f'sp{k}', taper(path, .03, .003, 1, 8), IVORY(), e)
+        for j in range(3):
+            p = path[2 + j * 3]; mk(f'bd{k}{j}', xform(torus(.026 - .005 * j, .012, 12, 6), p, rotm('Y', a)), BODY_DARK(), e)
+        q = [p + V((-.05, 0, -.01)) for p in path[:10]]
+        mk(f'web{k}', blade(q, .075, .008), PATTERN(), e)
+
+def m_kelpfronds():
+    e = root('kelpfronds'); rnd = random.Random(4)
+    for k in range(6):
+        a = k / 6 * math.tau; L = rnd.uniform(.6, 1.); d = V((math.cos(a) * .5 - .35, math.sin(a) * .5, .8)).normalized()
+        path = [d * L * t + V((-.25 * t * t, .06 * math.sin(t * 8 + k), 0)) for t in (i / 15 for i in range(16))]
+        mk(f'str{k}', taper(path, .016, .005, 1, 6), MOSS(), e)
+        for j in range(4):
+            p = path[3 + j * 3]; s = -1 if j % 2 else 1; q = V((-.1, s * .16, .08))
+            mk(f'lf{k}{j}', blade([p, p + q * .35 + V((0, 0, .02)), p + q * .7, p + q], .05, .008, 8), MOSS(), e)
+            mk(f'fl{k}{j}', sphere(.022, p, u=8, v=6), CAMO(), e)
+
+def m_ribbontail():
+    e = root('ribbontail')
+    path = spline([(0, 0, -.05), (0, 0, .5), (.05, 0, 1.), (.02, 0, 1.6)], 22)
+    mk('core', taper(path, .13, .012, .9, 12), BODY(), e)
+    for sd in (-1, 1):
+        def fn(u, v, sd=sd):
+            i = min(20, int(u * 21)); p = path[i].lerp(path[i + 1], u * 21 - i)
+            return (p.x + sd * v * (.06 + .24 * math.sin(math.pi * (u * .9 + .08)) ** .6), .025 * math.sin(u * 26 + v * 2) * v, p.z + .08 * v)
+        mk(f'web{sd}', surface(fn, 40, 6), PATTERN(), e)
+        finray(f'ray{sd}', fn, [i / 14 for i in range(1, 14)], e, .012, 6)
+
+def m_anglerlure():
+    e = root('anglerlure')
+    path = spline([(0, 0, 0), (-.02, 0, .5), (.22, 0, .95), (.68, 0, .98), (.86, 0, .74)], 24)
+    mk('rod', taper(path, .045, .016, 1, 10), BODY_DARK(), e)
+    mk('bulb', blob(.14, 3, (1, 1, 1.15), (.87, 0, .6), .012, 6, 3, 2), LANTERN(), e)
+    mk('cap', sphere(.085, (.87, 0, .71), (1, 1, .6)), BODY(), e)
+    for k in range(6):
+        a = k / 6 * math.tau; p = V((.87 + math.cos(a) * .08, math.sin(a) * .08, .5))
+        mk(f'th{k}', taper(spline([p, p + V((math.cos(a) * .05, math.sin(a) * .05, -.15)), p + V((math.cos(a) * .02, math.sin(a) * .02, -.3))], 8), .011, .003, 1, 6), GLOW(), e)
+
+def m_needlejaw():
+    jaw_half('needlejaw_up', .55, .3, .15, -1, 6, .2, seed=9)
+    jaw_half('needlejaw_lo', .62, .33, .15, 1, 7, .26, tongue=True, seed=10)
+
+def m_narwhal():
+    e = root('narwhal')
+    N = 46; path = [V((.04 * (i / N) ** 2, 0, 1.75 * i / (N - 1) - .04)) for i in range(N)]
+    mk('tusk', loft(path, [.085 * (1 - i / N) ** .75 + .004 for i in range(N)], 16, prof=lambda t, a: 1 + .13 * math.cos(2 * (a - t * 30))), IVORY(), e)
+    mk('collar', torus(.1, .045, 20, 8, .8), BODY(), e)
+
+def m_blubber():
+    e = root('blubber')
+    for k, (x, y, r) in enumerate([(0, 0, .36), (.3, .06, .27), (-.3, .04, .29), (.05, .27, .25), (-.06, -.26, .25)]):
+        mk(f'r{k}', blob(r, 3, (1, 1, .42), (x, y, .02), .018, 4, k, 2), BODY(), e)
+    for k in range(5):
+        mk(f'sp{k}', sphere(.035, (math.cos(k * 2.3) * .2, math.sin(k * 2.3) * .17, .15), (1, 1, .35), 10, 6), PATTERN(), e)
+
+def m_tubeworms():
+    e = root('tubeworms'); rnd = random.Random(12)
+    for k in range(9):
+        a = k * 2.4; r = .035 * k; h = rnd.uniform(.28, .62) * (1 - r); b = V((math.cos(a) * r, math.sin(a) * r, -.02)); t = b + V((math.cos(a) * .12, math.sin(a) * .12, h))
+        path = spline([b, b.lerp(t, .5) + V((rnd.uniform(-.04, .04), rnd.uniform(-.04, .04), 0)), t], 14)
+        mk(f'tube{k}', loft(path, [.045 + .008 * math.sin(i * 1.7) for i in range(14)], 10), IVORY(), e)
+        for j in range(5):
+            q = j / 5 * math.tau; d = V((math.cos(q) * .07, math.sin(q) * .07, .13))
+            mk(f'pl{k}{j}', blade([t, t + d * .5 + V((0, 0, .02)), t + d], .022, .006, 6), TONGUE(), e)
+
+def m_siphon():
+    e = root('siphon')
+    bm = lathe([(.02, -.04), (.17, 0), (.2, .16), (.13, .34), (.12, .42), (.17, .5), (.13, .5), (.08, .4), (.01, .3)], 22, 30, prof=lambda t, a: 1 + .04 * math.cos(a * 6))
+    mk('nozzle', bm, BODY(), e)
+    for k, z in enumerate((.1, .2, .3)): mk(f'ring{k}', xform(torus(.185 - .05 * max(0, k - 1), .022, 24, 8), (0, 0, z)), PATTERN(), e)
+    mk('throat', sphere(.11, (0, 0, .42), (1, 1, .3)), MOUTH(), e)
+
+# ---- land
+def m_hump():
+    e = root('hump')
+    mk('hump', blob(.46, 3, (1.15, .8, .95), (0, 0, .06), .03, 3, 4, 3), BODY(), e)
+    rnd = random.Random(2)
+    for k in range(16):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(0, .16); p = V((math.cos(a) * r, math.sin(a) * r * .7, .44 - r * .4)); d = V((rnd.uniform(-.5, .2), rnd.uniform(-.4, .4), 1)).normalized() * rnd.uniform(.1, .2)
+        mk(f't{k}', taper(spline([p, p + d * .6, p + d + V((-.04, 0, 0))], 6), .025, .003, 1, 6), FUR(), e)
+
+def m_cactusback():
+    e = root('cactusback'); rnd = random.Random(7)
+    for k, (x, y, h, r) in enumerate([(0, 0, .52, .13), (.22, .05, .34, .1), (-.22, -.04, .38, .1)]):
+        bm = lathe([(.01, -.05), (r * .85, 0), (r, h * .45), (r * .9, h * .8), (.01, h)], 24, 18, prof=lambda t, a: 1 + .13 * math.cos(a * 8)); mk(f'c{k}', xform(bm, (x, y, 0)), CACTUS(), e)
+        for j in range(26):
+            a = (j % 8) / 8 * math.tau; z = h * (.12 + .8 * ((j * .618) % 1)); rr = r * (1.1 if z < h * .75 else .8); p = V((x + math.cos(a) * rr, y + math.sin(a) * rr, z))
+            mk(f's{k}{j}', taper([p, p + V((math.cos(a), math.sin(a), .35)) * .1], .008, .001, 1, 5), IVORY(), e)
+    mk('flower', blob(.06, 2, (1, 1, .7), (0, 0, .54), .02, 14, 1, 2), TONGUE(), e)
+
+def m_orchid():
+    e = root('orchid')
+    mk('stem', taper(spline([(0, 0, -.02), (.03, 0, .2), (.12, 0, .38)], 10), .035, .022, 1, 8), MOSS(), e)
+    c = V((.14, 0, .42)); n = V((.75, 0, .65)).normalized(); y = V((0, 1, 0)); x = y.cross(n)
+    for k in range(5):
+        a = k / 5 * math.tau + .3; d = x * math.cos(a) + y * math.sin(a); L = .36 if k % 2 else .3
+        path = [c + d * L * t + n * (.1 * math.sin(t * 2.6)) for t in (i / 10 for i in range(11))]
+        mk(f'p{k}', blade(path, .12, .01, 10, .55), PATTERN(), e)
+    mk('lip', blob(.09, 2, (1.1, 1, .8), tuple(c + n * .08 - x * .07), .02, 9, 3, 2), SAC(), e)
+    for sd in (-1, 1): mk(f'st{sd}', taper(spline([c, c + n * .16 + y * sd * .05, c + n * .24 + y * sd * .09], 6), .012, .008, 1, 6), LANTERN(), e)
+
+def m_hornbill():
+    e = root('hornbill')
+    up = spline([(0, 0, 0), (-.02, 0, .35), (.05, 0, .72), (.24, 0, .98)], 22); n = len(up)
+    mk('upper', loft(up, [(.2 * (1 - i / n) ** .6 + .004, .15 * (1 - i / n) ** .7 + .003) for i in range(n)], 18), BEAK(), e)
+    lo = spline([(.14, 0, 0), (.16, 0, .32), (.22, 0, .62), (.3, 0, .8)], 16); n = len(lo)
+    mk('lower', loft(lo, [(.16 * (1 - i / n) ** .7 + .004, .08 * (1 - i / n) ** .8 + .003) for i in range(n)], 16), BEAK(), e)
+    cas = spline([(-.14, 0, .02), (-.24, 0, .22), (-.2, 0, .46), (-.04, 0, .62)], 16)
+    mk('casque', loft(cas, [(.09 * math.sin(math.pi * (i + 1.5) / 18) ** .5, .09 * math.sin(math.pi * (i + 1.5) / 18) ** .5) for i in range(16)], 14), PATTERN(), e)
+    mk('cere', torus(.21, .05, 24, 8, .8), BODY(), e)
+
+def m_icespikes():
+    e = root('icespikes'); rnd = random.Random(6)
+    mk('base', blob(.2, 2, (1.3, 1, .4), (0, 0, 0), .04, 5, 3, 2), SNOW(), e)
+    for k in range(7):
+        h = .62 if k == 0 else rnd.uniform(.28, .48); r = .075 if k == 0 else .05
+        bm = lathe([(.002, -.03), (r, .02), (r * .8, h * .55), (.002, h)], 6, 4); a = k * 1.05; t = 0 if k == 0 else rnd.uniform(.3, .7)
+        mk(f'i{k}', xform(bm, (math.cos(a) * .1 * (k > 0), math.sin(a) * .08 * (k > 0), 0), rotm(V((-math.sin(a), math.cos(a), 0)), t)), ICE(), e, smooth=False)
+
+def m_woolcoat():
+    e = root('woolcoat'); rnd = random.Random(9)
+    for k in range(26):
+        a = k * 2.4; r = .075 * math.sqrt(k); s = rnd.uniform(.1, .15)
+        mk(f'w{k}', blob(s, 2, (1, 1, .75), (math.cos(a) * r, math.sin(a) * r, .05 * (1 - r)), .035, 9, k, 2), WOOL(), e)
+
+def m_mossback():
+    e = root('mossback'); rnd = random.Random(3)
+    mk('mat', blob(.42, 3, (1.2, .9, .28), (0, 0, 0), .06, 5, 5, 3), MOSS(), e)
+    for k in range(12):
+        a = rnd.uniform(0, math.tau); r = rnd.uniform(0, .34); p = V((math.cos(a) * r * 1.1, math.sin(a) * r * .8, .08)); h = rnd.uniform(.12, .26); d = V((rnd.uniform(-.08, .08), rnd.uniform(-.08, .08), h))
+        mk(f's{k}', taper([p, p + d * .6, p + d], .01, .006, 1, 6), MOSS(), e); mk(f'b{k}', sphere(.022, p + d, (1, 1, 1.5), 8, 6), CAMO(), e)
+    for k, (x, y, r) in enumerate([(.2, .1, .08), (-.16, -.1, .06)]):
+        mk(f'st{k}', taper([V((x, y, .06)), V((x, y, .06 + r * 2))], .022, .018, 1, 8), IVORY(), e)
+        mk(f'cp{k}', xform(lathe([(r * 1.1, 0), (r, r * .4), (r * .4, r * .8), (.003, r * .85)], 16, 10), (x, y, .05 + r * 2)), FUNGUS(), e)
+
+def m_croaker():
+    e = root('croaker')
+    for sd in (-1, 1): mk(f'sac{sd}', blob(.25, 3, (1, 1, .95), (0, sd * .2, .13), .014, 5, 3 + sd, 2), SAC(), e)
+    mk('mid', blob(.17, 2, (1.1, 1.3, .7), (.02, 0, .04), .02, 5, 8, 2), BODY(), e)
+    for k in range(3): mk(f'fold{k}', xform(torus(.2 - .03 * k, .014, 22, 6, .8), (0, 0, .02 + .05 * k)), BODY_DARK(), e)
+
+def m_magmaplates():
+    e = root('magmaplates'); rnd = random.Random(15)
+    mk('glow', blob(.36, 3, (1.15, .85, .26), (0, 0, 0), .02, 5, 2, 2), LAVA(), e)
+    for k in range(11):
+        a = k * 2.4; r = .1 * math.sqrt(k); p = (math.cos(a) * r * 1.1, math.sin(a) * r * .85, .085 * (1 - r * .9))
+        bm = blob(.115, 2, (1.1, 1, .5), (0, 0, 0), .05, 7, k, 2); xform(bm, p, rotm('Y', math.cos(a) * r) @ rotm('X', -math.sin(a) * r)); mk(f'pl{k}', bm, BASALT(), e, smooth=False)
+    for k in range(3):
+        p = V((-.25 + .25 * k, 0, .08)); mk(f'sp{k}', taper([p, p + V((-.03, 0, .16)), p + V((-.08, 0, .3))], .06, .004, 1, 6), BASALT(), e, smooth=False)
+
+def m_firegland():
+    e = root('firegland')
+    mk('sac', blob(.24, 3, (1, 1, .9), (0, 0, .1), .02, 5, 6, 2), LAVA(), e)
+    for k in range(6):
+        a = k / 6 * math.tau; path = [V((math.cos(a) * .27 * math.cos(t * 1.4), math.sin(a) * .27 * math.cos(t * 1.4), .05 + .31 * math.sin(t * 1.4))) for t in (i / 8 for i in range(9))]
+        mk(f'v{k}', taper(path, .05, .025, 1, 8), BODY(), e)
+    mk('vent', xform(lathe([(.1, 0), (.07, .12), (.09, .2), (.05, .18), (.01, .1)], 16, 14), (0, 0, .28)), KERATIN(), e)
+
+# ---- scenery
+def m_cactus():
+    e = root('cactus')
+    rib = lambda t, a: 1 + .11 * math.cos(a * 10)
+    mk('trunk', lathe([(.32, -.4), (.42, .5), (.45, 2), (.4, 3.4), (.22, 4), (.01, 4.15)], 40, 26, prof=rib), CACTUS(), e)
+    for k, (sd, z, h) in enumerate([(1, 1.5, 1.5), (-1, 2.1, 1.2)]):
+        path = spline([(sd * .3, 0, z), (sd * .95, 0, z + .05), (sd * 1.2, 0, z + .5), (sd * 1.2, 0, z + h)], 22); N = len(path)
+        mk(f'arm{k}', loft(path, [.27 * min(1, math.sqrt(max(.01, (N - 1 - i) / 3))) for i in range(N)], 30, prof=lambda t, a: 1 + .1 * math.cos(a * 8)), CACTUS(), e)
+        mk(f'fl{k}', blob(.14, 2, (1, 1, .7), (sd * 1.2, 0, z + h + .05), .05, 7, k, 2), TONGUE(), e)
+
+def m_pine():
+    e = root('pine')
+    mk('trunk', taper([V((0, 0, -.3)), V((0, 0, 3)), V((0, 0, 6.6))], .34, .06, 1, 10), BARK(), e)
+    for k, (z0, R) in enumerate([(1.1, 2.0), (2.1, 1.7), (3.1, 1.35), (4.1, 1.0), (5.1, .65)]):
+        pr = lambda t, a, k=k: 1 + .16 * math.cos(a * 8 + k) * (1 - t)
+        bm = lathe([(.1, z0 + .1), (R, z0 - .35), (R * .6, z0 + .3), (R * .25, z0 + .95), (.02, z0 + 1.4)], 24, 14, prof=pr); sculpt(bm, .05, 2, k, 2); mk(f'tier{k}', bm, LEAF(), e)
+        bm = lathe([(R * .9, z0 - .2), (R * .6, z0 + .38), (R * .25, z0 + 1.02), (.02, z0 + 1.5)], 24, 10, prof=pr); sculpt(bm, .05, 2, k, 2); mk(f'snow{k}', bm, SNOW(), e)
+
+def m_deadtree():
+    e = root('deadtree'); rnd = random.Random(33)
+    trunk = spline([(0, 0, -.4), (.15, .1, 1.2), (-.1, .2, 2.5), (.2, 0, 3.6)], 18)
+    bm = loft(trunk, [.5 - .3 * i / 17 for i in range(18)], 14, prof=lambda t, a: 1 + .7 * max(0, 1 - t * 4) * abs(math.cos(a * 2.5))); sculpt(bm, .05, 3, 4, 3); mk('trunk', bm, BARK(), e)
+    for k in range(5):
+        a = k * 1.35; b = trunk[8 + k * 2]; branchy(e, BARK(), b, V((math.cos(a), math.sin(a), .75)).normalized(), 1.1, .13, 2, rnd, f'br{k}')
+    for k in range(6):
+        a = k * 1.1; p = V((math.cos(a) * 1.1, math.sin(a) * 1.1, 3.6 + .2 * (k % 2))); L = 1.2 + .4 * (k % 3)
+        mk(f'ms{k}', blade([p + V((0, 0, -L * t)) + V((.05 * math.sin(t * 6 + k), 0, 0)) for t in (i / 8 for i in range(9))], .12, .03), MOSS(), e)
+
+def m_reeds():
+    e = root('reeds'); rnd = random.Random(14)
+    for k in range(14):
+        a = k * 2.4; r = .13 * math.sqrt(k); b = V((math.cos(a) * r, math.sin(a) * r, -.2)); h = rnd.uniform(1.1, 2.2); t = b + V((math.cos(a) * .35, math.sin(a) * .35, h))
+        path = spline([b, b.lerp(t, .5) + V((0, 0, .15)), t], 9); mk(f'r{k}', blade(path, .07, .015, 6, .4), LEAF(), e)
+        if k % 4 == 0:
+            p = b + V((.05, 0, h * .95)); mk(f'st{k}', taper([b, p], .025, .02, 1, 6), LEAF(), e); mk(f'ct{k}', taper([p, p + V((0, 0, .4))], .07, .06, 1, 8), BARK(), e)
+
+def m_lavarock():
+    e = root('lavarock')
+    bm = blob(1, 3, (1.2, 1, 1), (0, 0, 0), .4, 1.1, 13, 3); mk('rock', bm, BASALT(), e, smooth=False)
+    bm = blob(.93, 3, (1.2, 1, 1), (0, 0, 0), .16, 1.1, 3, 3); mk('glow', bm, LAVA(), e)
+
+def m_fumarole():
+    e = root('fumarole')
+    bm = lathe([(3.2, -.6), (2.2, .6), (1.2, 2.1), (.85, 2.9), (.6, 2.75), (.02, 2.3)], 30, 24, prof=lambda t, a: 1 + .07 * math.cos(a * 5 + t * 4)); sculpt(bm, .2, 1.1, 5, 3); mk('cone', bm, BASALT(), e)
+    mk('lava', xform(sphere(.66, (0, 0, 0), (1, 1, .25)), (0, 0, 2.68)), LAVA(), e)
+    for k in range(4):
+        a = k * 1.7 + .4; path = spline([(math.cos(a) * .8, math.sin(a) * .8, 2.9), (math.cos(a + .15) * 1.35, math.sin(a + .15) * 1.35, 2.0), (math.cos(a - .05) * 2.25, math.sin(a - .05) * 2.25, .72), (math.cos(a) * 3., math.sin(a) * 3., -.3)], 16)
+        mk(f'fl{k}', loft(path, [(.17 + .02 * math.sin(i), .13) for i in range(16)], 8), LAVA(), e)
+
+def m_iceshard():
+    e = root('iceshard'); rnd = random.Random(19)
+    for k in range(6):
+        h = 2.6 if k == 0 else rnd.uniform(1., 1.9); r = h * .2; a = k * 1.25; t = .08 if k == 0 else rnd.uniform(.25, .6)
+        bm = lathe([(.01, -.4), (r, -.1), (r * .95, h * .6), (.01, h)], 6, 4)
+        mk(f'i{k}', xform(bm, (math.cos(a) * .4 * (k > 0), math.sin(a) * .4 * (k > 0), 0), rotm(V((-math.sin(a), math.cos(a), 0)), t)), ICE(), e, smooth=False)
+    bm = blob(.95, 2, (1.2, 1.1, .3), (0, 0, 0), .15, 1.5, 4, 2); mk('snow', bm, SNOW(), e)
+
+def m_flowers():
+    e = root('flowers'); rnd = random.Random(23)
+    for k in range(9):
+        a = k * 2.4; r = .22 * math.sqrt(k); b = V((math.cos(a) * r, math.sin(a) * r, -.05)); h = rnd.uniform(.35, .75); t = b + V((math.cos(a) * .1, math.sin(a) * .1, h))
+        mk(f's{k}', taper([b, t], .022, .015, 1, 6), LEAF(), e); mk(f'c{k}', sphere(.06, t, (1, 1, .6), 8, 6), LANTERN(), e)
+        for j in range(5):
+            q = j / 5 * math.tau; d = V((math.cos(q), math.sin(q), .25)) * .17; mk(f'p{k}{j}', blade([t, t + d * .5, t + d], .06, .008, 6), CORAL(), e)
+
+def m_coral_a():
+    e = root('coral_a'); rnd = random.Random(31)
+    for k in range(5):
+        a = k * 1.3; branchy(e, CORAL(), V((math.cos(a) * .25, math.sin(a) * .25, -.2)), V((math.cos(a) * .5, math.sin(a) * .5, 1)).normalized(), .85, .2, 2, rnd, f'c{k}')
+
+def m_coral_b():
+    e = root('coral_b')
+    for k, (x, y, r) in enumerate([(0, 0, .95), (1.05, .35, .6), (-.6, .85, .55)]):
+        bm = blob(r, 4, (1, 1, .75), (0, 0, 0)); bm.normal_update()
+        for v in bm.verts: v.co += v.normal * .07 * math.sin(14 * noise.fractal(v.co * 1.1 + V((k, 2, 5)), 1., 2., 2))
+        mk(f'b{k}', xform(bm, (x, y, r * .25)), CORAL(), e)
+
+def m_coral_fan():
+    e = root('coral_fan')
+    def fn(u, v):
+        a = -1.2 + 2.4 * u; r = v * (1.9 + .25 * math.sin(u * 19)); return (math.sin(a) * r, .12 * math.sin(a * 3 + v * 4) * v, math.cos(a) * r - .1)
+    bm = surface(fn, 56, 30); rnd = random.Random(5)
+    kill = [f for f in bm.faces if noise.noise(f.calc_center_median() * 5.5) > .16 and f.calc_center_median().length > .35]
+    bmesh.ops.delete(bm, geom=kill, context='FACES'); mk('web', bm, CORAL(), e)
+    finray('ray', fn, [i / 10 for i in range(11)], e, .06, 10, CORAL())
+
+def m_anemone():
+    e = root('anemone'); rnd = random.Random(8)
+    mk('foot', lathe([(.5, -.2), (.42, .15), (.5, .5), (.4, .55), (.02, .5)], 22, 16), BEAK(), e)
+    for k in range(30):
+        a = k * 2.4; r = .08 * math.sqrt(k); p = V((math.cos(a) * r, math.sin(a) * r, .5)); d = V((math.cos(a) * r * 2.2, math.sin(a) * r * 2.2, 1.)).normalized() * rnd.uniform(.6, .95)
+        mk(f't{k}', loft(spline([p, p + d * .5 + V((0, 0, .06)), p + d + V((math.cos(a) * .1, math.sin(a) * .1, -.05))], 8), [.055, .05, .045, .042, .04, .04, .05, .03], 8), CORAL(), e)
+
+def m_kelp():
+    e = root('kelp'); rnd = random.Random(27)
+    for s in range(3):
+        a = s * 2.1; H = [13, 10.5, 8.5][s]; b = V((math.cos(a) * .5, math.sin(a) * .5, -.3))
+        path = [b + V((.5 * math.sin(t * 5 + s), .4 * math.sin(t * 4 + s * 2), H * t)) for t in (i / 35 for i in range(36))]
+        mk(f'st{s}', taper(path, .08, .03, 1, 7), MOSS(), e)
+        for j in range(int(H * 1.9)):
+            p = path[min(35, int((j + 1.5) / (H * 1.9 + 1) * 35))]; q = j * 2.2 + s; L = rnd.uniform(1., 1.7); d = V((math.cos(q), math.sin(q), 0))
+            mk(f'l{s}_{j}', blade([p + d * L * t + V((0, 0, .5 * math.sin(t * 2.2) - .35 * t * t)) for t in (i / 5 for i in range(6))], .19, .012, 4, .6), LEAF(), e)
+            mk(f'f{s}_{j}', sphere(.08, p + d * .08, (1, 1, 1.3), 6, 4), MOSS(), e)
+
+def m_seagrass():
+    e = root('seagrass'); rnd = random.Random(44)
+    for k in range(22):
+        a = k * 2.4; r = .17 * math.sqrt(k); b = V((math.cos(a) * r, math.sin(a) * r, -.15)); h = rnd.uniform(.8, 1.9)
+        mk(f'g{k}', blade([b + V((.22 * math.sin(t * 3 + k), .1 * math.sin(t * 2 + k), h * t)) for t in (i / 7 for i in range(8))], .07, .01, 6, .35), LEAF(), e)
+
+def m_smoker():
+    e = root('smoker')
+    for k, (x, y, h, r) in enumerate([(0, 0, 5.2, .75), (1.3, .5, 3.1, .5), (-1., .9, 3.8, .55), (-.2, -1.1, 2.4, .45)]):
+        bm = lathe([(r * 1.7, -.5), (r * 1.1, h * .3), (r * .85, h * .7), (r * .75, h), (r * .45, h - .05), (.02, h - .5)], 18, 24, prof=lambda t, a: 1 + .1 * math.sin(a * 4 + t * 20)); sculpt(bm, .17, 1.6, k, 3)
+        mk(f'ch{k}', xform(bm, (x, y, 0)), BASALT(), e); mk(f'gl{k}', sphere(r * .42, (x, y, h - .2), (1, 1, .4), 12, 8), LAVA(), e)
+    for k in range(12):
+        a = k * .9; p = V((math.cos(a) * (1.9 + .3 * (k % 3)), math.sin(a) * (1.9 + .3 * (k % 3)), -.1)); t = p + V((.1 * math.cos(k), .1 * math.sin(k), .9 + .3 * (k % 4)))
+        mk(f'tw{k}', taper([p, t], .08, .07, 1, 8), IVORY(), e); mk(f'tp{k}', blob(.14, 2, (1, 1, 1.4), tuple(t), .03, 8, k, 2), TONGUE(), e)
+
+BIOME_PARTS = [m_tailfin, m_dorsal, m_pecfin, m_coralcrown, m_lionspines, m_kelpfronds, m_ribbontail, m_anglerlure, m_needlejaw, m_narwhal, m_blubber,
+               m_tubeworms, m_siphon, m_hump, m_cactusback, m_orchid, m_hornbill, m_icespikes, m_woolcoat, m_mossback, m_croaker, m_magmaplates, m_firegland]
+SCENERY = [m_cactus, m_pine, m_deadtree, m_reeds, m_lavarock, m_fumarole, m_iceshard, m_flowers, m_coral_a, m_coral_b, m_coral_fan, m_anemone, m_kelp, m_seagrass, m_smoker]
+
 # ---------------------------------------------------------------- build
 for f in NEW_PARTS + NEW2_PARTS + BONE_PARTS + [m_eye, m_stalkeye, m_beak, m_jaw, m_maw, m_horn, m_spike, m_frill, m_sac, m_antenna, m_fin, m_wing,
           m_limb, m_foot, m_clawfoot, m_mandible, m_frond, m_nucleus, m_organelle,
           m_tree_a, m_tree_b, m_tree_c, lambda: rock('rock_a', 1, (1.3, 1, .8)), lambda: rock('rock_b', 5, (1, 1.2, 1.1)),
-          m_bush, m_nest, m_egg, m_fruit, m_meat, m_plant, m_meatbit, m_relic_sea, m_relic_land]:
+          m_bush, m_nest, m_egg, m_fruit, m_meat, m_plant, m_meatbit, m_relic_sea, m_relic_land] + BIOME_PARTS + SCENERY:
     f()
 
 # ---------------------------------------------------------------- ambient occlusion
@@ -1270,6 +1614,11 @@ SHEETS = {
     'preview_jaws_arms': ['crocjaw_up', 'crocjaw_lo', 'sawjaw_up', 'sawjaw_lo', 'crusher_up', 'crusher_lo', 'grinder_up', 'grinder_lo',
                           'hand_grasp', 'hand_claw', 'hand_scythe', 'hand_pincer', 'hand_shovel', 'tentseg',
                           'gills', 'barnacles', 'scales', 'warts', 'eyespots', 'fungus', 'crystals', 'ears'],
+    'preview_biome_parts': ['tailfin', 'dorsal', 'pecfin', 'coralcrown', 'lionspines', 'kelpfronds', 'ribbontail', 'anglerlure',
+                            'needlejaw_up', 'needlejaw_lo', 'narwhal', 'blubber', 'tubeworms', 'siphon', 'hump', 'cactusback',
+                            'orchid', 'hornbill', 'icespikes', 'woolcoat', 'mossback', 'croaker', 'magmaplates', 'firegland'],
+    'preview_scenery': ['cactus', 'pine', 'deadtree', 'reeds', 'lavarock', 'fumarole', 'iceshard', 'flowers',
+                        'coral_a', 'coral_b', 'coral_fan', 'anemone', 'kelp', 'seagrass', 'smoker'],
     'preview_social_details': ['frill', 'sac', 'crest', 'plume', 'lantern', 'dewlap', 'sail', 'petals',
                                'antenna', 'fin', 'camo', 'regen', 'glowspots', 'whiskers', 'carapace', 'mane'],
 }
@@ -1279,6 +1628,7 @@ for sheet, names in SHEETS.items():
         bpy.data.objects[n].location = loc + V((0, 0, -500))
     for i, n in enumerate(names):
         bpy.data.objects['P_' + n].location = ((i % 8) * 1.7, -(i // 8) * 2.2, 0)
+        bpy.data.objects['P_' + n].scale = (.22,) * 3 if sheet == 'preview_scenery' else (1,) * 3
     rows = (len(names) + 7) // 8
     cam.location = (5.95, -2.2 * (rows - 1) / 2 - 9.5, 7.0); cam.rotation_euler = (math.radians(58), 0, 0); cam.data.lens = 30
     SC.render.resolution_x, SC.render.resolution_y = 1600, 1000

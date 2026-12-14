@@ -83,6 +83,14 @@ kbd{background:#1b3a38;border:1px solid #3f8a7c;border-radius:4px;padding:0 5px;
 #ed.hidden *{display:none}
 #edSay{position:fixed;z-index:14;left:50%;transform:translateX(-50%);background:#2a1416f2;border:1px solid var(--warn);color:#ffc9c0;border-radius:9px;padding:6px 12px;font-size:13px;text-align:center;width:max-content;max-width:calc(100% - 24px);pointer-events:none;display:none}
 #edStat{display:none}
+#choose h2{margin:0 0 4px;color:var(--acc);font-size:26px}#choose h4{margin:12px 0 6px;color:#f3d27a;font-size:14px;text-align:left}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.opts.two{grid-template-columns:1fr 1fr}
+.opt{display:block;text-align:center;background:#12323a;border:2px solid #2e5a55;padding:10px 8px;line-height:1.35}.opt span{font-size:32px;display:block;line-height:1.15}.opt b{display:block;font-size:16px}.opt small{color:#a9cfc4;font-size:12.5px;display:block;margin-top:3px}
+.opt.on{border-color:var(--acc);background:#1d5a50;box-shadow:0 0 14px #5fe0b566}.opt:focus-visible{outline:2px solid #fff}
+.chGo{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:14px}
+#choose .card{max-width:720px}
+#edLife>div{display:flex;gap:4px}#edLife button{flex:1;padding:5px 2px;font-size:12px}#edLife button.on{background:#2b8a6e;border-color:var(--acc)}#edLife p{font-size:12px;color:var(--dim);margin:6px 0;line-height:1.35}
+#vert{position:fixed;right:14px;bottom:130px;z-index:6;display:flex;flex-direction:column;gap:8px}#vert button{width:54px;height:54px;font-size:20px;padding:0;background:#0d1b24d0;touch-action:none}#vert button:active{background:#2b8a6e}
 .card,.panel,#edPal{overscroll-behavior:contain;touch-action:pan-y}
 .card{max-height:calc(100% - 20px);overflow:auto}
 .panel,#edPal,#edTabs,.card{scrollbar-width:thin;scrollbar-color:#3f8a7c #0000}
@@ -123,6 +131,7 @@ h1{font-size:clamp(28px,9vw,46px)}
   #edSay.say{top:58px;bottom:auto;left:calc(50% + 130px);max-width:calc(100vw - 290px)}
   #edRight.open{bottom:8px;width:220px}
   #btns{bottom:8px}#btns button{font-size:13px;padding:6px 12px}#hotbar{bottom:46px}
+  #vert{bottom:100px;right:10px}#vert button{width:46px;height:46px}#choose h2{font-size:19px}#choose h4{margin:5px 0 3px}.opt{padding:5px 6px}.opt span{font-size:22px;display:inline}.opt b{display:inline;font-size:14px}.opt small{font-size:11px;line-height:1.25}.chGo{margin-top:8px}
   .ov .card{padding:12px 20px;line-height:1.35}.ov h1{font-size:28px}.ov .card p{margin:6px 0}.ov .keys{font-size:12px;margin:0 0 6px}.ov button.big{font-size:17px;padding:8px 24px}#bCont,#bStart{display:inline-block;vertical-align:middle;margin:0 4px}}
 /* phones held upright: parts become a strip along the bottom */
 @media(max-width:700px) and (orientation:portrait){
@@ -140,6 +149,7 @@ h1{font-size:clamp(28px,9vw,46px)}
   #edRight.open{left:8px;right:8px;width:auto;top:114px;bottom:calc(clamp(150px,27vh,210px) + 16px)}
   #edSay.say{bottom:calc(clamp(150px,27vh,210px) + 18px)}
   #btns{width:calc(100% - 16px);flex-wrap:nowrap}#btns button{font-size:13px;padding:8px 10px;white-space:nowrap}
+  .opts{grid-template-columns:1fr}.opts.two{grid-template-columns:1fr 1fr}.opts:not(.two) .opt{text-align:left;padding:7px 10px 7px 52px;position:relative}.opts:not(.two) .opt span{position:absolute;left:10px;top:8px;font-size:28px}.opt small{font-size:12px}#choose h2{font-size:21px}#choose h4{margin:8px 0 4px}
   .card{padding:18px 14px}.card p{font-size:14px}.keys{font-size:12.5px;line-height:1.7}kbd{font-size:11px}}
 @media(max-width:350px) and (orientation:portrait){
   #edCxBar{display:none}#edTop button{min-width:31px;padding:4px 5px}
@@ -151,27 +161,37 @@ h1{font-size:clamp(28px,9vw,46px)}
 <canvas id="hud"></canvas>
 
 <div id="hotbar"></div>
+<div id="vert" class="hidden"><button id="vUp" aria-label="Swim up">▲</button><button id="vDn" aria-label="Swim down">▼</button></div>
 <div id="btns">
   <button id="bEd">🧬 Editor (E)</button>
-  <button id="bLand" class="hot">🦎 Crawl onto land (L)</button>
+  <button id="bLand" class="hot">🐟🦎 Leave the cell stage (L)</button>
 </div>
 
 <div id="menu" class="ov">
   <div class="card">
     <h1>PRIMORDIA</h1>
-    <p>Begin as a single cell in a primordial sea. Eat, grow and earn DNA.<br>Unlock new parts — every part gives your creature a different ability — then crawl onto land and lead your species to dominance.</p>
+    <p>Begin as a single cell in a primordial sea. Eat, grow and earn DNA.<br>Unlock new parts — every part gives your creature a different ability — then choose: become a fish or a land animal, and live alone, in a pack or as a hive. Every time you evolve, the world evolves with you.</p>
     <div class="keys">
-      <div class="keyb"><kbd>WASD</kbd>/<kbd>Arrows</kbd> move · cell: hold mouse to swim · land: click ground to walk, drag to orbit</div>
-      <div class="keyb"><kbd>E</kbd> editor (land: at your nest) · <kbd>F</kbd>/<kbd>Space</kbd> bite · <kbd>R</kbd> claw · <kbd>1</kbd>–<kbd>9</kbd> abilities</div>
+      <div class="keyb"><kbd>WASD</kbd>/<kbd>Arrows</kbd> move · cell: hold mouse to swim · after that: click to go there, drag to look around</div>
+      <div class="keyb">🐟 Fish: <kbd>Space</kbd> swim up · <kbd>Shift</kbd> swim down</div>
+      <div class="keyb"><kbd>E</kbd> editor (at a nest of your kind) · <kbd>F</kbd> bite · <kbd>R</kbd> claw · <kbd>T</kbd> roar, howl or hatch · <kbd>1</kbd>–<kbd>9</kbd> abilities</div>
       <div class="keyb"><kbd>1</kbd>–<kbd>0</kbd> in the editor: stretch, tilt, paint, copy, erase, smooth, symmetry, skin, X-ray</div>
       <div class="keyb"><kbd>Z</kbd> sing · <kbd>X</kbd> dance · <kbd>C</kbd> charm · <kbd>V</kbd> pose · <kbd>G</kbd> do what they want · <kbd>M</kbd> mute</div>
-      <div class="touch">👆 Sea: hold to swim. Land: tap the ground to walk, drag to look around.</div>
+      <div class="touch">👆 Cell: hold to swim. Animal: tap to go there, drag to look around. Fish: ▲ ▼ swim up and down.</div>
       <div class="touch">🧬 Editor: drag parts onto your creature. Tap the round buttons to use abilities.</div>
-      <div>🔓 Unlock parts by growing, finding glowing crystals &amp; fossils, and meeting other species.</div>
+      <div>🔓 Unlock parts by growing, finding glowing crystals &amp; fossils, and meeting other species. Each biome has its own parts.</div>
     </div><br>
     <button class="big hidden" id="bCont" disabled></button>
     <button class="big" id="bStart" disabled>Loading models…</button>
     <div class="savenote">💾 Progress saves automatically in this browser.</div>
+  </div>
+</div>
+
+<div id="choose" class="ov hidden">
+  <div class="card">
+    <h2 id="chTitle"></h2>
+    <div id="chooseBody"></div>
+    <div class="chGo"><button id="bBack">Not yet</button><button class="big" id="bGo" disabled></button></div>
   </div>
 </div>
 
@@ -187,7 +207,7 @@ h1{font-size:clamp(28px,9vw,46px)}
   <div id="edLeft" class="panel"><div id="edTabs"></div><div id="edPal"></div></div>
   <div id="edTop"><span id="edDna"></span><span id="edCx"></span><button id="edUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶<span class="w"> Undo</span></button><button id="edRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷<span class="w"> Redo</span></button><button id="edStat" title="Stats and colors" aria-label="Stats and colors">📊<span class="w"> Stats</span></button><button id="edWalk" title="Test walk" aria-label="Test walk"></button><button id="edDone" aria-label="Done"><span class="w">Done </span>✓</button></div>
   <div id="edRight" class="panel"><h3 id="edTitle">Editor</h3><div id="edStats"></div>
-    <h4>Abilities &amp; traits</h4><div id="edAb"></div>
+    <h4>Abilities &amp; traits</h4><div id="edAb"></div><div id="edLife"></div>
     <label>Body color <input type="color" id="col1"></label>
     <label>Pattern color <input type="color" id="col2"></label>
     <div id="edUnl"></div>
@@ -270,7 +290,7 @@ const KIND={
   ground:['ground',.125,.8,.42,[.85,1],[.5,.5,.42]],cell:['smooth',.9,.3,.3,[.05,.25],[.7,.75,.75]]};
 const KOF={BODY:'scales',BODY_DARK:'scales',PATTERN:'scales',BONE:'bone',IVORY:'bone',FOSSIL:'bone',SHELL:'bone',EGG:'bone',HORN:'horn',BEAK:'horn',KERATIN:'horn',HOOF:'horn',ANTLER:'horn',CHITIN:'horn',
   MOUTH:'flesh',TONGUE:'flesh',MEAT:'flesh',FAT:'flesh',PAD:'flesh',NOSE:'flesh',SAC:'flesh',TOXIN:'flesh',FUNGUS:'flesh',ORGANELLE:'flesh',REGEN:'flesh',FRUIT:'flesh',FUR:'fur',BALEEN:'fur',NEST_SOFT:'fur',
-  TWIG:'bark',BARK:'bark',ROCK:'rock',STONE:'rock',ARMOR:'rock',MEMBRANE:'membrane',LEAF:'leaf',CAMO:'leaf',FROND:'leaf',ALGAE:'leaf'};
+  CORAL:'warty',ICE:'smooth',SNOW:'fur',BASALT:'rock',MOSS:'fur',CACTUS:'leather',WOOL:'fur',TWIG:'bark',BARK:'bark',ROCK:'rock',STONE:'rock',ARMOR:'rock',MEMBRANE:'membrane',LEAF:'leaf',CAMO:'leaf',FROND:'leaf',ALGAE:'leaf'};
 function realCompile(sh){const u=this.userData,k=KIND[u.k];
   sh.uniforms.uDT={value:detailTex(k[0])};sh.uniforms.uDP={value:new THREE.Vector4(k[1],k[2],k[3],u.world?1:u.membrane?-1:0)};sh.uniforms.uDR={value:new THREE.Vector2(...k[4])};sh.uniforms.uCav={value:new THREE.Vector3(...k[5])};
   sh.vertexShader='attribute float aOcc;varying vec3 vDP;varying vec3 vDN;varying float vOcc;uniform vec4 uDP;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -329,14 +349,14 @@ async function loadModels(done){
     gltf.scene.children.slice().forEach(o=>{if(o.name.startsWith('P_'))MODELS[o.name.slice(2)]=flatten(o);});
     const seen=new Set();for(const k in MODELS)MODELS[k].traverse(m=>{if(!m.isMesh||seen.has(m.material))return;const a=m.material,n=a.name;seen.add(a);
       if(n.startsWith('EYEBALL')){a.map=eyeTex(n.slice(8));a.roughness=.04;a.userData.eye=1;a.color.set(n==='EYEBALL_SLIT'?'#e0b020':n==='EYEBALL_GOAT'?'#58c8b0':'#b07a30');real(a);}
-      else if(n==='PUPIL')a.roughness=.05;else if(KOF[n]){real(a,KOF[n]);if(n==='BONE')a.color.set('#c9b085');if(n==='ROCK')a.color.set('#66645c');if(n==='IVORY')a.color.set('#d8c8a2');}});done();},
+      else if(n==='PUPIL')a.roughness=.05;else if(KOF[n]){real(a,KOF[n]);if(n==='BONE')a.color.set('#c9b085');if(n==='ROCK')a.color.set('#66645c');if(n==='SNOW')a.color.set('#ffffff');if(n==='IVORY')a.color.set('#d8c8a2');}});done();},
     err=>{$('bStart').textContent='Model load failed';console.error(err);});}
 const TINT={};
-const SKINNED=new Set(['BODY','BODY_DARK','PATTERN']),NOPAINT=new Set(['MOUTH','TONGUE','PUPIL','SOCKET','EYE_WHITE','GLOW','LANTERN','ELECTRIC','SPIT','REGEN']);
+const SKINNED=new Set(['BODY','BODY_DARK','PATTERN']),NOPAINT=new Set(['MOUTH','TONGUE','PUPIL','SOCKET','EYE_WHITE','GLOW','LANTERN','ELECTRIC','SPIT','REGEN','LAVA']);
 function tintMat(base,col,skin){const k=base.uuid+col+(skin||'');if(!TINT[k]){const m=base.clone();m.color.set(col);real(m,skin);TINT[k]=m;}return TINT[k];}
 function model(name,t={}){const o=MODELS[name].clone(true);
   o.traverse(m=>{if(!m.isMesh)return;const n=m.material.name;
-    const c=n==='BODY'?t.body:n==='BODY_DARK'||n==='FUR'?(t.body&&shade(t.body,n==='FUR'?-.2:-.35)):(n==='PATTERN'||n==='MEMBRANE')?t.pattern:n==='LEAF'?t.leaf:n==='EGG'?t.egg:n==='FRUIT'?t.fruit:n==='EYEBALL_ROUND'?t.pattern:t.paint&&!NOPAINT.has(n)?t.paint:null;
+    const c=n==='BODY'?t.body:n==='BODY_DARK'||n==='FUR'?(t.body&&shade(t.body,n==='FUR'?-.2:-.35)):(n==='PATTERN'||n==='MEMBRANE')?t.pattern:n==='LEAF'?t.leaf:n==='EGG'?t.egg:n==='FRUIT'?t.fruit:n==='CORAL'&&t.coral?t.coral:n==='ALGAE'&&t.algae?t.algae:n==='MOSS'&&t.leaf?shade(t.leaf,-.2):n==='EYEBALL_ROUND'?t.pattern:t.paint&&!NOPAINT.has(n)?t.paint:null;
     if(c)m.material=tintMat(m.material,c,SKINNED.has(n)&&(t.skin==='cell'?'smooth':SKINS[t.skin]&&t.skin));});
   return o;}
 function wrap(o,s,y=0){const g=new THREE.Group();o.scale.setScalar(s);o.position.y=y;g.add(o);return g;}
@@ -358,6 +378,11 @@ const ABIL={
   glide:{n:'Glide',ic:'🪽',cd:7,d:'Take off and glide fast, untouchable'},
   camo:{n:'Camouflage',ic:'🍃',cd:20,d:'Turn nearly invisible — creatures ignore you'},
   flash:{n:'Flash',ic:'✨',cd:12,d:'Dazzle nearby enemies so they flee'},
+  frost:{n:'Frost Burst',ic:'❄️',cd:8,d:'Freezes every enemy around you'},
+  fire:{n:'Fire Breath',ic:'🔥',cd:6,d:'Burns enemies in front of you'},
+  roar:{n:'Roar',ic:'🐺',cd:14,key:'T',d:'Solo: scares enemies and you hit 50% harder for a while'},
+  howl:{n:'Howl',ic:'🐾',cd:16,key:'T',d:'Pack: heals your pack and makes it hit 50% harder'},
+  hatch:{n:'Hatch',ic:'🐝',cd:3,key:'T',d:'Hive: make another worker for 5 DNA'},
   sing:{n:'Sing',ic:'🎵',cd:1.2,key:'Z',social:1,d:'Social: sing to another species'},
   dance:{n:'Dance',ic:'💃',cd:1.2,key:'X',social:1,d:'Social: dance for another species'},
   charm:{n:'Charm',ic:'💖',cd:1.2,key:'C',social:1,d:'Social: dazzle with lights and colour'},
@@ -366,7 +391,7 @@ const ABIL={
   zap:{n:'Zap',ic:'⚡',cd:5,d:'Electrocute nearby cells'},
   toxin:{n:'Toxic Cloud',ic:'☠️',cd:8,d:'Leave a cloud of poison behind you'}
 };
-const ABIL_ORDER=['bite','strike','charge','pounce','grapple','sting','spit','swipe','stomp','shock','sprint','leap','glide','camo','flash','sing','dance','charm','pose','jet','zap','toxin'];
+const ABIL_ORDER=['bite','strike','charge','pounce','grapple','sting','spit','swipe','stomp','shock','sprint','leap','glide','camo','flash','frost','fire','roar','howl','hatch','sing','dance','charm','pose','jet','zap','toxin'];
 const SOC=['sing','dance','charm','pose'];
 const PASSIVE_TXT={def:v=>`🛡 Defense ${Math.round(v*100)}%`,crit:v=>`🎯 Crit chance ${Math.round(v*100)}%`,drain:v=>`🩸 Life drain ${Math.round(v*100)}%`,stealth:v=>`👣 Stealth ${Math.round(v*100)}%`,
   thorns:v=>`🌵 Thorns ${v}`,regen:v=>`💚 Regeneration ×${v}`,swim:()=>'🌊 Fast swimmer',forage:()=>'🍎 Forager (fruit ×2)',graze:()=>'🌾 Grazer',intimidate:()=>'😤 Intimidating',
@@ -415,8 +440,8 @@ const PARTS={
   padleg:{n:'Padded Leg',ic:'🐾',c:15,cat:'Limbs',leg:{foot:'padfoot',th:1},p:{stealth:.12},d:'Stealth: noticed later'},
   talonleg:{n:'Raptor Leg',ic:'🦅',c:25,cat:'Limbs',leg:{foot:'talonfoot',th:1},a:{pounce:.5,strike:.25},d:'Pounce · Claw Strike'},
   springleg:{n:'Spring Leg',ic:'🦘',c:20,cat:'Limbs',leg:{foot:'springfoot',th:.75},a:{leap:.5},p:{speed:.3},d:'Leap'},
-  wing:{n:'Wing',ic:'🦋',c:25,cat:'Limbs',a:{glide:.5},p:{speed:.4},d:'Glide'},
-  flipper:{n:'Flipper',ic:'🐢',c:12,cat:'Limbs',p:{swim:1},d:'Swim fast through water'},
+  wing:{n:'Wing',ic:'🦋',c:25,cat:'Limbs',fn:.6,a:{glide:.5},p:{speed:.4},d:'Glide'},
+  flipper:{n:'Flipper',ic:'🐢',c:12,cat:'Limbs',fn:.7,p:{swim:1},d:'Swim fast through water'},
   grasparm:{n:'Grasping Arm',ic:'🤲',c:15,cat:'Arms',arm:{hand:'hand_grasp',th:1},p:{forage:1},d:'Picks fruit: fruit fills ×2'},
   rakearm:{n:'Raking Claw',ic:'🐻',c:20,cat:'Arms',arm:{hand:'hand_claw',th:1.2},a:{strike:.5},d:'Claw Strike'},
   mantisarm:{n:'Mantis Scythe',ic:'🦗',c:25,cat:'Arms',arm:{hand:'hand_scythe',th:.8},a:{strike:.5},p:{crit:.06},d:'Claw Strike · +6% crits'},
@@ -434,7 +459,30 @@ const PARTS={
   thagomizer:{n:'Tail Spikes',ic:'🦖',c:28,cat:'Bones',a:{swipe:1.3},d:'Tail Swipe (area)'},
   bonearm:{n:'Skeletal Arm',ic:'🫳',c:22,cat:'Bones',arm:{hand:'hand_bone',seg:'bonelimb',th:1},a:{strike:.5},p:{stealth:.03},d:'Claw Strike · a little stealthier'},
   boneleg:{n:'Skeletal Leg',ic:'🦿',c:20,cat:'Bones',leg:{foot:'bonefoot',seg:'bonelimb',th:1},a:{strike:.25},p:{speed:.4},d:'Light and fast · Claw Strike'},
-  bonewing:{n:'Skeletal Wing',ic:'🦇',c:28,cat:'Bones',a:{glide:.5},p:{speed:.3,intimidate:1},d:'Glide · predators keep away'},
+  bonewing:{n:'Skeletal Wing',ic:'🦇',c:28,cat:'Bones',fn:.5,a:{glide:.5},p:{speed:.3,intimidate:1},d:'Glide · predators keep away'},
+  tailfin:{n:'Tail Fin',ic:'🐟',c:15,cat:'Fins',path:'fish',fn:2.4,d:'Swim power ★★★'},
+  ribbontail:{n:'Ribbon Tail',ic:'🎏',c:22,cat:'Fins',path:'fish',fn:1.7,p:{stealth:.12},d:'Swim power ★★ · stealthy'},
+  dorsal:{n:'Dorsal Fin',ic:'🦈',c:10,cat:'Fins',path:'fish',fn:.6,p:{def:.03},d:'Swim power ★ · +3% defense'},
+  pecfin:{n:'Side Fin',ic:'🐠',c:10,cat:'Fins',path:'fish',fn:.6,d:'Swim power ★'},
+  siphon:{n:'Jet Siphon',ic:'🦑',c:24,cat:'Fins',path:'fish',fn:.6,a:{sprint:.8},p:{speed:.3},d:'Sprint · swim power ★'},
+  coralcrown:{n:'Coral Crown',ic:'🪸',c:20,cat:'Wild',path:'fish',a:{pose:1.5},p:{def:.05},d:'Pose ★★ · +5% defense'},
+  lionspines:{n:'Lionfish Spines',ic:'🦁',c:24,cat:'Wild',path:'fish',a:{sting:1},p:{thorns:.8},d:'Venom Sting · thorns'},
+  kelpfronds:{n:'Kelp Fronds',ic:'🌿',c:22,cat:'Wild',path:'fish',a:{camo:.75},p:{stealth:.05},d:'Camouflage · stealthier'},
+  anglerlure:{n:'Angler Lure',ic:'🎣',c:26,cat:'Wild',path:'fish',vis:1,a:{charm:2,flash:.5},anim:'frill',d:'Charm ★★ · Flash · Vision +1'},
+  needlejaw:{n:'Needle Jaw',ic:'👹',c:34,cat:'Wild',path:'fish',mouth:[0,1,4],p:{crit:.08},d:'Carnivore mouth · Bite 4 · +8% crits'},
+  narwhal:{n:'Narwhal Tusk',ic:'🦄',c:26,cat:'Wild',path:'fish',a:{charge:1.5},d:'Charge ★★'},
+  blubber:{n:'Blubber',ic:'🐳',c:20,cat:'Wild',path:'fish',p:{hp:8,hungerMul:.85,speed:-.15},d:'+8 HP · hunger drains slower'},
+  tubeworms:{n:'Tube Worms',ic:'🪱',c:22,cat:'Wild',path:'fish',p:{regen:1.2,dnaBonus:1},d:'Regenerate · +1 DNA per meal'},
+  hump:{n:'Water Hump',ic:'🐪',c:20,cat:'Wild',path:'land',p:{hungerMul:.55,hp:5},d:'Hunger drains much slower · +5 HP'},
+  cactusback:{n:'Cactus Back',ic:'🌵',c:22,cat:'Wild',path:'land',p:{thorns:1.6},d:'Strong thorns'},
+  orchid:{n:'Orchid Bloom',ic:'🌺',c:20,cat:'Wild',path:'land',a:{charm:2},anim:'frill',d:'Charm ★★'},
+  hornbill:{n:'Hornbill',ic:'🦜',c:26,cat:'Wild',path:'land',mouth:[1,0,2.6],a:{sing:.5},p:{forage:1},d:'Herbivore mouth · Bite 2.6 · Sing · fruit fills ×2'},
+  icespikes:{n:'Ice Spikes',ic:'🧊',c:28,cat:'Wild',path:'land',a:{frost:1},p:{def:.04},d:'Frost Burst · +4% defense'},
+  woolcoat:{n:'Wool Coat',ic:'🐑',c:16,cat:'Wild',path:'land',p:{hp:3,hungerMul:.9,def:.02},d:'+3 HP · +2% defense · hunger drains slower'},
+  mossback:{n:'Moss Back',ic:'🐢',c:22,cat:'Wild',path:'land',p:{stealth:.15,regen:.8},d:'Stealth · regenerate'},
+  croaker:{n:'Croaker Sacs',ic:'🐸',c:20,cat:'Wild',path:'land',a:{sing:2.2},anim:'pulse',d:'Sing ★★★'},
+  magmaplates:{n:'Magma Plates',ic:'🌋',c:28,cat:'Wild',path:'land',p:{def:.1,thorns:.8},d:'+10% defense · burns attackers'},
+  firegland:{n:'Fire Gland',ic:'🔥',c:34,cat:'Wild',path:'land',a:{fire:1},d:'Fire Breath'},
   horn:{n:'Horn',ic:'🦏',c:15,cat:'Weapons',a:{charge:.5},d:'Charge'},
   antlers:{n:'Antlers',ic:'🦌',c:22,cat:'Weapons',a:{charge:.5},p:{def:.04},d:'Charge · +4% defense'},
   spike:{n:'Spike',ic:'🔺',c:8,cat:'Weapons',p:{def:.05},d:'+5% defense'},
@@ -452,7 +500,7 @@ const PARTS={
   frill:{n:'Frill',ic:'🪭',c:12,cat:'Social',a:{pose:1},d:'Pose ★'},
   sail:{n:'Back Sail',ic:'⛵',c:18,cat:'Social',a:{pose:1.5},d:'Pose ★★'},
   antenna:{n:'Antenna',ic:'📡',c:8,cat:'Details',p:{senseFossils:1},d:'Senses fossils nearby'},
-  fin:{n:'Fin',ic:'🐟',c:8,cat:'Details',p:{swim:1},d:'Swim fast through water'},
+  fin:{n:'Fin',ic:'🐟',c:8,cat:'Details',fn:.5,p:{swim:1},d:'Swim fast through water'},
   camo:{n:'Camo Patches',ic:'🍃',c:22,cat:'Details',a:{camo:1},d:'Camouflage'},
   regen:{n:'Regen Gland',ic:'💚',c:20,cat:'Details',p:{regen:1},d:'Regenerate health'},
   glowspots:{n:'Glow Spots',ic:'✨',c:18,cat:'Details',a:{flash:1},d:'Flash: enemies flee'},
@@ -468,6 +516,7 @@ const PARTS={
   crystals:{n:'Crystal Growth',ic:'💠',c:18,cat:'Details',p:{insight:.2},d:'+20% social success'},
   ears:{n:'Big Ears',ic:'🐰',c:10,cat:'Details',vis:1,d:'Hearing: Vision +1'}
 };
+for(const k in PARTS)if(PARTS[k].leg)PARTS[k].path='land';
 for(const k in PARTS)if(PARTS[k].cat==='Social'&&!PARTS[k].anim)PARTS[k].anim='frill';
 const isLeg=t=>!!PARTS[t].leg,isArm=t=>!!PARTS[t].arm;
 const TN=g=>({body:g.color,pattern:g.color2,skin:g.skin,paint:g.paint});
@@ -475,8 +524,9 @@ const painted=(gen,p)=>p.col?{color:p.col,color2:shade(p.col,.25),paint:p.col,sk
 const jawBuild=name=>g=>{const o=new THREE.Group(),u=new THREE.Group(),l=new THREE.Group();u.add(model(name+'_up',TN(g)));l.add(model(name+'_lo',TN(g)));o.add(u,l);
   Object.assign(o.userData,{anim:'jaw',ju:u,jl:l,ph:Math.random()*6});return o;};
 const BUILD={
-  crocjaw:jawBuild('crocjaw'),sawjaw:jawBuild('sawjaw'),grinder:jawBuild('grinder'),crusher:jawBuild('crusher'),bonejaw:jawBuild('bonejaw'),
+  needlejaw:jawBuild('needlejaw'),crocjaw:jawBuild('crocjaw'),sawjaw:jawBuild('sawjaw'),grinder:jawBuild('grinder'),crusher:jawBuild('crusher'),bonejaw:jawBuild('bonejaw'),
   bonewing:g=>{const o=new THREE.Group(),piv=new THREE.Group();piv.add(model('bonewing',TN(g)));o.add(piv);o.userData.anim='wing';o.userData.piv=piv;return o;},
+  pecfin:g=>{const o=new THREE.Group(),piv=new THREE.Group();piv.add(model('pecfin',TN(g)));o.add(piv);o.userData.anim='fin';o.userData.piv=piv;return o;},
   wing:g=>{const o=new THREE.Group(),piv=new THREE.Group();piv.add(model('wing',TN(g)));o.add(piv);o.userData.anim='wing';o.userData.piv=piv;return o;},
   c_eye:g=>wrap(model('eye',TN(g)),1.15),c_spike:g=>wrap(model('spike',TN(g)),1.3),
   c_flagella:g=>{const o=new THREE.Group();let par=o;const joints=[];for(let k=0;k<8;k++){const j=new THREE.Group();if(k)j.position.y=.22;const s=model('limb',{body:shade(g.color,-.3)});const r=.05*(1-k*.08);s.scale.set(r,.24,r);j.add(s);par.add(j);par=j;joints.push(j);}
@@ -499,8 +549,9 @@ function partPose(gen,p,sg){const v=gen.spine[Math.min(p.v,gen.spine.length-1)];
 const CELL_MILESTONES=[[6,'c_flagella'],[14,'c_cilia'],[22,'c_jaw'],[32,'c_spike']];
 function unlock(t,source,quiet){if(G.unlocked.has(t))return false;G.unlocked.add(t);if(quiet)return true;G.newParts.add(t);
   toast(`🔓 New part: ${PARTS[t].n}${source?' — '+source:''}`,'#ffd84a');chord([523,659,784,1047]);return true;}
-function lockedPool(stage){return Object.keys(PARTS).filter(k=>(PARTS[k].cat==='Cell')===(stage==='cell')&&!G.unlocked.has(k));}
-function unlockRandom(stage,source){const pool=lockedPool(stage);if(!pool.length){G.dna+=20;toast('+20 DNA (every part already unlocked)','#f3d27a');return;}unlock(pick(pool),source);}
+function lockedPool(stage){return Object.keys(PARTS).filter(k=>(PARTS[k].cat==='Cell')===(stage==='cell')&&usable(k)&&!G.unlocked.has(k));}
+// a biome gives the parts that belong there first
+function unlockRandom(stage,source,bio){let pool=lockedPool(stage);const here=bio?pool.filter(k=>bio.parts.includes(k)):[];if(here.length){pool=here;source+=' in the '+bio.n;}if(!pool.length){G.dna+=20;toast('+20 DNA (every part already unlocked)','#f3d27a');return;}unlock(pick(pool),source);}
 
 // ================= smooth creature body =================
 const SKINS={scales:['🐍','Scales'],leather:['🐘','Leather'],smooth:['🐸','Smooth, wet'],warty:['🦎','Warty'],plated:['🐊','Plated'],fur:['🐻','Short fur']};
@@ -613,7 +664,7 @@ function addArm(info,gen,p,idx,pos,sg){const d=PARTS[p.t].arm,s=p.s||1,sl=s*(p.s
   else{A.upper=model(seg,lt);A.lower=model(seg,lt);A.hand=model(d.hand,TN(g));A.hand.scale.setScalar(s);A.parts.push(A.upper,A.lower,A.hand);}
   A.parts.forEach(o=>{o.traverse(m=>{if(m.isMesh){m.userData={kind:'part',idx};info.partMeshes.push(m);}});info.body.add(o);});
   info.arms.push(A);}
-function poseArms(info,t,phase,moving){if(!info.arms.length)return;const a=info.atkAt!=null?G.t-info.atkAt:9,reach=a<.4?Math.sin(Math.PI*a/.4):0,gy=-info.body.position.y+.35;
+function poseArms(info,t,phase,moving){if(!info.arms.length)return;const a=info.atkAt!=null?G.t-info.atkAt:9,reach=a<.4?Math.sin(Math.PI*a/.4):0,gy=info.swim?-1e9:-info.body.position.y+.35;
   for(const A of info.arms){const sw=Math.sin(phase+A.ph)*.35*moving+Math.sin(t*1.3+A.ph)*.07+reach*1.3;
     if(A.tent){_ap.copy(A.sh);_a1.copy(A.n).multiplyScalar(.6).addScaledVector(DOWN,.5).addScaledVector(FWD,.25).normalize();const L=.26*A.L1/.46;
       for(let k=0;k<A.segs.length;k++){_a1.applyAxisAngle(ZA,(Math.sin(t*2.4-k*.75+A.ph)*.32+sw*.25)*.6).normalize();if(k>2)_a1.addScaledVector(DOWN,-.12*Math.sin(t*1.7+k)).normalize();
@@ -641,21 +692,25 @@ function buildCreature(gen,cell){
     if(o.userData.anim)info.anims.push(o);body.add(o);}});
   let minX=1e9,maxX=-1e9,minB=1e9,sy=0;S.forEach(v=>{minX=Math.min(minX,v.x-v.r);maxX=Math.max(maxX,v.x+v.r);minB=Math.min(minB,v.y-v.r);sy+=v.y;});
   info.len=maxX-minX;info.cx=(minX+maxX)/2;info.cy=sy/S.length;info.rad=Math.max(1,info.len*.4);
-  if(!cell){if(!info.legs.length)body.position.y=-minB*.92;
+  const sea=!cell&&fish();if(sea){body.position.y=.35;info.maxX=maxX;}
+  if(!cell&&!sea){if(!info.legs.length)body.position.y=-minB*.92;
     const sh=new THREE.Mesh(GEO.disc,mat('#000000',{transparent:true,opacity:.16,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(info.cx,.06,0);sh.scale.set(info.len*.55+.3,info.rad*.8,1);root.add(sh);}
   if(!cell)shadows(root);
   info.legLen=info.legs.length?info.legs.reduce((a,l)=>a+l.hip.y,0)/info.legs.length:.5;
+  if(sea){info.legLen=Math.max(.8,info.len*.4);prepSwim(info,maxX);}
   animateCreature(info,0,0,0,0);
   return info;}
 function disposeInfo(info){if(info)info.geos.forEach(g=>g.dispose());}
 function animateCreature(info,t,phase,moving,charm){
+  if(info.swim)swimPose(info,phase+t*1.6,info.rest?0:.35+.75*moving);
   poseArms(info,t,phase,moving);
   for(const L of info.legs){const a=phase+L.ph,st=Math.min(.9,(L.L1+L.L2)*.45)*moving;_f.copy(L.rest);_f.x+=Math.sin(a)*st;_f.y+=Math.max(0,Math.cos(a))*st*.7;legIK(L,_f);}
   for(const o of info.anims){const u=o.userData;switch(u.anim){
     case'flag':u.joints.forEach((j,k)=>j.rotation.z=Math.sin(t*12-k*.9)*(.25+.2*moving));break;
     case'cilia':u.hairs.forEach((h,k)=>h.rotation.x=Math.sin(t*14+k*.8)*.4);break;
     case'chomp':{const op=.3-Math.abs(Math.sin(t*6))*.3;o.children[0].rotation.z=-op;o.children[1].rotation.set(0,Math.PI,-op);break;}
-    case'wing':u.piv.rotation.x=Math.sin(t*9)*.5;break;
+    case'wing':u.piv.rotation.x=Math.sin(t*(info.swim?2.6:9))*.5;break;
+    case'fin':u.piv.rotation.x=Math.sin(t*2.8)*.4;break;
     case'jaw':{const a=info.atkAt!=null?G.t-info.atkAt:9;let op=.07+.05*Math.sin(t*1.6+u.ph)+charm*.25;
       if(a<.12)op=.07+a/.12*.6;else if(a<.24)op=.67*(1-(a-.12)/.12);else if(a<.5)op*=(a-.24)/.26;
       u.ju.rotation.z=op*.55;u.jl.rotation.z=-op;break;}
@@ -667,10 +722,10 @@ function setCamo(info,on){info.root.traverse(m=>{if(!m.isMesh)return;
   else if(ORIG.has(m)){m.material=ORIG.get(m);ORIG.delete(m);}});}
 function creStats(gen){
   const A={},P={speed:0,def:0,hp:0,crit:0,drain:0,stealth:0,thorns:0,regen:0,swim:0,forage:0,graze:0,intimidate:0,revealFossils:0,senseFossils:0,revealCre:0,insight:0,dnaBonus:0,hungerMul:1};
-  let vis=0,bite=0,plant=false,meat=false,legs=0,hip=0;
+  let vis=0,bite=0,plant=false,meat=false,legs=0,hip=0,fins=0;
   for(const p of gen.parts){const d=PARTS[p.t],k=p.m?2:1;
     if(d.mouth){plant=plant||!!d.mouth[0];meat=meat||!!d.mouth[1];bite=Math.max(bite,d.mouth[2]);}
-    if(d.vis)vis+=d.vis*k;
+    if(d.vis)vis+=d.vis*k;if(d.fn)fins+=d.fn*k;
     if(d.leg){legs+=k;hip+=partPose(gen,p,1).pos.y*k;}
     if(d.a)for(const a in d.a)A[a]=(A[a]||0)+d.a[a]*k;
     if(d.p)for(const q in d.p){if(q==='hungerMul')P.hungerMul*=Math.pow(d.p[q],k);else P[q]+=d.p[q]*k;}}
@@ -679,12 +734,12 @@ function creStats(gen){
   hip=legs?hip/legs:0;
   P.def=Math.min(.6,P.def);P.stealth=Math.min(.6,P.stealth);P.crit=Math.min(.4,P.crit);P.hungerMul=Math.max(.4,P.hungerMul);P.drain=Math.min(.8,P.drain);
   const vol=gen.spine.reduce((a,v)=>a+v.r,0);
-  const speed=Math.max(2,(legs?4+Math.min(legs,6)*.7+Math.min(2.5,hip)*1.6:2.5)+P.speed);
+  const speed=fish()?Math.max(3,4+Math.min(6.5,fins)+Math.min(1.5,P.swim*.25)+P.speed):Math.max(2,(legs?4+Math.min(legs,6)*.7+Math.min(2.5,hip)*1.6:2.5)+P.speed);
   const attack=(A.bite||0)+(A.strike||0)*1.6+(A.charge||0)+(A.sting||0)+(A.swipe||0)*.8+(A.pounce||0)*.6;
-  return{speed:+speed.toFixed(1),attack:Math.max(1,attack),defense:P.def,maxhp:Math.round(12+vol*8+P.hp),plant,meat,vision:vis,ab:A,pv:P};}
+  return{fins,speed:+speed.toFixed(1),attack:Math.max(1,attack),defense:P.def,maxhp:Math.round(12+vol*8+P.hp),plant,meat,vision:vis,ab:A,pv:P};}
 
 // ================= state =================
-const G={stage:'menu',t:0,dna:0,ptr:{x:0,y:0,down:false,moved:0},particles:[],toasts:[],unlocked:new Set(['c_filter','c_eye']),newParts:new Set(),cds:{},cdMax:{},shots:[],clouds:[]};
+const G={path:'land',world:'land',life:'pack',gens:0,age:0,seen:new Set(),stage:'menu',t:0,dna:0,ptr:{x:0,y:0,down:false,moved:0},particles:[],toasts:[],unlocked:new Set(['c_filter','c_eye']),newParts:new Set(),cds:{},cdMax:{},shots:[],clouds:[]};
 const K={};
 function toast(text,col='#e8f4f0'){G.toasts.push({text,col,t:3.6});if(G.toasts.length>5)G.toasts.shift();}
 function burst(x,y,z,col,n=8,sp=3){for(let i=0;i<n;i++)G.particles.push({x,y,z,vx:rand(-sp,sp),vy:rand(0,sp),vz:rand(-sp,sp),life:rand(.3,.7),max:.7,col,r:rand(2,4.5)});}
@@ -703,15 +758,21 @@ function cellGen(type){const h=type==='grazer'?rand(90,170):type==='hunter'?rand
   if(type==='grazer'){P.push(cpart('c_filter',[1,0,0],false),cpart('c_eye',[.6,.55,.55],true));if(Math.random()<.6)P.push(cpart('c_flagella',[-1,0,0],false));if(Math.random()<.5)P.push(cpart('c_cilia',[0,0,1],true));if(Math.random()<.3)P.push(cpart('c_shell',[0,1,0],false));}
   else if(type==='hunter'){P.push(cpart(Math.random()<.3?'c_proboscis':'c_jaw',[1,0,0],false),cpart('c_eye',[.55,.6,.5],true),cpart('c_flagella',[-1,0,.35],true));if(Math.random()<.4)P.push(cpart('c_spike',[0,.3,1],true));if(Math.random()<.3)P.push(cpart('c_electric',[0,1,0],false));}
   else{P.push(cpart('c_filter',[1,0,0],false),cpart('c_eye',[.6,.75,0],false));for(const a of[.9,1.7,2.5])P.push(cpart('c_spike',[Math.cos(a),0,Math.sin(a)],true));P.push(cpart(Math.random()<.5?'c_toxin':'c_spike',[-1,0,0],false));}
-  return{spine:[{x:0,y:0,r:1}],parts:P,color:hslHex(h,60,62),color2:hslHex(h+20,55,30),seed:rand(0,9)};}
+  const gen={spine:[{x:0,y:0,r:1}],parts:P,color:hslHex(h,60,62),color2:hslHex(h+20,55,30),seed:rand(0,9)};for(let i=0;i<Math.min(5,G.gens*.7);i++)mutateCell(gen,type);return gen;}
+// other cells gain parts and drift in colour whenever you evolve
+const CELLUP={grazer:['c_flagella','c_cilia','c_shell','c_tendril','c_spike','c_eye'],hunter:['c_spike','c_flagella','c_shell','c_cilia','c_electric','c_eye'],spiky:['c_spike','c_shell','c_toxin','c_cilia','c_spike']};
+function mutateCell(gen,type){if(gen.parts.length<9){const a=rand(.5,2.8),m=Math.random()<.6;gen.parts.push(cpart(pick(CELLUP[type]),[Math.cos(a),rand(0,.5),Math.sin(a)],m));}
+  const h={};new THREE.Color(gen.color).getHSL(h);gen.color=hslHex(h.h*360+rand(-14,14),clamp(h.s*100+3,0,85),clamp(h.l*100-2,40,70));return gen;}
+function cellTraits(c){const f=c.hp&&c.maxhp?c.hp/c.maxhp:1;c.st=cellStats(c);c.maxhp=c.r/6+1+c.st.shell;c.hp=c.maxhp*f;c.speed=c.kin?95:(c.type==='spiky'?45:c.type==='hunter'?95:70)+Math.min(4,genCount(c.gen).c_flagella||0)*(c.type==='hunter'?18:25);}
+function rebuildCell(c){scCell.remove(c.info.root);disposeInfo(c.info);if(c.kin)c.gen=G.player.gen;c.info=buildCreature(c.gen,true);scCell.add(c.info.root);cellTraits(c);}
 // ---- infinite-world helpers: seeded per-chunk randomness ----
 function hash3(a,b,c){let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,1442695041);h=Math.imul(h^(h>>>13),1274126177);return(h^(h>>>16))>>>0;}
 function srng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
 function ringPt(cx,cy,a,b){const t=rand(0,TAU),d=Math.sqrt(rand(a*a,b*b));return[cx+Math.cos(t)*d,cy+Math.sin(t)*d];}
-const CCH=1000,BED=260,BEDN=90,DUST=60,FOODN=190,CELLN=36;
+const CCH=1000,BED=260,BEDN=90,DUST=60,FOODN=190,CELLN=41;
 function bedH(x,z){return Math.sin(x*.15)*Math.cos(z*.13)*1.5+Math.sin(x*.4+z*.3)*.5+Math.sin(x*.023+1)*Math.cos(z*.019)*2.2;}
 function setBed(cx,cz){const b=G.bed,pos=b.geometry.attributes.position,col=b.geometry.attributes.color,c=new THREE.Color();b.position.set(cx,-10,cz);
-  for(let i=0;i<pos.count;i++){const h=bedH(pos.getX(i)+cx,pos.getZ(i)+cz);pos.setY(i,h);c.setHSL(.5+h*.01,.35,.15+h*.02);col.setXYZ(i,c.r,c.g,c.b);}
+  for(let i=0;i<pos.count;i++){const h=bedH(pos.getX(i)+cx,pos.getZ(i)+cz);pos.setY(i,h);const w=bioW(pos.getX(i)+cx,pos.getZ(i)+cz);c.setRGB(0,0,0);for(let j=0;j<BIO.cell.length;j++)if(w[j]){const q=BIO.cell[j].cc,m=w[j]*(1+h*.13);c.r+=q.r*m;c.g+=q.g*m;c.b+=q.b*m;}col.setXYZ(i,c.r,c.g,c.b);}
   pos.needsUpdate=col.needsUpdate=true;b.geometry.computeVertexNormals();}
 function buildCellScene(){
   scCell=new THREE.Scene();scCell.background=new THREE.Color('#06303f');scCell.fog=new THREE.Fog('#06303f',18,55);
@@ -722,8 +783,12 @@ function buildCellScene(){
   pg.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));const pm=new THREE.PointsMaterial({color:'#a8f0e6',size:.13,transparent:true,opacity:.5});
   G.dust=[];for(let i=0;i<9;i++){const pts=new THREE.Points(pg,pm);scCell.add(pts);G.dust.push(pts);}}
 // sea chunks: seabed rocks + glowing crystals, rebuilt identically whenever you swim back
+// scenery stays below the cells, so it never covers them or the camera
+const _mh={};function lowTop(m,nm){const h=_mh[nm]||(_mh[nm]=new THREE.Box3().setFromObject(m).max.y||1);m.userData.h=h;}
 function loadCellChunk(cx,cz){const k=cx+','+cz,r=srng(hash3(cx,cz,G.seed)),ch={objs:[]},w=CCH*S3;
   for(let i=0,n=5+Math.floor(r()*6);i<n;i++){const x=(cx+r())*w,z=(cz+r())*w,m=model(r()<.5?'rock_a':'rock_b');m.scale.setScalar(1.2+r()*2.6);m.position.set(x,-10.4+bedH(x,z),z);m.rotation.y=r()*TAU;scCell.add(m);ch.objs.push(m);}
+  for(let i=0,n=Math.floor((6+r()*8)*AGES[G.age].dens);i<n;i++){const x=(cx+r())*w,z=(cz+r())*w,b=biomeAt(x,z),nm=b.props[Math.floor(r()*b.props.length)],t=b.tint,small=nm==='crystals'||nm==='fungus',m=model(nm,{leaf:hslHex(t[0]+r()*(t[1]-t[0]),t[2],t[3]),coral:hslHex(t[0]+r()*(t[1]-t[0]),t[2],t[3])});
+    lowTop(m,nm);m.scale.setScalar(Math.min((small?4:nm==='smoker'?.7:1.1)*(.8+r()*.9)*AGES[G.age].size,8/m.userData.h));m.position.set(x,-10.1+bedH(x,z),z);m.rotation.y=r()*TAU;scCell.add(m);ch.objs.push(m);}
   if(r()<.45){const x=(cx+.1+r()*.8)*CCH,y=(cz+.1+r()*.8)*CCH;if(!G.relicTaken.has(k)&&hyp(x-1500,y-1500)>200){const m=model('relic_sea');m.scale.setScalar(1.1);m.position.set(x*S3,0,y*S3);scCell.add(m);G.relics.push({x,y,mesh:m,k});}}
   return ch;}
 function updCellWorld(force){const p=G.player,ccx=Math.floor(p.x/CCH),ccz=Math.floor(p.y/CCH),key=ccx+','+ccz;
@@ -733,7 +798,7 @@ function updCellWorld(force){const p=G.player,ccx=Math.floor(p.x/CCH),ccz=Math.f
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const k=(ccx+i)+','+(ccz+j);want.add(k);if(!G.chunks.has(k))G.chunks.set(k,loadCellChunk(ccx+i,ccz+j));}
   for(const[k,ch]of G.chunks)if(!want.has(k)){for(const m of ch.objs)scCell.remove(m);for(const r of G.relics)if(r.k===k)scCell.remove(r.mesh);G.relics=G.relics.filter(r=>r.k!==k);G.chunks.delete(k);}}
 function startCell(sv){
-  G.seed=sv?sv.seed:randi(1,1e9);G.chunks=new Map();G.relicTaken=new Set(sv?sv.relicTaken:[]);G.relicFound=sv?sv.relicFound:0;G.chKey=null;
+  G.seed=sv?sv.seed:randi(1,1e9);G.path='land';resetBiomes('cell');G.gens=sv?sv.gens||0:0;G.age=ageOf(G.gens);G.seen=new Set(sv&&sv.seen||[]);G.chunks=new Map();G.relicTaken=new Set(sv?sv.relicTaken:[]);G.relicFound=sv?sv.relicFound:0;G.chKey=null;
   buildCellScene();G.stage='cell';G.dna=sv?sv.dna:0;G.landReady=sv?!!sv.landReady:false;G.clouds=[];G.cds={};
   const gen=sv?sv.player.gen:{spine:[{x:0,y:0,r:1}],parts:[cpart('c_filter',[1,0,0],false),cpart('c_eye',[.6,.55,.55],true)],color:'#7fd6c2',color2:'#2f6e8f',seed:3};
   G.player={x:1500,y:1500,vx:0,vy:0,a:0,r:14,hp:5,gen,inv:0,grow:0,jet:0};if(sv)Object.assign(G.player,sv.player,{gen});G.player.info=buildCreature(gen,true);scCell.add(G.player.info.root);
@@ -742,18 +807,20 @@ function startCell(sv){
   G.relics=[];G.cc={x:P0.x*S3,z:P0.y*S3,h:25};updCellWorld(true);buildHotbar();
   if(sv){toast('Welcome back! Your progress was loaded.','#5fe0b5');return;}
   toast('Eat green plant matter to grow. Earn DNA to evolve! (E opens the editor)');
-  setTimeout(()=>toast('Glowing crystals unlock new parts. The sea goes on forever, so explore!','#ffd84a'),4000);}
+  setTimeout(()=>toast('Glowing crystals unlock new parts. Each zone of the sea has its own parts.','#ffd84a'),4000);
+  setTimeout(()=>{if(G.stage==='cell')toast('Every time you evolve, the other cells evolve too.','#7fffd0');},8500);}
 function spawnFood(type,x,y){if(x==null)[x,y]=ringPt(G.player.x,G.player.y,1000,1700);const f={x,y,type,r:type==='plant'?rand(4,6.5):rand(4.5,6.5),spin:rand(-1.5,1.5)};
   f.mesh=model(type==='plant'?'plant':'meatbit');f.mesh.scale.setScalar(f.r*S3*(type==='plant'?1.2:1.3));f.mesh.position.set(f.x*S3,0,f.y*S3);f.mesh.rotation.set(rand(0,3),rand(0,3),0);scCell.add(f.mesh);G.food.push(f);}
-function spawnCell(init){const p=G.player,type=pick(['grazer','grazer','grazer','hunter','hunter','spiky']);const[x,y]=ringPt(p.x,p.y,init?500:1100,1900);
-  const c={x,y,vx:0,vy:0,a:rand(0,TAU),wa:rand(0,TAU),r:clamp(p.r*rand(.5,1.6),8,64),type,cd:0,zapT:rand(2,6),gen:cellGen(type)};
-  c.st=cellStats(c);c.hp=c.r/6+1;c.speed=type==='spiky'?45:(type==='hunter'?95:70)+(genCount(c.gen).c_flagella||0)*25;
+const KINCELLS=7;
+function spawnCell(init){const p=G.player,kin=G.cells.filter(c=>c.kin).length<KINCELLS,type=kin?'kin':pick(['grazer','grazer','grazer','hunter','hunter','spiky']);const[x,y]=ringPt(p.x,p.y,init?(kin?160:500):1100,kin&&init?600:1900);
+  const c={x,y,vx:0,vy:0,a:rand(0,TAU),wa:rand(0,TAU),r:clamp(p.r*(kin?rand(.6,1.05):rand(.5,1.6)),8,64),type,kin,cd:0,zapT:rand(2,6),gen:kin?p.gen:cellGen(type)};
+  cellTraits(c);
   c.info=buildCreature(c.gen,true);scCell.add(c.info.root);G.cells.push(c);}
 function hurtPlayerCell(n){const p=G.player;if(p.inv>0)return;n*=Math.max(.4,1-.15*cellStats(p).shell);p.hp-=n;p.inv=.6;sfx(140,.15,'sawtooth',.06);burst(p.x*S3,.3,p.y*S3,'#ff6b6b',8,2);
   if(p.hp<=0){toast('You were eaten! A new generation begins…','#ff9a8a');p.x+=rand(-1500,1500);p.y+=rand(-1500,1500);p.vx=p.vy=0;p.hp=cellStats(p).maxhp;p.inv=2;G.dna=Math.floor(G.dna*.85);}}
 function cellAbility(k,L){const p=G.player;
   if(k==='jet'){p.jet=.45;burst(p.x*S3,0,p.y*S3,'#bff',10,2);sfx(300,.2,'sawtooth',.04);return true;}
-  if(k==='zap'){let hit=0;for(const c of G.cells){const d=hyp(c.x-p.x,c.y-p.y);if(d<p.r+c.r+90){c.hp-=1.5*L;hit++;burst(c.x*S3,.3,c.y*S3,'#ffe45a',8,2);}}
+  if(k==='zap'){let hit=0;for(const c of G.cells){const d=hyp(c.x-p.x,c.y-p.y);if(!c.kin&&d<p.r+c.r+90){c.hp-=1.5*L;hit++;burst(c.x*S3,.3,c.y*S3,'#ffe45a',8,2);}}
     burst(p.x*S3,.3,p.y*S3,'#ffe45a',24,4);sfx(900,.25,'square',.05);floatText(p.x*S3,1,p.y*S3,hit?'⚡ ×'+hit:'⚡','#ffe45a');return true;}
   if(k==='toxin'){const m=new THREE.Mesh(GEO.ball,mat('#a060d0',{transparent:true,opacity:.28,depthWrite:false}));const r=70+20*L;m.scale.set(r*S3,.5,r*S3);m.position.set(p.x*S3,0,p.y*S3);scCell.add(m);
     G.clouds.push({x:p.x,y:p.y,r,t:6,dps:1.2*L,mesh:m});sfx(160,.3,'triangle',.05);return true;}
@@ -774,12 +841,12 @@ function updateCell(dt){
       if(ok){G.food.splice(i,1);scCell.remove(f.mesh);const g=f.type==='plant'?2:3;G.dna+=g;p.grow++;p.r=14+Math.min(28,p.grow*.62);p.hp=Math.min(st.maxhp,p.hp+.5);
         floatText(f.x*S3,.5,f.y*S3,'+'+g,'#f3d27a');sfx(500+rand(0,300),.06);if(f.type==='plant')spawnFood('plant');
         for(const[gr,t]of CELL_MILESTONES)if(p.grow===gr)unlock(t,'your cell evolved');
-        if(p.grow>=GROW_GOAL&&!G.landReady){G.landReady=true;toast('Your cell is ready to leave the sea! Press L.','#5fe0b5');chord([392,523,659]);}}
+        if(p.grow>=GROW_GOAL&&!G.landReady){G.landReady=true;toast('Your cell is ready to become an animal! Press L to choose.','#5fe0b5');chord([392,523,659]);}}
       else if(d>.01){f.x=p.x+dx/d*(p.r+f.r);f.y=p.y+dy/d*(p.r+f.r);f.mesh.position.set(f.x*S3,0,f.y*S3);}}}
   for(let i=G.relics.length-1;i>=0;i--){const r=G.relics[i];r.mesh.rotation.y+=dt;r.mesh.position.y=Math.sin(G.t*2+i)*.2;
-    if(hyp(r.x-p.x,r.y-p.y)<p.r+22){scCell.remove(r.mesh);G.relics.splice(i,1);G.relicTaken.add(r.k);G.relicFound++;burst(r.x*S3,.5,r.y*S3,'#7ff0e0',20,3);unlockRandom('cell','absorbed a glowing crystal');}}
+    if(hyp(r.x-p.x,r.y-p.y)<p.r+22){scCell.remove(r.mesh);G.relics.splice(i,1);G.relicTaken.add(r.k);G.relicFound++;burst(r.x*S3,.5,r.y*S3,'#7ff0e0',20,3);unlockRandom('cell','found a glowing crystal',biomeAt(r.x*S3,r.y*S3));}}
   for(let i=G.clouds.length-1;i>=0;i--){const c=G.clouds[i];c.t-=dt;c.mesh.material.opacity=Math.min(.28,c.t*.1);
-    for(const e of G.cells)if(hyp(e.x-c.x,e.y-c.y)<c.r+e.r)e.hp-=c.dps*dt;
+    for(const e of G.cells)if(!e.kin&&hyp(e.x-c.x,e.y-c.y)<c.r+e.r)e.hp-=c.dps*dt;
     if(c.t<=0){scCell.remove(c.mesh);G.clouds.splice(i,1);}}
   for(const c of G.cells)updNpcCell(c,dt,p,st);
   for(let i=G.cells.length-1;i>=0;i--){const c=G.cells[i];if(c.hp<=0){burst(c.x*S3,0,c.y*S3,c.gen.color,14,3);sfx(90,.2,'square',.05);
@@ -794,27 +861,230 @@ function updateCell(dt){
   for(const c of G.cells)sync(c,1);sync(p,clamp(hyp(p.vx,p.vy)/80,0,1));p.info.root.visible=!(p.inv>0&&Math.floor(G.t*12)%2);
   const ch=(300+p.r*10)*st.vision*S3*.75,kk=Math.min(1,dt*4);
   G.cc.x+=(p.x*S3-G.cc.x)*kk;G.cc.z+=(p.y*S3-G.cc.z)*kk;G.cc.h+=(ch-G.cc.h)*Math.min(1,dt*2);
-  camera.position.set(G.cc.x,G.cc.h,G.cc.z+G.cc.h*.5);camera.lookAt(G.cc.x,0,G.cc.z);updCellWorld();}
+  camera.position.set(G.cc.x,G.cc.h,G.cc.z+G.cc.h*.5);camera.lookAt(G.cc.x,0,G.cc.z);updCellWorld();
+  const w=bioW(p.x*S3,p.y*S3),f=updSky.f.setRGB(0,0,0);let bi=0;BIO.cell.forEach((b,i)=>{f.r+=b.fc.r*w[i];f.g+=b.fc.g*w[i];f.b+=b.fc.b*w[i];if(w[i]>w[bi])bi=i;});f.lerp(AGES[G.age].tc,.03+G.age*.035).multiplyScalar(1+Math.min(.5,G.gens*.04));
+  scCell.background.lerp(f,Math.min(1,dt*1.5));scCell.fog.color.copy(scCell.background);const b=BIO.cell[bi];if(b!==G.bioNow){G.bioNow=b;enterBiome(b);}}
 function updNpcCell(c,dt,p,st){
   const dx=p.x-c.x,dy=p.y-c.y,d=hyp(dx,dy)||.01;let tx,ty,spd=c.speed*.45;
-  if(c.type==='hunter'&&d<380&&p.r<c.r*1.3){tx=dx/d;ty=dy/d;spd=c.speed;}
+  if(c.kin){if(d<420&&d>p.r+c.r+45&&Math.sin(G.t*.25+c.wa)>-.5){tx=dx/d;ty=dy/d;spd=Math.min(c.speed,d*.5);}else{c.wa+=rand(-1,1)*dt*2;tx=Math.cos(c.wa);ty=Math.sin(c.wa);spd=c.speed*.35;}}
+  else if(c.type==='hunter'&&d<380&&p.r<c.r*1.3){tx=dx/d;ty=dy/d;spd=c.speed;}
   else if(c.type==='grazer'&&st.meat&&d<240&&p.r>c.r*.85){tx=-dx/d;ty=-dy/d;spd=c.speed;}
   else{c.wa+=rand(-1,1)*dt*3;tx=Math.cos(c.wa);ty=Math.sin(c.wa);}
   c.vx+=(tx*spd-c.vx)*Math.min(1,dt*2);c.vy+=(ty*spd-c.vy)*Math.min(1,dt*2);
   c.x+=c.vx*dt;c.y+=c.vy*dt;
   if(hyp(c.vx,c.vy)>5)c.a+=angDiff(c.a,Math.atan2(c.vy,c.vx))*Math.min(1,dt*4);
   c.cd-=dt;const rr=p.r+c.r;
-  if(c.st.ab.zap&&(c.zapT-=dt)<=0&&d<c.r+p.r+70){c.zapT=rand(4,7);burst(c.x*S3,.3,c.y*S3,'#ffe45a',14,3);hurtPlayerCell(1);}
+  if(!c.kin&&c.st.ab.zap&&(c.zapT-=dt)<=0&&d<c.r+p.r+70){c.zapT=rand(4,7);burst(c.x*S3,.3,c.y*S3,'#ffe45a',14,3);hurtPlayerCell(1);}
   if(d<rr){const nx=dx/d,ny=dy/d,mp=p.r*p.r,mc=c.r*c.r,tot=mp+mc,o=rr-d;p.x+=nx*o*mc/tot;p.y+=ny*o*mc/tot;c.x-=nx*o*mp/tot;c.y-=ny*o*mp/tot;
-    if(c.cd<=0){const toC=Math.atan2(-dy,-dx),toP=Math.atan2(dy,dx);
+    if(c.cd<=0&&!c.kin){const toC=Math.atan2(-dy,-dx),toP=Math.atan2(dy,dx);
       if(st.meat&&Math.abs(angDiff(p.a,toC))<1.2&&c.r<p.r*1.5){c.hp-=1+p.r/20;c.cd=.45;sfx(220,.08,'square',.04);burst((p.x+c.x)/2*S3,.3,(p.y+c.y)/2*S3,'#ff8a7a',6,2);
         if(c.st.spikes)hurtPlayerCell(c.st.spikes*.3);}
       if(c.st.meat&&Math.abs(angDiff(c.a,toP))<1.2&&p.r<c.r*1.5&&p.inv<=0){hurtPlayerCell(1);c.cd=.7;if(st.spikes)c.hp-=st.spikes*.45;}}}}
 
+// ================= biomes, ages, lifestyles =================
+// G.path: what you became after the cell stage ('land' or 'fish'); G.world: which set of biomes is loaded
+// h: terrain shape, c/lo/hi: ground colours (normal, low, high), fog: colour+range, sun/hemi: light
+// trees/bush/rock/extra: scenery [model, smallest, largest, colours], td: how wooded, parts: what can be found there
+const fish=()=>G.path==='fish';
+const SEA_TOP=44;
+const BIO={
+  land:[
+    {k:'meadow',n:'Meadow',ic:'🌿',h:b=>b,c:[.26,.5,.34],lo:'#c9b77a',hi:[.1,.12,.42],fog:['#a8dcef',70,190],sun:['#fff0d4',2.5],hemi:.35,env:['#6fa8dc','#d8e8ee','#5a6a3c',4],water:'#2a6a8a',
+      td:1,trees:[['tree_a',.8,1.25,80,125,45,30],['tree_a',.8,1.25,70,110,45,32],['tree_b',.8,1.2,120,150,45,30]],bush:[['bush',.8,1.6,80,135,45,34]],rock:['rock_a','rock_b'],extra:[['flowers',.9,1.6,0,360,70,60]],
+      air:['#fff6c0',.07,.35,.5,.15],hue:[20,150],sat:[25,48],lit:[34,54],parts:['beak','snout','grinder','leg','hoofleg','sac','dewlap','horn','antlers','petals','ears','grasparm','eye','fin','frill','whiskers','springleg']},
+    {k:'jungle',n:'Jungle',ic:'🌴',h:b=>b*1.15+.8,c:[.31,.62,.22],lo:'#8a7a4a',hi:[.28,.4,.3],fog:['#8fc0a0',35,140],sun:['#f4ffd0',2.1],hemi:.45,env:['#7fb8a0','#b8d8b0','#2c4a24',3],water:'#1f7a6a',
+      td:3.2,trees:[['tree_c',1,1.7,95,135,60,30],['tree_a',1.1,1.8,105,140,60,24],['tree_c',1,1.5,80,120,60,32]],bush:[['bush',1,2.1,95,150,60,28],['reeds',.9,1.5,90,130,60,32]],rock:['rock_a'],extra:[['flowers',1.2,2.2,280,400,85,58]],
+      air:['#c8ffa0',.09,.5,.4,.25],hue:[80,340],sat:[45,75],lit:[34,52],parts:['orchid','hornbill','wing','plume','crest','mantisarm','compound','camo','mandibles','stalkeye','eyespots','maw','springleg','grasparm']},
+    {k:'desert',n:'Desert',ic:'🏜️',h:(b,x,z)=>b*.35+1.6+3*Math.pow(.5+.5*Math.sin(x*.06+1.7*Math.sin(z*.021)),1.5),c:[.1,.62,.5],lo:'#b89a60',hi:[.08,.55,.56],fog:['#ecd6a8',70,210],sun:['#ffe2b0',3.1],hemi:.4,env:['#8fb0d0','#f0dcb0','#a88450',5],water:'#3a9a9a',
+      td:.55,trees:[['cactus',.7,1.35,0,0,0,0],['cactus',.6,1.1,0,0,0,0],['tree_c',.8,1.2,70,90,40,40]],bush:[['bush',.4,.8,45,60,30,40]],rock:['rock_a','rock_b','rock_b'],extra:[['ribcage',4,7,0,0,0,0],['skullmask',4,6,0,0,0,0]],
+      air:['#f4dca0',.08,.5,5,0],hue:[18,50],sat:[30,52],lit:[42,62],parts:['hump','cactusback','slit','stinger','scales','frill','digarm','quills','armor','clawleg','spitter','boneleg','ribcage','skullmask','ramhorn','sail','ears']},
+    {k:'tundra',n:'Tundra',ic:'❄️',h:b=>b*1.3+2,c:[.58,.3,.92],lo:'#9ab8c8',hi:[.58,.2,1.05],fog:['#d8e6f0',35,150],sun:['#e8f2ff',2],hemi:.45,env:['#a8c4dc','#eef4f8','#c8d4e0',3],water:'#8ab8d0',
+      td:1.1,trees:[['pine',.8,1.4,130,160,30,24],['pine',.7,1.2,140,165,30,28]],bush:[['iceshard',.4,.9,0,0,0,0]],rock:['rock_a','rock_b'],extra:[['iceshard',.9,1.8,0,0,0,0]],
+      air:['#ffffff',.14,.9,1.2,-2.6],hue:[190,230],sat:[8,28],lit:[58,78],parts:['icespikes','woolcoat','mane','padleg','stompleg','tusks','rakearm','whiskers','bonearm','snout','carapace','beady','crusher','antlers']},
+    {k:'swamp',n:'Swamp',ic:'🐸',h:b=>b*.22-2.9,c:[.2,.45,.19],lo:'#4a4426',hi:[.2,.35,.28],fog:['#86966e',18,105],sun:['#e8f0b8',1.4],hemi:.4,env:['#94a482','#a8b088','#3a4224',2],water:'#4a5a2a',
+      td:1,trees:[['deadtree',.9,1.6,0,0,0,0],['deadtree',.8,1.3,0,0,0,0],['tree_a',.9,1.3,70,95,35,22]],bush:[['reeds',.9,1.7,65,95,45,30],['reeds',.8,1.4,70,100,45,28]],rock:['rock_a'],extra:[['fungus',4,8,0,0,0,0]],
+      air:['#e8ff70',.13,.8,.5,.2],hue:[60,160],sat:[25,50],lit:[24,42],parts:['mossback','croaker','crocjaw','warts','fungus','tentacle','sucker','gills','flipper','tailclub','regen','goggle','antenna','dewlap']},
+    {k:'volcano',n:'Volcano',ic:'🌋',h:(b,x,z)=>b*.6+5.5+4*Math.abs(Math.sin(x*.05+z*.03)*Math.sin(z*.043-x*.01)),c:[.03,.14,.13],lo:'#2a1a16',hi:[.03,.2,.2],fog:['#5c3a32',30,150],sun:['#ffb080',1.8],hemi:.3,env:['#6a4440','#a05838','#2a1410',3],water:'#802010',
+      td:.5,trees:[['fumarole',.8,1.7,0,0,0,0],['deadtree',.7,1.1,0,0,0,0]],bush:[['lavarock',.5,1.1,0,0,0,0],['lavarock',.4,.9,0,0,0,0]],rock:['lavarock','rock_b'],extra:[['crystals',4,7,0,0,0,0]],
+      air:['#ff9050',.12,.9,.8,1.6],hue:[-10,28],sat:[25,60],lit:[18,36],parts:['magmaplates','firegland','jaw','sawjaw','talonleg','shockorgan','thagomizer','stegoplates','vertspines','bonecrown','bonespur','bonejaw','bonewing','crystals','crystaleye','triple','lantern','glowspots','spike','crabarm']}],
+  fish:[
+    {k:'reef',n:'Coral Reef',ic:'🪸',h:b=>b*.7+24,c:[.12,.42,.55],lo:'#c8b88a',hi:[.1,.3,.6],fog:['#2c9cb6',14,115],sun:['#e8fff4',2.1],hemi:.5,env:['#7fd8e8','#4ab0c0','#6a7a60',4],
+      td:1.5,trees:[['coral_a',1.2,2.6,-20,60,75,60],['coral_fan',1.2,2.4,280,350,65,58],['coral_b',1.2,2.6,10,60,65,60]],bush:[['anemone',.9,1.8,290,400,75,66],['coral_a',.6,1.3,150,220,60,60],['coral_b',.7,1.4,30,120,60,60]],rock:['rock_a','rock_b'],extra:[['seagrass',1,1.7,90,130,55,40],['coral_fan',1,1.8,30,60,75,60]],
+      air:['#e8ffff',.09,.5,.3,1.4],hue:[0,360],sat:[55,85],lit:[42,60],parts:['coralcrown','lionspines','beak','petals','frill','crest','plume','eyespots','fin','crystaleye','sac','barnacles','stalkeye','goggle','spike','scales','dorsal','pecfin']},
+    {k:'kelp',n:'Kelp Forest',ic:'🌱',h:b=>b*.8+12,c:[.2,.35,.26],lo:'#4a4a30',hi:[.2,.35,.34],fog:['#1f6e5e',10,80],sun:['#d8ffc8',1.6],hemi:.4,env:['#6ac0a0','#2a8068','#20402c',3],
+      td:1.9,trees:[['kelp',1.3,2.1,65,110,60,30],['kelp',1.1,1.8,50,95,60,34]],bush:[['seagrass',1,2.2,80,120,55,32],['seagrass',1,1.8,70,110,50,36]],rock:['rock_a','rock_b'],extra:[['anemone',.9,1.5,20,60,70,55]],
+      air:['#d8ffd0',.08,.4,.3,.5],hue:[50,160],sat:[35,60],lit:[30,50],parts:['kelpfronds','ribbontail','camo','whiskers','flipper','grinder','snout','grasparm','sail','antenna','gills','dewlap','regen','maw','mane']},
+    {k:'abyss',n:'The Abyss',ic:'🌑',h:b=>b*.9-26,c:[.62,.25,.24],lo:'#10141e',hi:[.62,.2,.2],fog:['#07152e',4,68],sun:['#88a8ff',.35],hemi:.22,lamp:2.2,env:['#142038','#0a1424','#04060c',.6],
+      td:.7,trees:[['coral_fan',1.2,2.4,240,300,60,45],['anemone',2,4,170,200,90,60]],bush:[['anemone',1,2,160,320,90,62]],rock:['rock_a','rock_b','rock_b'],extra:[['crystals',4,8,0,0,0,0],['ribcage',6,11,0,0,0,0],['glowspots',5,9,0,0,0,0]],
+      air:['#90d8ff',.08,.7,.2,-.7],hue:[220,310],sat:[25,55],lit:[16,34],parts:['anglerlure','needlejaw','lantern','glowspots','triple','compound','shockorgan','tentacle','sucker','beady','slit','bonejaw','skullmask','ribcage','vertspines','wing','stinger']},
+    {k:'ice',n:'Frozen Sea',ic:'🧊',h:b=>b*.9+16,c:[.56,.25,.6],lo:'#8aa4b4',hi:[.56,.25,.75],fog:['#74b4cc',12,105],sun:['#e8f6ff',1.9],hemi:.5,env:['#c0e4f0','#80b8d0','#5a7888',4],
+      td:.9,trees:[['iceshard',1.4,3.2,0,0,0,0],['berg',3.5,8,0,0,0,0],['berg',3,6,0,0,0,0]],bush:[['iceshard',.6,1.3,0,0,0,0],['seagrass',.7,1.2,140,170,25,50]],rock:['rock_a','rock_b'],extra:[['anemone',.9,1.6,190,220,50,75]],
+      air:['#ffffff',.1,.7,.3,-.8],hue:[180,225],sat:[15,42],lit:[52,74],parts:['narwhal','blubber','tusks','baleen','crusher','horn','antlers','carapace','armor','bonecrown','ramhorn','bonearm','rakearm','tailclub','bonewing']},
+    {k:'vents',n:'Fire Vents',ic:'♨️',h:(b,x,z)=>b*.7-6+3*Math.abs(Math.sin(x*.06+z*.04)),c:[.03,.25,.14],lo:'#1a1010',hi:[.03,.3,.2],fog:['#40201c',6,78],sun:['#ffb890',1.1],hemi:.35,lamp:1.5,env:['#4a3038','#5a2c20','#1c0c0a',1.5],
+      td:1,trees:[['smoker',.9,1.7,0,0,0,0],['smoker',.7,1.2,0,0,0,0],['fumarole',.6,1.1,0,0,0,0]],bush:[['lavarock',.5,1.2,0,0,0,0],['anemone',.9,1.7,-10,30,85,58]],rock:['lavarock','rock_b'],extra:[['tubeworms',4,8,0,0,0,0],['crystals',3,6,0,0,0,0]],
+      air:['#ff9860',.1,.8,.4,2],hue:[-12,40],sat:[40,70],lit:[24,42],parts:['tubeworms','siphon','crabarm','mandibles','crocjaw','jaw','sawjaw','spitter','warts','fungus','crystals','thagomizer','stegoplates','bonespur','quills','mantisarm','digarm','eye']}],
+  cell:[
+    {k:'pool',n:'Tide Pool',ic:'💧',c:[.5,.35,.16],fog:['#06303f'],props:['rock_a','rock_b','seagrass','coral_b'],tint:[90,160,50,40],parts:['c_tendril','c_shell','c_cilia','c_flagella']},
+    {k:'glow',n:'Glow Garden',ic:'✨',c:[.66,.4,.2],fog:['#141c52'],props:['anemone','crystals','coral_fan','coral_a'],tint:[170,320,80,60],parts:['c_electric','c_jet','c_eye']},
+    {k:'murk',n:'Toxic Murk',ic:'☠️',c:[.24,.4,.14],fog:['#22380e'],props:['reeds','fungus','seagrass','rock_b'],tint:[60,100,50,32],parts:['c_toxin','c_proboscis','c_spike']},
+    {k:'warm',n:'Warm Vents',ic:'♨️',c:[.04,.4,.15],fog:['#42180f'],props:['smoker','lavarock','anemone','rock_b'],tint:[0,40,80,55],parts:['c_jet','c_jaw','c_shell','c_spike']}]};
+for(const w in BIO)for(const b of BIO[w]){b.cc=new THREE.Color();b.cc.setHSL(...b.c);b.fc=new THREE.Color(b.fog[0]);if(b.hi){b.hc=new THREE.Color();b.hc.setHSL(...b.hi);b.lc=new THREE.Color(b.lo);b.sc=new THREE.Color(b.sun[0]);}if(b.water)b.wc=new THREE.Color(b.water);}
+const BL=()=>BIO[G.world]||BIO.land;
+// the biome map: irregular cells around random centres; home is always the first biome and every other kind touches it
+const BCACHE=new Map(),BWT=new Float64Array(8),RING8=['1,0','1,1','0,1','-1,1','-1,0','-1,-1','0,-1','1,-1'];let bwx=NaN,bwz=NaN;
+const bcSize=()=>G.world==='cell'?130:280;
+function resetBiomes(world){G.world=world;BCACHE.clear();bwx=NaN;G.bioNow=null;G.env=null;}
+function bioCell(i,j){const k=i*8191+j;let c=BCACHE.get(k);if(c)return c;const r=srng(hash3(i,j,G.seed+303)),n=BL().length,S=bcSize(),q=RING8.indexOf(i+','+j),jx=r()-.5,jz=r()-.5;
+  c={x:(i+(i||j?jx*.5:0))*S+(G.world==='cell'?75:0),z:(j+(i||j?jz*.5:0))*S+(G.world==='cell'?75:0),b:!i&&!j?0:q>=0?1+(q+G.seed)%(n-1):Math.floor(r()*n)};BCACHE.set(k,c);return c;}
+// fills BWT with how much each biome counts at a point (edges blend over a short distance)
+function bioW(x,z){if(x===bwx&&z===bwz)return BWT;bwx=x;bwz=z;const S=bcSize(),o=G.world==='cell'?75:0,wx=x+S*.09*Math.sin(z*.021+1)+S*.035*Math.sin(z*.067+x*.02),wz=z+S*.09*Math.sin(x*.019+2)+S*.035*Math.sin(x*.071),ci=Math.round((wx-o)/S),cj=Math.round((wz-o)/S),B=S*.24;
+  BWT.fill(0);let m=1e9;const D=bioW.d;for(let a=0,i=-1;i<=1;i++)for(let j=-1;j<=1;j++,a++){const c=bioCell(ci+i,cj+j),d=Math.sqrt((c.x-wx)**2+(c.z-wz)**2);D[a]=d;D[a+9]=c.b;if(d<m)m=d;}
+  let t=0;for(let a=0;a<9;a++){const w=1-(D[a]-m)/B;if(w>0){BWT[D[a+9]]+=w*w;t+=w*w;}}for(let i=0;i<8;i++)BWT[i]/=t;return BWT;}
+bioW.d=new Float64Array(18);
+function biomeAt(x,z){const w=bioW(x,z),L=BL();let b=0;for(let i=1;i<L.length;i++)if(w[i]>w[b])b=i;return L[b];}
+const partHomes=t=>BIO[fish()?'fish':'land'].filter(b=>b.parts.includes(t));
+const usable=t=>PARTS[t].cat==='Cell'||!PARTS[t].path||PARTS[t].path===(fish()?'fish':'land');
+
+// ---- ages: the world grows up with you, one generation at a time ----
+const AGES=[{at:0,n:['Dawn Age','Dawn Age'],d:'Small, sparse life under a hazy sky.',tint:'#e8a878',k:.26,size:.8,dens:.85,hue:0},
+  {at:3,n:['Fern Age','Algae Age'],d:'Green growth spreads everywhere.',tint:'#a0e0a0',k:.12,size:1,dens:1.05,hue:12},
+  {at:7,n:['Age of Giants','Age of Giants'],d:'Plants tower and animals grow huge.',tint:'#90c8f8',k:.06,size:1.35,dens:1.1,hue:-8},
+  {at:12,n:['Bloom Age','Bloom Age'],d:'Colour bursts out of every living thing.',tint:'#ffa8d8',k:.17,size:1.2,dens:1.35,hue:0,bloom:1},
+  {at:18,n:['Crystal Age','Crystal Age'],d:'Glowing crystals push up through the ground.',tint:'#a090ff',k:.26,size:1.4,dens:1.25,hue:40,bloom:1,crystal:1}];
+AGES.forEach(a=>a.tc=new THREE.Color(a.tint));
+const ageOf=g=>{let i=0;while(i<AGES.length-1&&g>=AGES[i+1].at)i++;return i;};
+const ageName=()=>AGES[G.age].n[fish()?1:0];
+
+// ---- lifestyles ----
+const LIFE={
+  solo:{n:'Solo',ic:'🐺',hp:1.3,atk:1.4,spd:1.12,hunger:.8,stealth:.1,cap:0,own:0,ab:'roar',d:'You hunt alone: much stronger, tougher, faster and stealthier. Nobody follows you. Roar scares enemies and makes you hit harder.'},
+  pack:{n:'Pack',ic:'🐾',hp:1.05,atk:1,spd:1,hunger:1,stealth:0,cap:6,own:3,ab:'howl',d:'Three of your kind travel and fight beside you, and you can recruit up to six. Howl heals the pack and makes it fierce.'},
+  hive:{n:'Hive',ic:'🐝',hp:1.2,atk:.85,spd:.94,hunger:1,stealth:0,cap:14,own:6,ab:'hatch',d:'You are the queen of a swarm. Small workers gather food for you and mob enemies. Hatch makes more workers, up to fourteen.'}};
+const life=()=>LIFE[G.life]||LIFE.pack;
+
+// ---- wildlife evolution ----
+const cunit=o=>{const l=hyp(...o);return o.map(x=>x/l);};
+// put a part where it belongs on an NPC, stepping along the spine if that spot is taken
+function putPart(gen,t){const P=PLACE[t];if(!P)return false;const n=gen.spine.length,[v,o,m]=P,on=cunit(o);
+  const add=i=>gen.parts.push({t,v:i,o:on.slice(),n:on.slice(),m:!!m,s:1}),free=i=>!gen.parts.some(p=>p.v===i&&p.o[0]*on[0]+p.o[1]*on[1]+p.o[2]*on[2]>.8);
+  if(v==='back'){for(let i=1;i<n;i+=t==='quills'?2:1)if(free(i))add(i);return true;}
+  if(v==='mid'){const c=Math.floor(n/2);for(const i of[c,c-1,c+1,c-2,c+2])if(i>0&&i<n&&free(i)){add(i);return true;}return false;}
+  const i=v==='tail'?n-1:Math.min(v,n-1);if(!free(i))return false;add(i);return true;}
+const GROWABLE=b=>b.parts.filter(t=>PLACE[t]&&usable(t)&&!PARTS[t].vis);
+function mutate(gen,kind,bio,times=1){for(let k=0;k<times;k++){const S=gen.spine,r=Math.random();
+    const has=t=>gen.parts.some(p=>p.t===t),pool=GROWABLE(bio).filter(t=>!has(t));
+    if(complexity(gen)<28&&r<.68&&pool.length)putPart(gen,pick(pool));
+    else if(r<.82){const i=gen.parts.findIndex(p=>PARTS[p.t].mouth);if(i>=0){const cur=PARTS[gen.parts[i].t].mouth,up=Object.keys(PARTS).filter(t=>PARTS[t].mouth&&usable(t)&&PARTS[t].mouth[2]>cur[2]&&!!PARTS[t].mouth[0]===!!cur[0]&&!!PARTS[t].mouth[1]===!!cur[1]);if(up.length)gen.parts[i].t=pick(up);}}
+    else if(S.length<(fish()?11:9)){const i=Math.floor(S.length/2),a=S[i-1],b=S[i],d=.45;S.forEach((v,j)=>v.x+=j<i?d:-d);S.splice(i,0,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:Math.max(a.r,b.r)*1.04});gen.parts.forEach(p=>{if(p.v>=i)p.v++;});}
+    const lim=G.age>=2?1.15:.9,f=1.035;S.forEach(v=>{if(v.r<lim){v.r*=f;v.y*=1.012;}});
+    const c=new THREE.Color(gen.color),h={};c.getHSL(h);gen.color=hslHex(h.h*360+rand(-9,9),clamp(h.s*100+rand(-1,4),5,85),clamp(h.l*100+rand(-3,3),14,76));}
+  return gen;}
+// replace an animal's body after its genes changed
+function reskin(c,gen){scLand.remove(c.info.root);disposeInfo(c.info);const f=c.hp/c.maxhp,st=creStats(gen);c.gen=gen;c.info=buildCreature(gen,false);scLand.add(c.info.root);
+  Object.assign(c,{stats:st,pv:st.pv,ab:st.ab,def:st.defense,legLen:c.info.legLen,rad:c.info.rad*(c.k||1),maxhp:Math.max(1,Math.round(st.maxhp*(c.hm||1)))});c.hp=c.maxhp*f;if(c.k)c.info.root.scale.setScalar(c.k);
+  const p=G.player;if(hyp(c.x-p.x,c.z-p.z)<60){burst(c.x,yOf(c)+1.5,c.z,'#7fffd0',8,3);floatText(c.x,yOf(c)+3,c.z,'🧬','#7fffd0');}}
+// you evolved, so everything else does too (one animal per frame, nearest first, so the game never stalls)
+function evolveWorld(){G.gens++;const was=G.age;G.age=ageOf(G.gens);
+  if(G.stage==='cell'){for(const c of G.cells){if(!c.kin)mutateCell(c.gen,c.type);c.r=Math.min(70,c.r*(c.kin?1:1.05));rebuildCell(c);}
+    toast(`🧬 Generation ${G.gens}: the other cells evolved too.`,'#7fffd0');return;}
+  const p=G.player;G.evoQ=[];
+  for(const c of G.kin)G.evoQ.push({c,gen:G.gen,d:hyp(c.x-p.x,c.z-p.z)-40});
+  for(const sp of G.species){if(sp.status==='extinct')continue;mutate(sp.gen,sp.kind,biomeAt(sp.nest.x,sp.nest.z));sp.mult=Math.min(5,sp.mult*1.05);const d=hyp(sp.nest.x-p.x,sp.nest.z-p.z);
+    for(const c of sp.members)if(!c.dead){c.hm=sp.mult;G.evoQ.push({c,gen:sp.gen,d});}
+    if(sp.members.filter(m=>!m.dead).length<4)G.evoQ.push({sp,d:d+1});}
+  G.evoQ.sort((a,b)=>a.d-b.d);
+  toast(`🧬 Generation ${G.gens}: the creatures around you evolved too.`,'#7fffd0');
+  if(G.age!==was){for(const[k,ch]of[...G.lchunks])unloadLandChunk(k,ch);updLandWorld(true);toast(`🌍 The ${ageName()} begins! ${AGES[G.age].d}`,'#ffd84a');chord([262,330,392,523,659]);}}
+function stepEvolution(){const q=G.evoQ&&G.evoQ.shift();if(!q)return;
+  if(q.sp){if(q.sp.status!=='extinct')addMember(q.sp);return;}
+  const c=q.c;if(c.dead||!c.info.root.parent)return;reskin(c,q.gen);if(c.sp&&!c.own)c.atk=c.stats.attack*c.sp.mult*.6;}
+function addMember(sp){const c=makeCre(sp.gen,sp.nest.x+rand(-10,10),sp.nest.z+rand(-10,10));c.sp=sp;c.hm=sp.mult;c.maxhp=c.hp=Math.round(c.stats.maxhp*sp.mult);c.atk=c.stats.attack*sp.mult*.6;c.wt={x:c.x,z:c.z};c.idle=0;sp.members.push(c);G.creatures.push(c);return c;}
+
+// ---- your own kind: followers, colonies and wanderers ----
+const ownN=()=>G.pack.filter(c=>c.own).length;
+function droneGen(){const seen={},g=JSON.parse(JSON.stringify(G.gen));g.parts=g.parts.filter(p=>{const d=PARTS[p.t],k=d.mouth?'m':d.vis?'e':d.leg?'l':d.arm?'a':d.fn?p.t:p.t==='wing'||p.t==='bonewing'?'w':null;if(!k)return false;seen[k]=(seen[k]||0)+1;return seen[k]<=(k==='l'?2:1);});return g;}
+function addOwn(x,z){const hive=G.life==='hive',c=makeCre(hive?droneGen():G.gen,x,z);c.own=c.pack=true;c.sp=G.ownSp;c.wt={x,z};c.idle=0;if(hive){c.k=.5;c.hm=.35;c.info.root.scale.setScalar(.5);c.rad*=.5;c.maxhp=Math.max(3,Math.round(c.stats.maxhp*.35));}
+  c.hp=c.maxhp;if(fish())c.y=G.player.y;G.pack.push(c);G.creatures.push(c);return c;}
+function dropOwn(c){c.dead=true;scLand.remove(c.info.root);disposeInfo(c.info);}
+// after evolving or changing lifestyle, rebuild the followers to match
+function refreshOwn(refill){const p=G.player,n=Math.min(life().cap,refill?Math.max(ownN(),life().own):ownN());
+  for(const c of G.pack)if(c.own)dropOwn(c);G.pack=G.pack.filter(c=>!c.dead);while(G.pack.length>life().cap)G.pack.pop().pack=false;G.creatures=G.creatures.filter(c=>!c.dead);
+  for(let i=0;i<n&&G.pack.length<life().cap;i++)addOwn(p.x+rand(-5,5),p.z+rand(-5,5));}
+function makeKin(x,z,home,roam){const c=makeCre(G.gen,x,z);c.kin=true;c.home=home;c.roam=roam;c.wt={x,z};c.idle=rand(0,3);c.hp=c.maxhp;G.kin.push(c);return c;}
+function dropKin(f){G.kin=G.kin.filter(c=>{if(!f(c))return true;scLand.remove(c.info.root);disposeInfo(c.info);return false;});}
+const nests=()=>[{x:0,z:0},...G.colonies.values()];
+const nestNear=r=>nests().some(n=>hyp(n.x-G.player.x,n.z-G.player.z)<r);
+// other nests of your species, always in the same places for a given world
+function colonySpots(){const p=G.player,out=G.homeCol.slice(),rx0=Math.round(p.x/RG),rz0=Math.round(p.z/RG);
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const rx=rx0+i,rz=rz0+j;if(Math.abs(rx)<=1&&Math.abs(rz)<=1)continue;const r=srng(hash3(rx,rz,G.seed+202));if(r()<=.55)continue;const a=r(),b=r(),q=r();if(q<.65)out.push({k:rx+','+rz,x:(rx+(a-.5)*.6)*RG,z:(rz+(b-.5)*.6)*RG});}
+  return out;}
+function updColonies(force){const p=G.player;
+  for(const s of colonySpots()){if(G.colonies.has(s.k)||hyp(s.x-p.x,s.z-p.z)>230)continue;for(let t=0;t<6&&!dry(s.x,s.z,.5);t++)s.x+=14;G.colonies.set(s.k,s);s.mesh=makeNest(s.x,s.z,G.gen.color);const n=G.life==='solo'?2:G.life==='hive'?5:4;
+    for(let i=0;i<n;i++)makeKin(s.x+rand(-8,8),s.z+rand(-8,8),s);if(!force)break;}
+  for(const[k,s]of G.colonies)if(hyp(s.x-p.x,s.z-p.z)>300){scLand.remove(s.mesh);dropKin(c=>c.home===s);G.colonies.delete(k);}
+  // wanderers: small groups of your kind met on the way
+  const R=G.kin.filter(c=>c.roam),want=G.life==='solo'?2:5;
+  const spot=()=>{let x,z;for(let t=0;t<8;t++){[x,z]=ringPt(p.x,p.z,force?30:85,force?110:140);if(dry(x,z,.3))break;}return{x,z};};
+  if(R.length<want){const h=R.length%2&&hyp(R[R.length-1].x-p.x,R[R.length-1].z-p.z)<160?R[R.length-1].home:spot();makeKin(h.x+rand(-5,5),h.z+rand(-5,5),h,true);}
+  for(const c of R)if(hyp(c.x-p.x,c.z-p.z)>190){const h=spot();c.home=h;c.x=h.x;c.z=h.z;c.wt={x:h.x,z:h.z};if(fish())c.y=terrainH(c.x,c.z)+5;c.met=false;}
+  // new followers are born at a nest (workers of a hive anywhere, slowly)
+  if((G.ownT=(G.ownT||0)-.4)<0&&ownN()<life().own&&G.pack.length<life().cap&&(G.life==='hive'||nestNear(30))){G.ownT=G.life==='hive'?(nestNear(30)?3:14):6;addOwn(p.x+rand(-5,5),p.z+rand(-5,5));}}
+// greet one of your own kind: it may join you
+function meetKin(){const p=G.player;let best=null,bd=14;for(const c of G.kin){const d=hyp(c.x-p.x,c.z-p.z,vd(c,p));if(d<bd){bd=d;best=c;}}if(!best)return false;
+  best.charm=1.5;floatText(best.x,yOf(best)+3,best.z,'♥','#8fffd0');
+  if(life().cap&&G.pack.length<life().cap&&best.roam){const{x,z}=best;dropKin(c=>c===best);addOwn(x,z);toast(G.life==='hive'?'🐝 A wanderer joins your hive!':'🐾 One of your kind joins your pack!','#8fd0ff');chord([392,494,587]);}
+  else if(!best.met){best.met=true;G.dna+=3;floatText(p.x,yOf(p)+3.5,p.z,'+3 🧬','#f3d27a');}
+  return true;}
+
+// ---- swimming ----
+const yOf=c=>fish()?c.y:terrainH(c.x,c.z);
+const vd=(a,b)=>fish()?a.y-b.y:0;
+const dry=(x,z,m=0)=>fish()||terrainH(x,z)>WATER+m;
+function swimY(c,vy,dt){const fl=terrainH(c.x,c.z)+.5+c.info.len*.14*(c.k||1);c.vy+=(vy-c.vy)*Math.min(1,dt*3.5);c.y+=c.vy*dt;if(c.y<fl){c.y=fl;c.vy=Math.max(0,c.vy);}if(c.y>SEA_TOP-1.4){c.y=SEA_TOP-1.4;c.vy=Math.min(0,c.vy);}
+  c.pitch+=(Math.atan2(c.vy,Math.max(3,hyp(c.vx,c.vz)))*.8-c.pitch)*Math.min(1,dt*5);}
+// body wave: the skin and everything attached to it sways, more towards the tail
+const SWL=new Float32Array(65),_sy=new THREE.Quaternion();
+function prepSwim(info,maxX){const g=info.geos[0],p=g.attributes.position.array,n=p.length/3,si=new Uint8Array(n),L=info.len||1;for(let i=0;i<n;i++)si[i]=clamp((maxX-p[3*i])/L,0,1)*63;
+  info.swim={base:p.slice(),si,maxX,kids:info.body.children.filter(o=>o!==info.bodyMeshes[0]).map(o=>({o,x:o.position.x,z:o.position.z,q:o.quaternion.clone()}))};g.attributes.position.usage=THREE.DynamicDrawUsage;}
+function swimPose(info,ph,amp){const w=info.swim,L=info.len,A=amp*Math.min(L,7)*.17;if(w.still&&amp<.01)return;w.still=amp<.01;
+  for(let i=0;i<65;i++){const s=i/63;SWL[i]=A*(.1*(1-s)+s*s*.9)*Math.sin(ph-s*3.6);}
+  const at=info.geos[0].attributes.position,a=at.array,b=w.base,si=w.si;for(let i=0,j=2;i<si.length;i++,j+=3)a[j]=b[j]+SWL[si[i]];at.needsUpdate=true;
+  for(const k of w.kids){const s=clamp((w.maxX-k.x)/L,0,1)*63,i=Math.min(62,s|0),f=s-i,z=SWL[i]*(1-f)+SWL[i+1]*f,d=(SWL[i+1]-SWL[i])*63/L;k.o.position.z=k.z+z;k.o.quaternion.copy(k.q).premultiply(_sy.setFromAxisAngle(UP,Math.atan(d)*.9));}}
+
+// ---- sky, light, fog, weather: blended from the biomes around you and tinted by the age ----
+const ENVT={};
+function biomeEnv(b){return ENVT[b.k]||(ENVT[b.k]=makeEnv(b.env[0],b.env[1],b.env[2],[[30,38,15,16,b.env[3]]]));}
+function updSky(dt,force){const p=G.player,w=bioW(p.x,p.z),L=BL(),E=G.env||(force=true,G.env={f:new THREE.Color(),s:new THREE.Color(),near:0,far:0,si:0,hi:0,lamp:0});const k=force?1:Math.min(1,dt*1.4),A=AGES[G.age];
+  const f=updSky.f.setRGB(0,0,0),s=updSky.s.setRGB(0,0,0);let n=0,r=0,si=0,hi=0,lm=0,bi=0;
+  for(let i=0;i<L.length;i++){const q=w[i];if(q>w[bi])bi=i;if(!q)continue;const b=L[i];f.r+=b.fc.r*q;f.g+=b.fc.g*q;f.b+=b.fc.b*q;s.r+=b.sc.r*q;s.g+=b.sc.g*q;s.b+=b.sc.b*q;n+=b.fog[1]*q;r+=b.fog[2]*q;si+=b.sun[1]*q;hi+=b.hemi*q;lm+=(b.lamp||0)*q;}
+  const lum=(f.r+f.g+f.b)/2.2;f.lerp(updSky.t.copy(A.tc).multiplyScalar(clamp(lum,.06,1)),A.k);s.lerp(A.tc,A.k*.6);if(fish())f.multiplyScalar(clamp(.72+.28*p.y/SEA_TOP,.5,1));
+  E.f.lerp(f,k);E.s.lerp(s,k);E.near+=(n-E.near)*k;E.far+=(r-E.far)*k;E.si+=(si-E.si)*k;E.hi+=(hi-E.hi)*k;E.lamp+=(lm-E.lamp)*k;
+  scLand.background.copy(E.f);scLand.fog.color.copy(E.f);scLand.fog.near=E.near;scLand.fog.far=E.far;G.sun.color.copy(E.s);G.sun.intensity=E.si;G.hemi.intensity=E.hi;if(G.lamp){G.lamp.intensity=E.lamp;G.lamp.position.set(p.x,p.y+3,p.z);}
+  const b=L[bi];if(b!==G.bioNow){G.bioNow=b;scLand.environment=biomeEnv(b);const a=b.air,m=G.air.material;m.color.set(a[0]);m.size=a[1]*2.6;m.opacity=a[2];enterBiome(b);}
+  const a=b.air,q=G.air.geometry.attributes.position,c=camera.position,S=64;for(let i=0;i<q.count;i++){const wv=Math.sin(G.t*.8+i)*a[3]*.4;for(let j=0;j<3;j++){let v=q.array[3*i+j]+(j===0?(a[3]>2?a[3]*2:wv):j===1?a[4]:wv)*dt;const o=j===0?c.x:j===1?c.y:c.z;v=((v-o+S/2)%S+S)%S+o-S/2;q.array[3*i+j]=v;}}q.needsUpdate=true;}
+updSky.f=new THREE.Color();updSky.s=new THREE.Color();updSky.t=new THREE.Color();
+function enterBiome(b){if(G.seen.has(b.k))return;G.seen.add(b.k);const L=b.parts.filter(t=>PARTS[t]&&usable(t)&&!G.unlocked.has(t)).slice(0,3).map(t=>PARTS[t].ic+' '+PARTS[t].n);
+  toast(`${b.ic} ${b.n}${L.length?': find '+L.join(', ')+(b.parts.length>3?' and more':''):''}`,'#ffe9a0');}
+
+// ---- choosing what to become ----
+function openChoice(withPath,done){G.paused=true;const pick1={path:withPath?null:G.path,life:null},box=$('chooseBody'),go=$('bGo');
+  const card=(g,k,ic,n,d)=>`<button class="opt" data-g="${g}" data-k="${k}" aria-pressed="false"><span>${ic}</span><b>${n}</b><small>${d}</small></button>`;
+  $('chTitle').textContent=withPath?'What will you become?':'How does your kind live?';
+  box.innerHTML=(withPath?`<h4>Your world</h4><div class="opts two">${card('path','fish','🐟','Fish','Stay in the water. Swim up, down and around reefs, kelp forests, frozen seas, fire vents and the dark abyss.')+card('path','land','🦎','Land animal','Crawl ashore. Walk through meadows, jungles, deserts, tundra, swamps and volcanoes.')}</div>`:'')
+    +`<h4>Your way of life</h4><div class="opts">${Object.entries(LIFE).map(([k,l])=>card('life',k,l.ic,l.n,l.d)).join('')}</div>`;
+  const upd=()=>{box.querySelectorAll('.opt').forEach(b=>{const on=pick1[b.dataset.g]===b.dataset.k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});go.disabled=!(pick1.path&&pick1.life);go.textContent=go.disabled?'Choose above':'Evolve!';};
+  box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;pick1[b.dataset.g]=b.dataset.k;sfx(520,.07,'triangle');upd();};
+  const close=()=>{$('choose').classList.add('hidden');G.paused=false;};
+  go.onclick=()=>{close();done(pick1);};$('bBack').classList.toggle('hidden',!withPath);$('bBack').onclick=close;upd();$('choose').classList.remove('hidden');}
+function renderLife(){const on=ED.mode==='creature';$('edLife').classList.toggle('hidden',!on);if(!on)return;$('edLife').innerHTML='<h4>Way of life</h4><div>'+Object.entries(LIFE).map(([k,l])=>`<button data-k="${k}" class="${k===G.life?'on':''}" title="${l.d}">${l.ic} ${l.n}</button>`).join('')+`</div><p>${life().d}</p>`;}
+$('edLife').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.k!==G.life){G.life=b.dataset.k;renderLife();sfx(520,.07,'triangle');}});
+
 // ================= CREATURE STAGE =================
 let scLand=null,terrain=null;
 const WATER=-3.6,TCH=64,TSEG=20,TLOAD=300,TDROP=370,RG=180;
-function terrainH(x,z){return 3.2*Math.sin(x*.021+1)*Math.cos(z*.018)+1.6*Math.sin(x*.053+z*.041)+.8*Math.sin(z*.09-x*.07)+5*Math.sin(x*.0061)*Math.cos(z*.0047)+3*Math.sin(z*.0039+x*.0021)*Math.sin(x*.0029);}
+// the rolling base shape, then each biome bends it its own way
+function terrainH(x,z){const b=baseH(x,z),w=bioW(x,z),L=BL();let h=0;for(let i=0;i<L.length;i++)if(w[i])h+=w[i]*L[i].h(b,x,z);return h;}
+function baseH(x,z){return 3.2*Math.sin(x*.021+1)*Math.cos(z*.018)+1.6*Math.sin(x*.053+z*.041)+.8*Math.sin(z*.09-x*.07)+5*Math.sin(x*.0061)*Math.cos(z*.0047)+3*Math.sin(z*.0039+x*.0021)*Math.sin(x*.0029);}
 const SYL=['ka','zor','mi','lu','thra','vex','po','nee','gral','shi','oo','rak','tem','bli','quo','ssa','dun','yip'];
 const spName=()=>{const s=pick(SYL)+pick(SYL)+(Math.random()<.5?pick(SYL):'');return s[0].toUpperCase()+s.slice(1)+pick(['id','or','ax','ling','ite','um']);};
 // NPC placement presets: [vertebra (number|'mid'|'tail'|'back'), offset, mirrored]
@@ -824,14 +1094,26 @@ const PLACE={eye:[0,[.55,.5,.6],1],beady:[0,[.55,.5,.6],1],slit:[0,[.55,.5,.6],1
   antenna:[0,[.2,.9,.35],1],fin:['tail',[-.3,.9,0],0],camo:['mid',[0,.55,.85],1],regen:['mid',[0,.2,1],1],glowspots:['mid',[0,.5,.85],1],whiskers:[0,[.8,-.1,.55],1],carapace:['mid',[0,1,0],0],mane:[1,[-.2,.95,0],0],
   wing:[1,[0,.6,.8],1],flipper:['mid',[0,-.5,.85],1],
   gills:[1,[.1,.05,1],1],barnacles:['mid',[0,.75,.65],1],scales:['mid',[0,.6,.8],1],warts:['mid',[0,.85,.5],1],eyespots:['mid',[0,.35,.93],1],fungus:['mid',[0,1,0],0],crystals:['mid',[0,1,0],0],ears:[0,[-.25,.85,.45],1],
-  skullmask:[0,[.15,1,0],0],vertspines:['mid',[0,1,0],0],ribcage:['mid',[0,.15,1],1],stegoplates:['mid',[0,1,0],0],bonecrown:[0,[-.2,1,0],0],ramhorn:[0,[-.1,.75,.6],1],bonespur:['mid',[0,.75,.65],1],thagomizer:['tail',[-1,.3,0],0],bonewing:[1,[0,.6,.8],1]};
-function randGen(kind){
+  skullmask:[0,[.15,1,0],0],vertspines:['mid',[0,1,0],0],ribcage:['mid',[0,.15,1],1],stegoplates:['mid',[0,1,0],0],bonecrown:[0,[-.2,1,0],0],ramhorn:[0,[-.1,.75,.6],1],bonespur:['mid',[0,.75,.65],1],thagomizer:['tail',[-1,.3,0],0],bonewing:[1,[0,.6,.8],1],
+  tailfin:['tail',[-1,0,0],0],ribbontail:['tail',[-1,0,0],0],dorsal:['mid',[0,1,0],0],pecfin:[1,[0,-.25,1],1],siphon:[1,[-.5,-.65,.6],1],coralcrown:[0,[-.3,1,0],0],lionspines:['mid',[0,1,0],0],kelpfronds:['mid',[0,.5,.85],1],anglerlure:[0,[.1,1,0],0],
+  narwhal:[0,[.75,.65,0],0],blubber:['mid',[0,.1,1],1],tubeworms:['mid',[0,1,0],0],hump:['mid',[0,1,0],0],cactusback:['mid',[0,1,0],0],orchid:[0,[-.1,1,0],0],icespikes:['mid',[0,1,0],0],woolcoat:['mid',[0,.65,.75],1],mossback:['mid',[0,1,0],0],
+  croaker:[0,[-.1,-1,0],0],magmaplates:['mid',[0,1,0],0],firegland:[1,[.1,-1,0],0]};
+// colours and a few parts typical of the biome an animal lives in
+const bioCol=b=>({h:rand(...b.hue),s:rand(...b.sat),l:rand(...b.lit)});
+function localParts(gen,b,n){const pool=GROWABLE(b).filter(t=>!PARTS[t].arm),own=pool.filter(t=>PARTS[t].path),c=pool.sort(()=>Math.random()-.5).slice(0,n);if(own.length&&Math.random()<.65&&!c.some(t=>own.includes(t)))c[0]=pick(own);c.forEach(t=>putPart(gen,t));}
+const mouthFor=(kind,b)=>pick(b.parts.filter(t=>{const m=PARTS[t]&&PARTS[t].mouth;return m&&usable(t)&&(kind==='herb'?m[0]&&!m[1]:kind==='carn'?m[1]&&!m[0]:m[0]&&m[1]);}).concat(kind==='herb'?['beak','snout','baleen','grinder']:kind==='carn'?['jaw','mandibles','crocjaw','sawjaw','bonejaw']:['maw','tusks','crusher']));
+function randFish(kind,b){const eel=Math.random()<.22,fat=!eel&&Math.random()<.35,n=eel?randi(7,9):randi(4,6),R=eel?rand(.32,.45):fat?rand(.75,1.05):rand(.45,.8),S=[];
+  for(let i=0;i<n;i++){const f=i/(n-1);S.push({x:(n-1)*.4-i*.8,y:1.5+Math.sin(f*Math.PI)*.08,r:Math.max(.16,R*(eel?1-.55*f:(.62+.42*Math.sin(Math.PI*Math.min(1,f*1.15+.12)))*(1-.62*f*f)))});}
+  const c=bioCol(b),g={spine:S,parts:[],color:hslHex(c.h,c.s,c.l),color2:hslHex(c.h+rand(-70,70)+(Math.random()<.3?160:0),c.s+10,c.l>48?rand(18,34):rand(58,78)),skin:pick(['scales','scales','smooth','leather','plated'])},on=cunit([1,-.12,0]);
+  g.parts.push({t:mouthFor(kind,b),v:0,o:on,n:on.slice(),m:false,s:1});putPart(g,pick(['eye','eye','beady','slit','goggle','stalkeye','compound','triple','crystaleye']));
+  putPart(g,eel&&Math.random()<.7?'ribbontail':'tailfin');putPart(g,pick(['pecfin','pecfin','flipper','wing']));if(Math.random()<.75)putPart(g,pick(['dorsal','dorsal','sail']));putPart(g,pick(['frill','sac','crest','lantern','petals','dewlap']));localParts(g,b,randi(1,3));return g;}
+function randGen(kind,b=pick(BIO[fish()?'fish':'land'])){if(fish())return randFish(kind,b);
   const n=randi(3,7),base=rand(1.1,2.3),S=[];
   for(let i=0;i<n;i++){const f=i/(n-1);S.push({x:(n-1)*.45-i*.9,y:base+(i===0?rand(.1,.6):0)-Math.max(0,f-.6)*rand(0,1.5),r:i===0?rand(.42,.6):rand(.42,.85)*(1-f*.55)});}
   S.forEach(v=>{v.r=Math.max(.22,v.r);v.y=Math.max(v.y,v.r*.7);});
   const parts=[],P=(t,v,o,m)=>{const l=hyp(...o),on=o.map(x=>x/l);parts.push({t,v,o:on,n:on.slice(),m,s:1});};
   const put=t=>{const[v,o,m]=PLACE[t];if(v==='back'){for(let i=1;i<n;i+=t==='quills'?2:1)P(t,i,o,false);return;}P(t,v==='mid'?Math.floor(n/2):v==='tail'?n-1:Math.min(v,n-1),o,!!m);};
-  P(pick(kind==='herb'?['beak','snout','baleen','grinder','grinder']:kind==='carn'?['jaw','mandibles','spitter','sucker','crocjaw','sawjaw','bonejaw']:['maw','tusks','crusher','crusher']),0,[1,-.15,0],false);
+  P(mouthFor(kind,b),0,[1,-.15,0],false);
   put(pick(['eye','eye','beady','slit','goggle','stalkeye','compound','triple','crystaleye']));
   const lp=randi(1,Math.min(3,n-1)),lt=pick(kind==='carn'?['clawleg','talonleg','leg','padleg','boneleg']:kind==='herb'?['leg','hoofleg','stompleg','padleg','springleg']:Object.keys(PARTS).filter(isLeg));
   for(let k=0;k<lp;k++){const v=lp===1?Math.floor(n/2):Math.round(1+k*(n-2)/(lp-1));P(lt,v,[0,-.55,.85],true);}
@@ -839,22 +1121,35 @@ function randGen(kind){
   if(Math.random()<.35&&n>2)P(pick(kind==='carn'?['rakearm','mantisarm','crabarm','tentacle','bonearm']:kind==='herb'?['grasparm','digarm','tentacle']:Object.keys(PARTS).filter(isArm)),1,[.35,-.3,.88],true);
   const extra=(pool,a,b)=>{pool.slice().sort(()=>Math.random()-.5).slice(0,randi(a,b)).forEach(put);};
   extra(W,kind==='herb'?0:1,2);extra(So,1,2);extra(D,0,2);if(Math.random()<.12)put(pick(['wing','bonewing']));if(Math.random()<.45)extra(['skullmask','vertspines','ribcage','stegoplates','bonecrown','ramhorn','bonespur','thagomizer'],1,2);
-  const h=rand(0,360);return{spine:S,parts,color:hslHex(h,rand(22,46),rand(32,54)),color2:hslHex(h+rand(-50,50)+(Math.random()<.3?150:0),rand(28,58),pick([rand(16,28),rand(58,74)])),skin:pick(Object.keys(SKINS))};}
+  const c=bioCol(b),gen={spine:S,parts,color:hslHex(c.h,c.s,c.l),color2:hslHex(c.h+rand(-50,50)+(Math.random()<.3?150:0),rand(28,58),pick([rand(16,28),rand(58,74)])),skin:b.k==='tundra'&&Math.random()<.6?'fur':pick(Object.keys(SKINS))};localParts(gen,b,randi(1,2));return gen;}
 function makeCre(gen,x,z){const info=buildCreature(gen,false),st=creStats(gen);scLand.add(info.root);
-  return{x,z,vx:0,vz:0,a:rand(0,TAU),gen,info,stats:st,pv:st.pv,ab:st.ab,def:st.defense,hp:st.maxhp,maxhp:st.maxhp,rad:info.rad,legLen:info.legLen,phase:0,moving:0,cd:0,charm:0,stun:0,fear:0,poison:null};}
+  return{x,z,y:terrainH(x,z)+(fish()?rand(3,9):0),vy:0,pitch:0,ty:null,wy:rand(2,11),vx:0,vz:0,a:rand(0,TAU),gen,info,stats:st,pv:st.pv,ab:st.ab,def:st.defense,hp:st.maxhp,maxhp:st.maxhp,rad:info.rad,legLen:info.legLen,phase:0,moving:0,cd:0,charm:0,stun:0,fear:0,poison:null,hm:1};}
 function prop(name,x,z,s,t,yOff=0){const m=model(name,t);m.scale.setScalar(s);m.position.set(x,terrainH(x,z)+yOff,z);m.rotation.y=rand(0,TAU);scLand.add(shadows(m));G.props.push(m);return m;}
-function terrCol(h,x,z,c){const n=Math.sin(x*.3)*Math.cos(z*.27)*.03;
-  if(h<-3.2)c.set('#c9b77a');else if(h>8.5)c.setHSL(.1,.12,.42+n);else c.setHSL(.27+n-h*.008,.5,.32+h*.02+n);}
+function terrCol(h,x,z,c){const w=bioW(x,z),L=BL(),sea=G.world==='fish',n=Math.sin(x*.3)*Math.cos(z*.27),t=AGES[G.age];c.setRGB(0,0,0);
+  for(let i=0;i<L.length;i++)if(w[i]){const b=L[i],lo=sea?0:clamp((-2.9-h)/.6,0,1),hi=sea?0:clamp((h-8)/1.5,0,1),m=w[i]*(1+n*.09+(sea?n*.08:clamp(h,-4,9)*.035));for(const k of'rgb')c[k]+=(b.cc[k]*(1-lo-hi)+b.lc[k]*lo+b.hc[k]*hi)*m;}
+  const l=(c.r+c.g+c.b)/2;c.r+=(t.tc.r*l-c.r)*t.k*.5;c.g+=(t.tc.g*l-c.g)*t.k*.5;c.b+=(t.tc.b*l-c.b)*t.k*.5;}
 // the shadow area follows you, moving in whole shadow pixels so edges do not shimmer
 const SUN=new THREE.Vector3(.5,.8,.28).normalize(),SUN_R=new THREE.Vector3().crossVectors(UP,SUN).normalize(),SUN_U=new THREE.Vector3().crossVectors(SUN,SUN_R);
-function aimSun(p){const q=84/2048,t=G.sun.target.position.set(p.x,terrainH(p.x,p.z),p.z),a=t.dot(SUN_R),b=t.dot(SUN_U);t.addScaledVector(SUN_R,Math.round(a/q)*q-a).addScaledVector(SUN_U,Math.round(b/q)*q-b);G.sun.position.copy(t).addScaledVector(SUN,110);}
-function buildLand(){
+function aimSun(p){const q=84/2048,t=G.sun.target.position.set(p.x,yOf(p),p.z),a=t.dot(SUN_R),b=t.dot(SUN_U);t.addScaledVector(SUN_R,Math.round(a/q)*q-a).addScaledVector(SUN_U,Math.round(b/q)*q-b);G.sun.position.copy(t).addScaledVector(SUN,110);}
+function buildLand(){const sea=fish();
   scLand=new THREE.Scene();scLand.background=new THREE.Color('#a8dcef');scLand.fog=new THREE.Fog('#a8dcef',70,190);
-  scLand.environment=makeEnv('#6fa8dc','#d8e8ee','#5a6a3c',[[30,38,15,16,4]]);scLand.add(new THREE.HemisphereLight(0xdcefff,0x5a6a38,.35));const d=G.sun=sunShadow(new THREE.DirectionalLight(0xfff0d4,2.5),42);scLand.add(d,d.target);
+  scLand.add(G.hemi=sea?new THREE.HemisphereLight(0xc8f4ff,0x2a5048,.5):new THREE.HemisphereLight(0xdcefff,0x5a6a38,.35));const d=G.sun=sunShadow(new THREE.DirectionalLight(0xfff0d4,2.5),42);scLand.add(d,d.target);
+  G.lamp=null;if(sea){G.lamp=new THREE.PointLight(0xbfe8ff,0,60,1.2);scLand.add(G.lamp);}
   terrain=new THREE.Group();scLand.add(terrain);G.terrMat=real(new THREE.MeshStandardMaterial({vertexColors:true,color:'#c8a698'}),'ground',1);
-  G.water=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.MeshStandardMaterial({color:'#2a6a8a',transparent:true,opacity:.78,roughness:.08}));G.water.rotation.x=-Math.PI/2;G.water.position.y=WATER;scLand.add(G.water);
-  G.props=[];G.trees=[];G.fruit=[];G.relics=[];G.lchunks=new Map();G.regions=new Set();
+  const wg=new THREE.PlaneGeometry(800,800,50,50);wg.rotateX(-Math.PI/2);wg.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(wg.attributes.position.count*3).fill(1),3));
+  G.water=new THREE.Mesh(wg,sea?new THREE.MeshBasicMaterial({color:'#c8f4ff',transparent:true,opacity:.4,side:THREE.DoubleSide,depthWrite:false}):new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.8,roughness:.08}));G.water.position.y=sea?SEA_TOP:WATER;scLand.add(G.water);G.waterAt=null;
+  const ag=new THREE.BufferGeometry(),ap=new Float32Array(780);for(let i=0;i<780;i++)ap[i]=rand(-32,32);ag.setAttribute('position',new THREE.BufferAttribute(ap,3));G.air=new THREE.Points(ag,new THREE.PointsMaterial({size:.2,map:dotTex(),transparent:true,depthWrite:false}));G.air.frustumCulled=false;scLand.add(G.air);
+  G.props=[];G.trees=[];G.fruit=[];G.relics=[];G.lchunks=new Map();G.regions=new Set();G.colonies=new Map();G.homeCol=[];G.evoQ=[];
   G.beamMat=new THREE.MeshBasicMaterial({color:'#b48cff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});}
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.4,'#fffc');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c);}
+// lakes take the colour of the biome they lie in
+function moveWater(p){const x=Math.round(p.x/16)*16,z=Math.round(p.z/16)*16;if(G.waterAt===x+','+z)return;G.waterAt=x+','+z;G.water.position.x=x;G.water.position.z=z;if(fish())return;
+  const q=G.water.geometry.attributes.position,c=G.water.geometry.attributes.color,L=BL();for(let i=0;i<q.count;i++){const w=bioW(q.getX(i)+x,q.getZ(i)+z);let r=0,g=0,b=0;for(let j=0;j<L.length;j++)if(w[j]){const k=L[j].wc;r+=k.r*w[j];g+=k.g*w[j];b+=k.b*w[j];}c.setXYZ(i,r,g,b);}c.needsUpdate=true;}
+// hide plants and rocks the camera is inside of, or that stand right between it and you
+const _bx=new THREE.Box3();
+function clearView(cx,cy,cz,p,py){const dx=p.x-cx,dz=p.z-cz,L=dx*dx+dz*dz||1;for(const m of G.props){const u=m.userData;if(u.near===false)continue;const ox=m.position.x-cx,oz=m.position.z-cz;if(ox*ox+oz*oz>900){m.visible=true;continue;}
+  if(!u.rr){_bx.setFromObject(m);u.rr=Math.max(_bx.max.x-_bx.min.x,_bx.max.z-_bx.min.z)/2;u.y0=_bx.min.y;u.y1=_bx.max.y;}
+  const t=clamp((ox*dx+oz*dz)/L,0,.75),y=cy+(py-cy)*t,d=hyp(ox-dx*t,oz-dz*t);m.visible=!(y<u.y1+.8&&y>u.y0-.8&&d<u.rr*(t?.7:1)+.8);}}
 // one 64x64 terrain tile; normals come from the height function so tiles meet without seams
 function terrTile(cx,cz){const g=new THREE.PlaneGeometry(TCH,TCH,TSEG,TSEG);g.rotateX(-Math.PI/2);const pos=g.attributes.position,nor=g.attributes.normal,cols=[],c=new THREE.Color(),ox=(cx+.5)*TCH,oz=(cz+.5)*TCH,e=.5;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i)+ox,z=pos.getZ(i)+oz,h=terrainH(x,z);pos.setY(i,h);terrCol(h,x,z,c);cols.push(c.r,c.g,c.b);
@@ -863,10 +1158,16 @@ function terrTile(cx,cz){const g=new THREE.PlaneGeometry(TCH,TCH,TSEG,TSEG);g.ro
 function loadLandChunk(cx,cz){const k=cx+','+cz,r=srng(hash3(cx,cz,G.seed+101)),ch={mesh:terrTile(cx,cz),props:[],trees:[],relics:[]};
   const pt=()=>[(cx+r())*TCH,(cz+r())*TCH],clear=(x,z,d)=>hyp(x,z)>d&&G.species.every(s=>hyp(x-s.nest.x,z-s.nest.z)>d);
   const P=(name,x,z,sc,t,y0)=>{const m=prop(name,x,z,sc,t,y0);m.rotation.y=r()*TAU;ch.props.push(m);return m;};
-  for(let i=0,n=Math.floor(r()*3.2);i<n;i++){const[x,z]=pt();P(r()<.5?'rock_a':'rock_b',x,z,.8+r()*1.8);}
-  for(let i=0,n=Math.floor(r()*3.8);i<n;i++){const[x,z]=pt();if(terrainH(x,z)>WATER+.3)P('bush',x,z,.8+r()*.8,{leaf:hslHex(80+r()*55,45,30+r()*12)});}
-  for(let i=0,n=Math.floor(r()*5.2);i<n;i++){const[x,z]=pt(),kind=['tree_a','tree_a','tree_b','tree_c'][Math.floor(r()*4)];if(!clear(x,z,14)||terrainH(x,z)<WATER+.5)continue;
-    P(kind,x,z,.8+r()*.45,{leaf:hslHex(kind==='tree_b'?120+r()*30:80+r()*45,45,28+r()*12)},-.2);const t={x,z,fruitT:r()*6};G.trees.push(t);ch.trees.push(t);growFruit(t);}
+  const A=AGES[G.age],M=A.dens*(fish()?2.3:1.2),of=a=>a[Math.floor(r()*a.length)];
+  const put=(d,x,z,big)=>{let[nm,a,b,h0,h1,sa,li]=d;const berg=nm==='berg',hue=h0+r()*(h1-h0)+(A.bloom?(r()-.5)*150:A.hue),col=sa?hslHex(hue,Math.min(90,sa*(A.bloom?1.35:1)),li*(A.bloom?1.15:1)):undefined,m=P(berg?'iceshard':nm,x,z,(a+r()*(b-a))*(big||nm!=='fungus'?A.size:1),{leaf:col,coral:col},-.15);
+    if(berg){m.rotation.x=Math.PI;m.position.y=SEA_TOP+.6;}return m;};
+  for(let i=0,n=Math.floor(r()*3.4);i<n;i++){const[x,z]=pt(),b=biomeAt(x,z);P(of(b.rock),x,z,.8+r()*1.8);}
+  for(let i=0,n=Math.floor(r()*5*M);i<n;i++){const[x,z]=pt(),b=biomeAt(x,z);if(dry(x,z,.3)||b.k==='swamp')put(of(b.bush),x,z);}
+  for(let i=0,n=Math.floor(r()*1.9*M);i<n;i++){const[x,z]=pt(),b=biomeAt(x,z);if(dry(x,z,.3)&&clear(x,z,9))put(of(b.extra),x,z);}
+  if(A.bloom)for(let i=0;i<2;i++){const[x,z]=pt();if(dry(x,z,.3))put([fish()?'anemone':'flowers',1.2,2.2,0,360,85,60],x,z);}
+  if(A.crystal&&r()<.8){const[x,z]=pt();if(dry(x,z)&&clear(x,z,12))put(['crystals',5,10,0,0,0,0],x,z);}
+  for(let i=0,n=Math.floor(r()*16*M);i<n;i++){const[x,z]=pt(),b=biomeAt(x,z),q=r();if(q*3.4>b.td||!clear(x,z,14)||!(dry(x,z,.5)||b.k==='swamp'))continue;
+    put(of(b.trees),x,z,1);const t={x,z,fruitT:r()*6,b};G.trees.push(t);ch.trees.push(t);growFruit(t);}
   if(r()<.3){const[x,z]=pt();if(!G.relicTaken.has('L'+k)&&hyp(x,z)>30){const m=model('relic_land');m.scale.setScalar(1.3);const y=terrainH(x,z);m.position.set(x,y,z);m.rotation.y=r()*TAU;scLand.add(m);
     const beam=new THREE.Mesh(GEO.beam,G.beamMat);beam.position.set(x,y,z);scLand.add(beam);G.relics.push({x,z,mesh:m,beam,k:'L'+k});}}
   return ch;}
@@ -877,92 +1178,95 @@ function unloadLandChunk(k,ch){terrain.remove(ch.mesh);ch.mesh.geometry.dispose(
 function regionSpecies(force){const p=G.player,rx0=Math.round(p.x/RG),rz0=Math.round(p.z/RG);
   for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const rx=rx0+i,rz=rz0+j,k=rx+','+rz;if(G.regions.has(k)||hyp(rx*RG-p.x,rz*RG-p.z)>480)continue;G.regions.add(k);
     if(Math.abs(rx)<=1&&Math.abs(rz)<=1)continue;const r=srng(hash3(rx,rz,G.seed+202));if(r()>.55)continue;
-    let nx=(rx+(r()-.5)*.6)*RG,nz=(rz+(r()-.5)*.6)*RG;for(let t=0;t<6&&terrainH(nx,nz)<WATER+.5;t++){nx+=(r()-.5)*40;nz+=(r()-.5)*40;}addSpecies(nx,nz,false);if(!force)return;}}
-function updLandWorld(force){const p=G.player;regionSpecies(force);G.water.position.set(p.x,WATER,p.z);
-  const c0x=Math.floor(p.x/TCH),c0z=Math.floor(p.z/TCH),R=Math.ceil(TLOAD/TCH),todo=[];
-  for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const cx=c0x+i,cz=c0z+j,k=cx+','+cz,d=hyp((cx+.5)*TCH-p.x,(cz+.5)*TCH-p.z);if(d<TLOAD&&!G.lchunks.has(k))todo.push([d,cx,cz,k]);}
+    let nx=(rx+(r()-.5)*.6)*RG,nz=(rz+(r()-.5)*.6)*RG;for(let t=0;t<6&&!dry(nx,nz,.5);t++){nx+=(r()-.5)*40;nz+=(r()-.5)*40;}addSpecies(nx,nz,false);if(!force)return;}}
+function updLandWorld(force){const p=G.player;regionSpecies(force);updColonies(force);moveWater(p);
+  const c0x=Math.floor(p.x/TCH),c0z=Math.floor(p.z/TCH),LD=fish()?185:TLOAD,DR=fish()?240:TDROP,R=Math.ceil(LD/TCH),todo=[];
+  for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const cx=c0x+i,cz=c0z+j,k=cx+','+cz,d=hyp((cx+.5)*TCH-p.x,(cz+.5)*TCH-p.z);if(d<LD&&!G.lchunks.has(k))todo.push([d,cx,cz,k]);}
   todo.sort((a,b)=>a[0]-b[0]);const max=force||todo.length>25?todo.length:2;for(const[,cx,cz,k]of todo.slice(0,max))G.lchunks.set(k,loadLandChunk(cx,cz));
-  for(const[k,ch]of G.lchunks){const[cx,cz]=k.split(',').map(Number);if(hyp((cx+.5)*TCH-p.x,(cz+.5)*TCH-p.z)>TDROP)unloadLandChunk(k,ch);}}
+  for(const[k,ch]of G.lchunks){const[cx,cz]=k.split(',').map(Number);if(hyp((cx+.5)*TCH-p.x,(cz+.5)*TCH-p.z)>DR)unloadLandChunk(k,ch);}}
 function makeNest(x,z,col){const g=new THREE.Group();g.add(model('nest'));const eggs=new THREE.Group();
   for(let k=0;k<3;k++){const e=model('egg',{egg:col});e.scale.setScalar(.75);e.position.set((k-1)*1.1,.3,(k%2)*.7-.35);e.rotation.z=(k-1)*.2;eggs.add(e);}
   g.add(eggs);g.userData.eggs=eggs;g.position.set(x,terrainH(x,z)-.1,z);scLand.add(shadows(g));return g;}
-function addSpecies(nx,nz,home,sv){const d=hyp(nx,nz),kind=sv?sv.kind:pick(['herb','herb','carn','omni']),gen=sv?sv.gen:randGen(kind),mult=sv?sv.mult:Math.min(3.5,.7+Math.min(d,190)/190*.8+Math.max(0,d-190)/1200);
+function addSpecies(nx,nz,home,sv){const d=hyp(nx,nz),bio=biomeAt(nx,nz),kind=sv?sv.kind:pick(['herb','herb','carn','omni']),gen=sv?sv.gen:mutate(randGen(kind,bio),kind,bio,Math.min(9,Math.floor(G.gens*.7))),mult=sv?sv.mult:Math.min(3.5,.7+Math.min(d,190)/190*.8+Math.max(0,d-190)/1200)*(1+Math.min(.8,G.gens*.05));
   const sp={name:spName(),kind,gen,home,nest:{x:nx,z:nz},disposition:kind==='carn'?'aggressive':(Math.random()<.5?'territorial':'peaceful'),relation:0,angry:0,status:'neutral',mult,members:[],want:pick(SOC),wantT:rand(10,14)};
   if(sv)['name','disposition','relation','status','want'].forEach(k=>{if(sv[k]!=null)sp[k]=sv[k];});
   sp.mesh=makeNest(nx,nz,gen.color);if(sp.status==='extinct')sp.mesh.userData.eggs.visible=false;G.species.push(sp);
-  for(let j=0,nm=sv?(sv.alive||0)+(sv.pack||0):randi(3,5);j<nm;j++){const c=makeCre(gen,nx+rand(-10,10),nz+rand(-10,10));c.sp=sp;c.maxhp=c.hp=Math.round(c.stats.maxhp*mult);c.atk=c.stats.attack*mult*.6;c.wt={x:c.x,z:c.z};c.idle=0;sp.members.push(c);G.creatures.push(c);}
+  for(let j=0,nm=sv?(sv.alive||0)+(sv.pack||0):randi(3,5);j<nm;j++)addMember(sp);
   return sp;}
-function setPlayerCre(p){p.stats=creStats(p.gen);p.pv=p.stats.pv;p.ab=p.stats.ab;p.maxhp=p.stats.maxhp;p.rad=p.info.rad;p.legLen=p.info.legLen;}
+function setPlayerCre(p){const l=life(),st=p.stats=creStats(p.gen);p.pv=st.pv;p.ab={...st.ab,[l.ab]:2};st.maxhp=Math.round(st.maxhp*l.hp);st.speed=+(st.speed*l.spd).toFixed(1);st.attack*=l.atk;p.pv.stealth=Math.min(.7,p.pv.stealth+l.stealth);p.pv.hungerMul*=l.hunger;p.maxhp=st.maxhp;p.rad=p.info.rad;p.legLen=p.info.legLen;}
 function startCreature(sv){
+  if(!sv){G.gens=0;G.seen=new Set();}else{G.path=sv.path||'land';G.life=sv.life||'pack';G.gens=sv.gens||0;G.seen=new Set(sv.seen||[]);}G.age=ageOf(G.gens);
   if(sv){G.seed=sv.seed;G.relicTaken=new Set(sv.relicTaken);G.relicFound=sv.relicFound;G.dna=sv.dna;G.gen=sv.gen;}
-  G.seed=G.seed||randi(1,1e9);G.relicTaken=G.relicTaken||new Set();G.relicFound=G.relicFound||0;
+  G.seed=G.seed||randi(1,1e9);G.relicTaken=G.relicTaken||new Set();G.relicFound=G.relicFound||0;resetBiomes(G.path);
   G.stage='creature';if(!sv)G.dna+=30;G.won=sv?!!sv.won:false;buildLand();if(sv)G.regions=new Set(sv.regions);G.cds={};G.shots=[];
   G.home={x:0,z:0};G.hunger=sv?sv.hunger:100;G.camYaw=Math.PI*.5;G.camPitch=.45;G.camDist=12;G.moveTo=null;
-  G.player=makeCre(G.gen,4,0);G.player.a=0;G.player.buffs={sprint:0,camo:0};G.player.inv=0;setPlayerCre(G.player);G.player.hp=G.player.maxhp;
+  G.player=makeCre(G.gen,4,0);G.player.a=0;G.player.buffs={sprint:0,camo:0,rage:0};G.player.inv=0;setPlayerCre(G.player);G.player.hp=G.player.maxhp;
   G.creatures=[];G.pack=[];G.meat=[];
-  makeNest(0,0,G.gen.color);spawnKin();
+  G.ownSp={name:'Your kind',own:true,kind:'omni',gen:G.gen,nest:{x:0,z:0},disposition:'peaceful',relation:100,angry:0,status:'allied',members:[],mult:1};makeNest(0,0,G.gen.color);spawnKin();
   G.species=[];const N=6,off=rand(0,TAU);
   if(sv){const p=G.player;p.x=sv.player.x;p.z=sv.player.z;p.hp=Math.min(p.maxhp,sv.player.hp);
     for(const s of sv.species){const sp=addSpecies(s.nest.x,s.nest.z,s.home,s);
-      sp.members.slice(0,Math.min(s.pack||0,3-G.pack.length)).forEach(m=>{m.pack=true;G.pack.push(m);m.x=p.x+rand(-4,4);m.z=p.z+rand(-4,4);});}}
+      sp.members.slice(0,Math.min(s.pack||0,life().cap-G.pack.length)).forEach(m=>{m.pack=true;G.pack.push(m);m.x=p.x+rand(-4,4);m.z=p.z+rand(-4,4);});}}
   else for(let i=0;i<N;i++){const a=off+i/N*TAU+rand(-.3,.3),d=rand(70,190);addSpecies(Math.cos(a)*d,Math.sin(a)*d,true);}
-  updLandWorld(true);
+  // two more nests of your own kind in the homeland, clear of the other species
+  {const r=srng(hash3(7,9,G.seed));for(let t=0;t<60&&G.homeCol.length<2;t++){const a=r()*TAU,d=85+r()*70,x=Math.cos(a)*d,z=Math.sin(a)*d;if(dry(x,z,.6)&&G.species.every(s=>hyp(s.nest.x-x,s.nest.z-z)>34)&&G.homeCol.every(s=>hyp(s.x-x,s.z-z)>90))G.homeCol.push({k:'H'+G.homeCol.length,x,z});}}
+  const P0=G.player;if(sv&&sv.player.y!=null)P0.y=sv.player.y;for(let i=0,n=Math.min(life().cap-G.pack.length,sv?(sv.own!=null?sv.own:0):life().own);i<n;i++)addOwn(P0.x+rand(-5,5),P0.z+rand(-5,5));
+  if(G.life!=='solo')for(const c of G.pack)c.y=P0.y;
+  updLandWorld(true);updSky(0,true);$('vert').classList.toggle('hidden',!fish());
   buildHotbar();
-  if(sv){toast('Welcome back! Your progress was loaded.','#5fe0b5');return;}
-  toast('You crawl onto land! Your parts give you abilities — see the hotbar.','#5fe0b5');
+  if(sv){toast('Welcome back! Your progress was loaded.','#5fe0b5');if(!sv.life)openChoice(false,c=>{G.life=c.life;setPlayerCre(G.player);refreshOwn(true);buildHotbar();saveGame();});return;}
+  toast(fish()?'You are a fish! Swim up with Space and down with Shift, or use ▲ ▼.':'You crawl onto land! Your parts give you abilities — see the hotbar.','#5fe0b5');
   setTimeout(()=>toast('Each species wants a social act (shown above them). Match it to befriend them!','#ff8fb8'),3500);
   setTimeout(()=>toast('Purple light beams mark fossils that unlock new parts.','#ffd84a'),7000);
-  setTimeout(()=>toast('The land goes on forever. Wild species far from home are tougher!','#5fe0b5'),10500);}
+  setTimeout(()=>toast('Every biome has its own animals and parts. When you evolve, the whole world evolves with you!','#5fe0b5'),10500);}
 const KIN_N=4;
-function spawnKin(){G.kin=[];for(let i=0;i<KIN_N;i++){const a=i/KIN_N*TAU+rand(-.3,.3),d=rand(5,10),c=makeCre(G.gen,Math.cos(a)*d,Math.sin(a)*d);
-  c.kin=true;c.wt={x:c.x,z:c.z};c.idle=rand(0,3);c.hp=c.maxhp;G.kin.push(c);}}
-function rebuildKin(){for(const c of G.kin||[]){scLand.remove(c.info.root);disposeInfo(c.info);c.info=buildCreature(G.gen,false);scLand.add(c.info.root);
-  const st=creStats(G.gen);Object.assign(c,{stats:st,pv:st.pv,ab:st.ab,def:st.defense,maxhp:st.maxhp,hp:st.maxhp,rad:c.info.rad,legLen:c.info.legLen,charm:1.5});}}
-function updKin(dt){const p=G.player,dpn=hyp(p.x,p.z);
-  for(const c of G.kin){const dp=hyp(p.x-c.x,p.z-c.z)||1;if(dp>260){continue;}let tx=0,tz=0,spd=c.stats.speed*.4;
+function spawnKin(){G.kin=[];const h={x:0,z:0};for(let i=0;i<KIN_N;i++){const a=i/KIN_N*TAU+rand(-.3,.3),d=rand(5,10);makeKin(Math.cos(a)*d,Math.sin(a)*d,h);}}
+function updKin(dt){const p=G.player;
+  for(const c of G.kin){const H=c.home,dpn=hyp(p.x-H.x,p.z-H.z),dp=hyp(p.x-c.x,p.z-c.z,vd(p,c))||1;if(dp>260){c.info.root.visible=false;continue;}let tx=0,tz=0,spd=c.stats.speed*.4;c.ty=fish()?terrainH(c.x,c.z)+c.wy:0;
     // defend the nest: go for anything hostile near home, or whatever you are fighting close by
     let tg=null,bd=26;for(const e of G.creatures){if(e.dead||e.pack||e.sp.status==='allied')continue;
-      const hostile=e.sp.angry>0||e.sp.disposition==='aggressive'||e===G.lastTarget;if(!hostile)continue;const dn=hyp(e.x,e.z),de=hyp(e.x-c.x,e.z-c.z);if(dn<30&&de<bd){bd=de;tg=e;}}
-    if(tg){const ex=tg.x-c.x,ez=tg.z-c.z,d=hyp(ex,ez)||1;tx=ex/d;tz=ez/d;spd=c.stats.speed;
-      if(d<c.rad+tg.rad+1&&c.cd<=0){c.cd=1.2;c.info.atkAt=G.t;hitCreature(tg,c.stats.attack*.5+1);if(tg.sp.status==='neutral')tg.sp.angry=Math.max(tg.sp.angry,12);}}
+      const hostile=e.sp.angry>0||e.sp.disposition==='aggressive'||e===G.lastTarget;if(!hostile)continue;const dn=hyp(e.x-H.x,e.z-H.z),de=hyp(e.x-c.x,e.z-c.z);if(dn<30&&de<bd){bd=de;tg=e;}}
+    if(tg){const ex=tg.x-c.x,ez=tg.z-c.z,d=hyp(ex,ez)||1;tx=ex/d;tz=ez/d;spd=c.stats.speed;c.ty=tg.y;
+      if(hyp(d,vd(c,tg))<c.rad+tg.rad+1.2&&c.cd<=0){c.cd=1.2;c.info.atkAt=G.t;hitCreature(tg,c.stats.attack*.5+1);if(tg.sp.status==='neutral')tg.sp.angry=Math.max(tg.sp.angry,12);}}
     else{const ex=c.wt.x-c.x,ez=c.wt.z-c.z,d=hyp(ex,ez);
-      if(d<1.2||Math.random()<dt*.08){const greet=dpn<20&&Math.random()<.35;c.wt=greet?{x:p.x+rand(-5,5),z:p.z+rand(-5,5)}:{x:rand(-16,16),z:rand(-16,16)};c.idle=rand(.5,4);}
+      if(d<1.2||Math.random()<dt*.08){const greet=dpn<20&&Math.random()<.35;c.wt=greet?{x:p.x+rand(-5,5),z:p.z+rand(-5,5)}:{x:H.x+rand(-16,16),z:H.z+rand(-16,16)};if(greet&&fish())c.wy=Math.max(1.5,p.y-terrainH(p.x,p.z));else c.wy=rand(2,10);c.idle=rand(.5,4);}
       if((c.idle-=dt)<=0&&d>1.2){tx=ex/d;tz=ez/d;}
       else if(dp<9){c.a+=angDiff(c.a,Math.atan2(p.z-c.z,p.x-c.x))*Math.min(1,dt*3);if(Math.random()<dt*.15)c.charm=1.2;}}
     moveCre(c,tx,tz,spd,dt);
     const rr=c.rad+p.rad;if(dp<rr&&!p.jump){const o=(rr-dp)/2;c.x-=(p.x-c.x)/dp*o;c.z-=(p.z-c.z)/dp*o;}
     c.info.root.visible=dp<200;if(dp<200)placeCre(c,dp<110);}}
-function growFruit(t){const a=rand(0,TAU),d=rand(2.5,4.5),x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;const m=model('fruit',{fruit:hslHex(rand(0,45),85,55)});m.scale.setScalar(.6);m.position.set(x,terrainH(x,z),z);m.rotation.y=rand(0,TAU);scLand.add(m);G.fruit.push({x,z,tree:t,mesh:m});}
-function moveCre(c,tx,tz,spd,dt){if(terrainH(c.x,c.z)<WATER)spd*=c.pv&&c.pv.swim?1.3:.55;
+function growFruit(t){const sea=fish(),a=rand(0,TAU),d=rand(2.5,sea?7:4.5),x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d,m=sea?model('plant',{algae:hslHex(rand(70,150),60,48)}):model('fruit',{fruit:hslHex(rand(0,45),85,55)});m.scale.setScalar(sea?.75:.6);m.position.set(x,terrainH(x,z)+(sea?rand(1.2,9):0),z);m.rotation.y=rand(0,TAU);scLand.add(m);G.fruit.push({x,z,tree:t,mesh:m});}
+function moveCre(c,tx,tz,spd,dt){if(fish())swimY(c,c.vin!=null?c.vin*spd*.75:clamp(((c.ty==null?c.y:c.ty)-c.y)*1.3,-spd*.7,spd*.7),dt);else if(terrainH(c.x,c.z)<WATER)spd*=c.pv&&c.pv.swim?1.3:.55;
   c.vx+=(tx*spd-c.vx)*Math.min(1,dt*4);c.vz+=(tz*spd-c.vz)*Math.min(1,dt*4);
   c.x+=c.vx*dt;c.z+=c.vz*dt;const v=hyp(c.vx,c.vz);
   if(v>.4)c.a+=angDiff(c.a,Math.atan2(c.vz,c.vx))*Math.min(1,dt*6);c.moving=Math.min(1,v/3);c.phase+=dt*v*1.3/Math.max(.6,c.legLen);
   c.charm=Math.max(0,c.charm-dt*1.5);c.cd-=dt;}
-function placeCre(c,anim){const r=c.info.root;let y=terrainH(c.x,c.z);if(c.jump)y+=Math.sin(Math.PI*clamp(c.jump.t/c.jump.dur,0,1))*c.jump.h;r.position.set(c.x,y,c.z);r.rotation.y=-c.a;if(anim)animateCreature(c.info,G.t,c.phase,c.moving,c.charm);}
-function nearestTarget(range,filter){let best=null,bd=1e9;const p=G.player;for(const c of G.creatures){if(c.dead||!filter(c))continue;const d=hyp(c.x-p.x,c.z-p.z)-c.rad;if(d<range&&d<bd){bd=d;best=c;}}return best;}
+function placeCre(c,anim){const r=c.info.root;let y=fish()?c.y-(c.info.cy+c.info.body.position.y)*(c.k||1):terrainH(c.x,c.z);r.rotation.z=fish()?c.pitch:0;if(c.jump)y+=Math.sin(Math.PI*clamp(c.jump.t/c.jump.dur,0,1))*c.jump.h;r.position.set(c.x,y,c.z);r.rotation.y=-c.a;if(anim)animateCreature(c.info,G.t,c.phase,c.moving,c.charm);}
+function nearestTarget(range,filter){let best=null,bd=1e9;const p=G.player;for(const c of G.creatures){if(c.dead||!filter(c))continue;const d=hyp(c.x-p.x,c.z-p.z,vd(c,p))-c.rad;if(d<range&&d<bd){bd=d;best=c;}}return best;}
 const enemyF=c=>!c.pack&&c.sp.status!=='allied';
 function aggro(t){const sp=t.sp,p=G.player;G.lastTarget=t;if(p.buffs.camo>0){p.buffs.camo=0;setCamo(p.info,false);}
   if(sp.status!=='neutral')return;if(sp.angry<=0)toast(`The ${sp.name} are furious!`,'#ff9a8a');sp.angry=20;sp.relation=Math.max(0,sp.relation-30);}
-function dealDamage(t,dmg,o={}){const p=G.player;if(t.dead)return;
-  if(Math.random()<p.pv.crit){dmg*=2;floatText(t.x,terrainH(t.x,t.z)+3.5,t.z,'CRIT!','#ffd84a');}
-  hitCreature(t,dmg);if(o.drain&&p.pv.drain){p.hp=Math.min(p.maxhp,p.hp+dmg*p.pv.drain);floatText(p.x,terrainH(p.x,p.z)+3,p.z,'+'+(dmg*p.pv.drain).toFixed(1),'#7fe08a');}
+function dealDamage(t,dmg,o={}){const p=G.player;if(t.dead)return;dmg*=life().atk*(p.buffs.rage>0?1.5:1);
+  if(Math.random()<p.pv.crit){dmg*=2;floatText(t.x,yOf(t)+3.5,t.z,'CRIT!','#ffd84a');}
+  hitCreature(t,dmg);if(o.drain&&p.pv.drain){p.hp=Math.min(p.maxhp,p.hp+dmg*p.pv.drain);floatText(p.x,yOf(p)+3,p.z,'+'+(dmg*p.pv.drain).toFixed(1),'#7fe08a');}
   if(o.knock){const dx=t.x-p.x,dz=t.z-p.z,d=hyp(dx,dz)||1;t.vx+=dx/d*o.knock;t.vz+=dz/d*o.knock;}
   if(o.stun)t.stun=Math.max(t.stun,o.stun);if(o.poison)t.poison=o.poison;aggro(t);}
-function aoe(r,dmg,o){const p=G.player;let n=0;for(const c of G.creatures)if(!c.dead&&enemyF(c)&&hyp(c.x-p.x,c.z-p.z)<r+c.rad){dealDamage(c,dmg,o);n++;}return n;}
-function lungeAt(t){const p=G.player;const a=t?Math.atan2(t.z-p.z,t.x-p.x):p.a;p.a=a;p.vx+=Math.cos(a)*8;p.vz+=Math.sin(a)*8;}
+function aoe(r,dmg,o){const p=G.player;let n=0;for(const c of G.creatures)if(!c.dead&&enemyF(c)&&hyp(c.x-p.x,c.z-p.z,vd(c,p))<r+c.rad){dealDamage(c,dmg,o);n++;}return n;}
+function lungeAt(t){const p=G.player;const a=t?Math.atan2(t.z-p.z,t.x-p.x):p.a;p.a=a;p.vx+=Math.cos(a)*8;p.vz+=Math.sin(a)*8;if(t&&fish())p.y+=clamp(t.y-p.y,-1.5,1.5);}
+const diveTo=(t,d)=>t&&fish()?clamp((t.y-p_().y)/d,-24,24):0,p_=()=>G.player;
 function useAbility(k){
   const p=G.player;if(!p||(G.cds[k]||0)>0)return;const A=ABIL[k];
   let L,ok=true;
   if(G.stage==='cell'){L=cellStats(p).ab[k];if(!L)return;ok=cellAbility(k,L);}
-  else if(G.stage==='creature'){L=p.ab[k];if(!L)return;const py=terrainH(p.x,p.z);
+  else if(G.stage==='creature'){L=p.ab[k];if(!L)return;const py=yOf(p);
     if(['bite','strike','grapple','sting','pounce','charge'].includes(k))p.info.atkAt=G.t;
     switch(k){
       case'bite':{const t=nearestTarget(p.rad+3,enemyF);lungeAt(t);if(t){dealDamage(t,L*rand(.85,1.2),{drain:1});sfx(180,.1,'square',.05);}break;}
       case'strike':{const t=nearestTarget(p.rad+3,enemyF);lungeAt(t);if(t){dealDamage(t,(1+L*1.6)*rand(.85,1.2));sfx(260,.08,'square',.04);}break;}
-      case'charge':{const t=nearestTarget(18,enemyF);p.dash={t:.45,dir:t?Math.atan2(t.z-p.z,t.x-p.x):p.a,speed:24,dmg:2+L*2.5,knock:10,hit:new Set()};sfx(120,.4,'sawtooth',.05);break;}
-      case'pounce':{const t=nearestTarget(16,enemyF);if(!t){ok=false;break;}const d=hyp(t.x-p.x,t.z-p.z);p.jump={t:0,dur:.5,h:2.5};p.dash={t:.5,dir:Math.atan2(t.z-p.z,t.x-p.x),speed:d/.5,dmg:2+L*2.5,knock:4,hit:new Set()};break;}
-      case'grapple':{const t=nearestTarget(p.rad+3.5,enemyF);if(!t){ok=false;break;}lungeAt(t);dealDamage(t,L,{stun:2+L*.6});floatText(t.x,terrainH(t.x,t.z)+3,t.z,'GRAPPLED','#ffd84a');break;}
-      case'sting':{const t=nearestTarget(p.rad+3.5,enemyF);if(!t){ok=false;break;}lungeAt(t);dealDamage(t,L,{poison:{dps:.8+L*.8,t:5}});floatText(t.x,terrainH(t.x,t.z)+3,t.z,'POISONED','#9fe060');break;}
+      case'charge':{const t=nearestTarget(18,enemyF);p.dash={t:.45,dir:t?Math.atan2(t.z-p.z,t.x-p.x):p.a,speed:24,vy:diveTo(t,.45),dmg:2+L*2.5,knock:10,hit:new Set()};sfx(120,.4,'sawtooth',.05);break;}
+      case'pounce':{const t=nearestTarget(16,enemyF);if(!t){ok=false;break;}const d=hyp(t.x-p.x,t.z-p.z);p.jump={t:0,dur:.5,h:2.5};p.dash={t:.5,dir:Math.atan2(t.z-p.z,t.x-p.x),speed:d/.5,vy:diveTo(t,.5),dmg:2+L*2.5,knock:4,hit:new Set()};break;}
+      case'grapple':{const t=nearestTarget(p.rad+3.5,enemyF);if(!t){ok=false;break;}lungeAt(t);dealDamage(t,L,{stun:2+L*.6});floatText(t.x,yOf(t)+3,t.z,'GRAPPLED','#ffd84a');break;}
+      case'sting':{const t=nearestTarget(p.rad+3.5,enemyF);if(!t){ok=false;break;}lungeAt(t);dealDamage(t,L,{poison:{dps:.8+L*.8,t:5}});floatText(t.x,yOf(t)+3,t.z,'POISONED','#9fe060');break;}
       case'spit':{const t=nearestTarget(28,enemyF);if(!t){ok=false;break;}const m=new THREE.Mesh(GEO.ball,mat('#9fe060',{emissive:'#305010'}));m.scale.setScalar(.35);m.position.set(p.x,py+1.6,p.z);scLand.add(m);
         G.shots.push({mesh:m,t,dmg:1.5+L*1.6,life:2});sfx(500,.12,'triangle',.05);break;}
       case'swipe':{const n=aoe(p.rad+4.5,2+L*2,{knock:8});burst(p.x,py+1,p.z,'#fff',16,6);if(!n)floatText(p.x,py+3,p.z,'swish','#cfe');sfx(200,.2,'triangle',.05);break;}
@@ -972,93 +1276,108 @@ function useAbility(k){
       case'leap':p.jump={t:0,dur:.75,h:2.5+L};p.vx+=Math.cos(p.a)*(12+L*2);p.vz+=Math.sin(p.a)*(12+L*2);p.inv=.75;sfx(400,.2,'triangle',.04);break;
       case'glide':p.jump={t:0,dur:2+L*.6,h:4};p.buffs.sprint=Math.max(p.buffs.sprint,2+L*.6);p.inv=2+L*.6;sfx(700,.4,'sine',.04);break;
       case'camo':p.buffs.camo=4+L*2;setCamo(p.info,true);floatText(p.x,py+3,p.z,'camouflaged','#9fd88a');break;
-      case'flash':{let n=0;for(const c of G.creatures)if(enemyF(c)&&hyp(c.x-p.x,c.z-p.z)<14){c.fear=3+L;n++;}burst(p.x,py+2,p.z,'#70ffe8',30,8);floatText(p.x,py+3.5,p.z,n?`✨ ${n} scared`:'✨','#70ffe8');sfx(1400,.2,'sine',.05);break;}
+      case'flash':{let n=0;for(const c of G.creatures)if(enemyF(c)&&hyp(c.x-p.x,c.z-p.z,vd(c,p))<14){c.fear=3+L;n++;}burst(p.x,py+2,p.z,'#70ffe8',30,8);floatText(p.x,py+3.5,p.z,n?`✨ ${n} scared`:'✨','#70ffe8');sfx(1400,.2,'sine',.05);break;}
+      case'frost':{const n=aoe(9+L,1+L*1.5,{stun:1.4+L*.6});burst(p.x,py+1.2,p.z,'#bff0ff',44,8);floatText(p.x,py+3.2,p.z,n?`❄️ ${n} frozen`:'❄️','#bff0ff');sfx(1200,.35,'triangle',.05);break;}
+      case'fire':{const t=nearestTarget(13,enemyF),a=t?Math.atan2(t.z-p.z,t.x-p.x):p.a;p.a=a;for(let i=0;i<46;i++){const q=a+rand(-.4,.4),v=rand(6,20);G.particles.push({x:p.x+Math.cos(a)*p.rad,y:py+1.4,z:p.z+Math.sin(a)*p.rad,vx:Math.cos(q)*v,vy:rand(-1,3),vz:Math.sin(q)*v,life:rand(.4,.9),max:.9,col:pick(['#ffd040','#ff8020','#ff4010']),r:rand(3,8)});}
+        for(const c of G.creatures)if(!c.dead&&enemyF(c)&&hyp(c.x-p.x,c.z-p.z)<12+c.rad&&Math.abs(angDiff(a,Math.atan2(c.z-p.z,c.x-p.x)))<.75)dealDamage(c,2+L*2.2,{poison:{dps:.8+L*.6,t:3,burn:1}});sfx(110,.6,'sawtooth',.06);break;}
+      case'roar':{let n=0;for(const c of G.creatures)if(!c.dead&&enemyF(c)&&hyp(c.x-p.x,c.z-p.z)<18){c.fear=3;n++;}p.buffs.rage=8;burst(p.x,py+2,p.z,'#ffb040',26,9);floatText(p.x,py+3.6,p.z,n?`ROAR! ${n} flee`:'ROAR!','#ffd84a');sfx(90,.7,'sawtooth',.08);break;}
+      case'howl':{p.buffs.rage=8;p.hp=Math.min(p.maxhp,p.hp+p.maxhp*.2);for(const c of G.pack){c.hp=Math.min(c.maxhp,c.hp+c.maxhp*.5);c.charm=1;floatText(c.x,yOf(c)+2.5,c.z,'💚','#7fe08a');}floatText(p.x,py+3.6,p.z,'AWOOO!','#8fd0ff');sfx(330,.5,'triangle',.06);setTimeout(()=>sfx(440,.7,'triangle',.06),250);break;}
+      case'hatch':{if(G.pack.length>=life().cap){toast('Your hive is full.','#f3d27a');ok=false;break;}if(G.dna<5){toast('Hatching a worker costs 5 DNA.','#f3d27a');ok=false;break;}G.dna-=5;const c=addOwn(p.x-Math.cos(p.a)*2,p.z-Math.sin(p.a)*2);burst(c.x,yOf(c)+.6,c.z,'#ffd84a',14,4);sfx(760,.15,'triangle',.05);break;}
       default:if(A.social)ok=socialAct(k,L);
     }}
   if(ok){G.cdMax[k]=A.social?A.cd:A.cd*Math.max(.5,1-(L-1)*.08);G.cds[k]=G.cdMax[k];}}
-function socialAct(k,L){const p=G.player,py=terrainH(p.x,p.z)+3;p.charm=1;
+function socialAct(k,L){const p=G.player,py=yOf(p)+3;p.charm=1;
   for(let i=0;i<3;i++)G.particles.push({x:p.x,y:py,z:p.z,vx:rand(-1,1),vy:rand(2,3.5),vz:rand(-1,1),text:ABIL[k].ic,col:'#fff',life:1,max:1});
   sfx({sing:pick([523,659,784]),dance:330,charm:880,pose:440}[k],.25,'triangle',.05);
-  const t=nearestTarget(16,c=>!c.pack&&c.sp.status==='neutral');if(!t)return true;const sp=t.sp,ty=terrainH(t.x,t.z)+3;
+  const t=nearestTarget(16,c=>!c.pack&&c.sp.status==='neutral');if(!t){meetKin();return true;}const sp=t.sp,ty=yOf(t)+3;
   if(sp.angry>0){floatText(t.x,ty,t.z,'ignores you','#ff9a8a');return true;}
   const match=k===sp.want,gain=(match?8+L*7:L*1.5)*(sp.disposition==='aggressive'?.6:1)*(1+p.pv.insight)/sp.mult;
   sp.relation=Math.min(100,sp.relation+gain);t.charm=1;
   if(match){floatText(t.x,ty+.5,t.z,'♥ Loved it!','#ff8fb8');for(let i=0;i<3;i++)G.particles.push({x:t.x,y:ty,z:t.z,vx:rand(-1,1),vy:rand(2,3),vz:rand(-1,1),text:'♥',col:'#ff8fb8',life:1,max:1});sp.want=pick(SOC.filter(s=>s!==k));sp.wantT=12;}
   else floatText(t.x,ty,t.z,'…meh','#cfe');
   if(sp.relation>=100){sp.status='allied';G.dna+=50;toast(`The ${sp.name} are now your allies! +50 DNA`,'#5fe0b5');chord([392,494,587,784]);
-    const m=sp.members.find(m=>!m.dead);if(m&&G.pack.length<3){m.pack=true;G.pack.push(m);toast(`A ${sp.name} joins your pack!`,'#8fd0ff');}
+    const m=sp.members.find(m=>!m.dead);if(m&&G.pack.length<life().cap){m.pack=true;G.pack.push(m);toast(`A ${sp.name} joins your pack!`,'#8fd0ff');}
     learnFrom(sp,'learned from');checkWin();}
   return true;}
 function autoSocial(){const p=G.player;if(G.stage!=='creature')return;const t=nearestTarget(16,c=>!c.pack&&c.sp.status==='neutral');
   const want=t&&t.sp.want;if(want&&p.ab[want])return useAbility(want);
-  const best=SOC.filter(s=>p.ab[s]).sort((a,b)=>p.ab[b]-p.ab[a])[0];if(best)useAbility(best);else toast('You have no social parts — add a Song Sac, Crest, Lantern or Frill.','#f3d27a');}
+  if(!t&&meetKin()&&!SOC.some(s=>p.ab[s]))return;const best=SOC.filter(s=>p.ab[s]).sort((a,b)=>p.ab[b]-p.ab[a])[0];if(best)useAbility(best);else toast('You have no social parts — add a Song Sac, Crest, Lantern or Frill.','#f3d27a');}
 function learnFrom(sp,how){const types=[...new Set(sp.gen.parts.map(p=>p.t))].filter(t=>!G.unlocked.has(t)).sort(()=>Math.random()-.5);
   types.slice(0,3).forEach(t=>unlock(t,`${how} the ${sp.name}`));}
-function hitCreature(t,dmg,quiet){dmg*=1-t.def;t.hp-=dmg;const y=terrainH(t.x,t.z)+2;
+function hitCreature(t,dmg,quiet){dmg*=1-t.def;t.hp-=dmg;const y=yOf(t)+2;
   if(!quiet){burst(t.x,y,t.z,'#ff6b6b',8,4);sfx(180,.1,'square',.05);floatText(t.x,y+1,t.z,'-'+dmg.toFixed(1),'#ff9a8a');}
   if(t.hp<=0&&!t.dead){t.dead=true;burst(t.x,y,t.z,t.gen.color,20,6);sfx(80,.3,'sawtooth',.06);scLand.remove(t.info.root);disposeInfo(t.info);
-    for(let i=0;i<2;i++){const x=t.x+rand(-1.5,1.5),z=t.z+rand(-1.5,1.5),m=model('meat');m.scale.setScalar(.9);m.position.set(x,terrainH(x,z),z);m.rotation.y=rand(0,3);scLand.add(m);G.meat.push({x,z,life:90,mesh:m});}
+    if(t.pack){if(!t.own||G.life!=='hive')toast(t.own?'One of your pack has fallen…':`Your ${t.sp.name} companion has fallen…`,'#ff9a8a');return;}
+    for(let i=0;i<2;i++){const x=t.x+rand(-1.5,1.5),z=t.z+rand(-1.5,1.5),m=model('meat');m.scale.setScalar(.9);m.position.set(x,fish()?t.y+rand(-.6,.6):terrainH(x,z),z);m.rotation.y=rand(0,3);scLand.add(m);G.meat.push({x,z,life:90,mesh:m});}
     G.dna+=6;floatText(t.x,y+2,t.z,'+6 DNA','#f3d27a');
     const sp=t.sp;if(sp.members.every(m=>m.dead)&&sp.status==='neutral'){sp.status='extinct';sp.mesh.userData.eggs.visible=false;G.dna+=50;toast(`The ${sp.name} have gone extinct. +50 DNA`,'#ffb36b');chord([220,196,165]);learnFrom(sp,'scavenged from');checkWin();}}}
 function checkWin(){const HS=G.species.filter(s=>s.home);if(HS.every(s=>s.status!=='neutral')&&!G.won){G.won=true;const al=HS.filter(s=>s.status==='allied').length,ex=HS.length-al;
-  $('winText').innerHTML=`Your species now rules the land.<br><b>${al}</b> species allied · <b>${ex}</b> driven extinct.<br><br>${al>ex?'Your kind is remembered as gentle and wise.':al<ex?'Your kind is feared across the land.':'Your kind is both feared and loved.'}<br>As brains grow larger, the first sparks of a tribe begin to glow…`;
+  $('winText').innerHTML=`Your species now rules the ${fish()?'sea':'land'}.<br><b>${al}</b> species allied · <b>${ex}</b> driven extinct.<br><br>${al>ex?'Your kind is remembered as gentle and wise.':al<ex?'Your kind is feared everywhere.':'Your kind is both feared and loved.'}<br>As brains grow larger, the first sparks of a tribe begin to glow…`;
   setTimeout(()=>$('win').classList.remove('hidden'),1200);}}
-function hurtPlayer(n,src){const p=G.player;if(p.inv>0)return;n*=1-p.pv.def;p.hp-=n;sfx(130,.15,'sawtooth',.06);burst(p.x,terrainH(p.x,p.z)+2,p.z,'#ff6b6b',6,4);
-  if(src&&p.pv.thorns&&!src.dead){hitCreature(src,p.pv.thorns*1.5,true);floatText(src.x,terrainH(src.x,src.z)+3,src.z,'🌵 '+(p.pv.thorns*1.5).toFixed(1),'#c8e07a');}
-  if(p.hp<=0){toast('You died… your offspring hatches at the nest.','#ff9a8a');p.x=4;p.z=0;p.vx=p.vz=0;p.hp=p.maxhp;updLandWorld(true);G.hunger=70;G.dna=Math.floor(G.dna*.8);for(const s of G.species)s.angry=Math.min(s.angry,3);}}
+function hurtPlayer(n,src){const p=G.player;if(p.inv>0)return;n*=1-p.pv.def;p.hp-=n;sfx(130,.15,'sawtooth',.06);burst(p.x,yOf(p)+2,p.z,'#ff6b6b',6,4);
+  if(src&&p.pv.thorns&&!src.dead){hitCreature(src,p.pv.thorns*1.5,true);floatText(src.x,yOf(src)+3,src.z,'🌵 '+(p.pv.thorns*1.5).toFixed(1),'#c8e07a');}
+  if(p.hp<=0){toast('You died… your offspring hatches at the nest.','#ff9a8a');p.x=4;p.z=0;p.y=terrainH(4,0)+5;p.vx=p.vz=0;p.hp=p.maxhp;for(const c of G.pack){c.x=p.x+rand(-4,4);c.z=p.z+rand(-4,4);c.y=p.y;}updLandWorld(true);G.hunger=70;G.dna=Math.floor(G.dna*.8);for(const s of G.species)s.angry=Math.min(s.angry,3);}}
 function updateCreature(dt){
   const p=G.player,st=p.stats,pv=p.pv;
   let ix=0,iz=0;const fx=-Math.cos(G.camYaw),fz=-Math.sin(G.camYaw),rx=-fz,rz=fx;
   if(K.w||K.arrowup){ix+=fx;iz+=fz;}if(K.s||K.arrowdown){ix-=fx;iz-=fz;}if(K.d||K.arrowright){ix+=rx;iz+=rz;}if(K.a||K.arrowleft){ix-=rx;iz-=rz;}
+  let iy=fish()?(K[' ']||K.vup?1:0)-(K.shift||K.vdown?1:0):0;if(iy)G.moveTo=null;
   if(ix||iz){G.moveTo=null;const l=hyp(ix,iz);ix/=l;iz/=l;}
-  else if(G.moveTo){const dx=G.moveTo.x-p.x,dz=G.moveTo.z-p.z,d=hyp(dx,dz);if(d<1)G.moveTo=null;else{ix=dx/d;iz=dz/d;}}
+  else if(G.moveTo){const M=G.moveTo,dx=M.x-p.x,dz=M.z-p.z,d=hyp(dx,dz);if(M.y!=null)iy=clamp((M.y-p.y)/Math.max(2,d)*1.4,-1,1);if(d<1)G.moveTo=null;else{ix=dx/d;iz=dz/d;}}
+  if(fish())p.vin=iy;stepEvolution();updSky(dt);
   for(const b in p.buffs)if(p.buffs[b]>0){p.buffs[b]-=dt;if(p.buffs[b]<=0&&b==='camo')setCamo(p.info,false);}
   p.inv-=dt;
   if(p.dash){const D=p.dash;D.t-=dt;p.vx=Math.cos(D.dir)*D.speed;p.vz=Math.sin(D.dir)*D.speed;p.a=D.dir;
-    for(const c of G.creatures)if(!c.dead&&enemyF(c)&&!D.hit.has(c)&&hyp(c.x-p.x,c.z-p.z)<p.rad+c.rad+.6){D.hit.add(c);dealDamage(c,D.dmg,{knock:D.knock});burst(c.x,terrainH(c.x,c.z)+1.5,c.z,'#fff',12,5);}
-    p.x+=p.vx*dt;p.z+=p.vz*dt;p.moving=1;p.phase+=dt*D.speed/Math.max(.6,p.legLen);if(D.t<=0)p.dash=null;}
+    for(const c of G.creatures)if(!c.dead&&enemyF(c)&&!D.hit.has(c)&&hyp(c.x-p.x,c.z-p.z,vd(c,p))<p.rad+c.rad+.8){D.hit.add(c);dealDamage(c,D.dmg,{knock:D.knock});burst(c.x,yOf(c)+1.5,c.z,'#fff',12,5);}
+    p.x+=p.vx*dt;p.z+=p.vz*dt;if(fish()){p.vy=D.vy||0;swimY(p,p.vy,dt);}p.moving=1;p.phase+=dt*D.speed/Math.max(.6,p.legLen);if(D.t<=0)p.dash=null;}
   else moveCre(p,ix,iz,st.speed*(p.buffs.sprint>0?1.7:1),dt);
   if(p.jump){p.jump.t+=dt;if(p.jump.t>=p.jump.dur)p.jump=null;}
   G.hunger-=dt*.8*pv.hungerMul;if(pv.graze&&p.moving>.3)G.hunger=Math.min(100,G.hunger+dt*.55*pv.graze);
   if(G.hunger<=0){G.hunger=0;p.hp-=dt*1.2;if(p.hp<=0){p.inv=0;hurtPlayer(.01);}}else if(G.hunger>40)p.hp=Math.min(p.maxhp,p.hp+dt*.5);
   if(pv.regen)p.hp=Math.min(p.maxhp,p.hp+dt*.8*pv.regen);
-  if(st.plant)for(let i=G.fruit.length-1;i>=0;i--){const f=G.fruit[i];if(hyp(f.x-p.x,f.z-p.z)<p.rad+.8){G.fruit.splice(i,1);scLand.remove(f.mesh);G.hunger=Math.min(100,G.hunger+22*(pv.forage?2:1));p.hp=Math.min(p.maxhp,p.hp+3);const g=1+pv.dnaBonus;G.dna+=g;floatText(f.x,f.mesh.position.y+1,f.z,'+'+g,'#f3d27a');sfx(660,.06);}}
+  if(st.plant)for(let i=G.fruit.length-1;i>=0;i--){const f=G.fruit[i];if(hyp(f.x-p.x,f.z-p.z,fish()?f.mesh.position.y-p.y:0)<p.rad+(fish()?1.5:.8)){G.fruit.splice(i,1);scLand.remove(f.mesh);G.hunger=Math.min(100,G.hunger+22*(pv.forage?2:1));p.hp=Math.min(p.maxhp,p.hp+3);const g=1+pv.dnaBonus;G.dna+=g;floatText(f.x,f.mesh.position.y+1,f.z,'+'+g,'#f3d27a');sfx(660,.06);}}
   for(let i=G.meat.length-1;i>=0;i--){const m=G.meat[i];m.life-=dt;if(m.life<=0){scLand.remove(m.mesh);G.meat.splice(i,1);continue;}
-    if(st.meat&&hyp(m.x-p.x,m.z-p.z)<p.rad+.9){scLand.remove(m.mesh);G.meat.splice(i,1);G.hunger=Math.min(100,G.hunger+35);p.hp=Math.min(p.maxhp,p.hp+5);const g=2+pv.dnaBonus;G.dna+=g;floatText(m.x,m.mesh.position.y+1,m.z,'+'+g,'#f3d27a');sfx(440,.08);}}
+    if(st.meat&&hyp(m.x-p.x,m.z-p.z,fish()?m.mesh.position.y-p.y:0)<p.rad+(fish()?1.6:.9)){scLand.remove(m.mesh);G.meat.splice(i,1);G.hunger=Math.min(100,G.hunger+35);p.hp=Math.min(p.maxhp,p.hp+5);const g=2+pv.dnaBonus;G.dna+=g;floatText(m.x,m.mesh.position.y+1,m.z,'+'+g,'#f3d27a');sfx(440,.08);}}
   for(let i=G.relics.length-1;i>=0;i--){const r=G.relics[i];r.beam.material.opacity=.14+Math.sin(G.t*3)*.06;
-    if(hyp(r.x-p.x,r.z-p.z)<p.rad+2){scLand.remove(r.mesh);scLand.remove(r.beam);G.relics.splice(i,1);G.relicTaken.add(r.k);G.relicFound++;burst(r.x,terrainH(r.x,r.z)+1.5,r.z,'#b48cff',24,5);unlockRandom('creature','dug up a fossil');}}
+    if(hyp(r.x-p.x,r.z-p.z,fish()?Math.max(0,p.y-terrainH(r.x,r.z)-4):0)<p.rad+2){scLand.remove(r.mesh);scLand.remove(r.beam);G.relics.splice(i,1);G.relicTaken.add(r.k);G.relicFound++;burst(r.x,terrainH(r.x,r.z)+1.5,r.z,'#b48cff',24,5);unlockRandom('creature','dug up a fossil',biomeAt(r.x,r.z));}}
   for(const t of G.trees){t.fruitT-=dt;if(t.fruitT<=0){t.fruitT=rand(8,16);if(G.fruit.filter(f=>f.tree===t).length<2)growFruit(t);}}
   for(const s of G.species){s.angry-=dt;if((s.wantT-=dt)<=0){s.want=pick(SOC);s.wantT=rand(10,14);}}
-  for(let i=G.shots.length-1;i>=0;i--){const s=G.shots[i];s.life-=dt;const m=s.mesh,tg=s.t,ty=terrainH(tg.x,tg.z)+1.5;
+  for(let i=G.shots.length-1;i>=0;i--){const s=G.shots[i];s.life-=dt;const m=s.mesh,tg=s.t,ty=yOf(tg)+1.5;
     _v.set(tg.x-m.position.x,ty-m.position.y,tg.z-m.position.z);const d=_v.length();
     if(d<tg.rad*.6+.4&&!tg.dead){dealDamage(tg,s.dmg);burst(tg.x,ty,tg.z,'#9fe060',12,3);s.life=0;}else m.position.addScaledVector(_v.normalize(),Math.min(d,30*dt));
     if(s.life<=0||tg.dead){scLand.remove(m);G.shots.splice(i,1);}}
-  if(G.lastTarget&&G.lastTarget.dead)G.lastTarget=null;
+  if(G.lastTarget&&(G.lastTarget.dead||!enemyF(G.lastTarget)||hyp(G.lastTarget.x-p.x,G.lastTarget.z-p.z)>60))G.lastTarget=null;
   const camo=p.buffs.camo>0;
-  for(const c of G.creatures){if(c.dead)continue;const sp=c.sp,dx=p.x-c.x,dz=p.z-c.z,dp=hyp(dx,dz)||1;if(dp>260&&!c.pack)continue;let tx=0,tz=0,spd=c.stats.speed*.4;
-    if(c.poison){c.poison.t-=dt;hitCreature(c,c.poison.dps*dt,true);if(Math.random()<dt*6)burst(c.x,terrainH(c.x,c.z)+2,c.z,'#9fe060',1,1);if(c.poison.t<=0)c.poison=null;if(c.dead)continue;}
-    if(c.stun>0){c.stun-=dt;if(Math.random()<dt*3)floatText(c.x,terrainH(c.x,c.z)+3,c.z,'💫','#fff');moveCre(c,0,0,0,dt);continue;}
+  for(const c of G.creatures){if(c.dead)continue;const sp=c.sp,dx=p.x-c.x,dz=p.z-c.z,dp=hyp(dx,dz,vd(p,c))||1;if(dp>260&&!c.pack)continue;let tx=0,tz=0,spd=c.stats.speed*.4;c.ty=fish()?terrainH(c.x,c.z)+c.wy:0;
+    if(c.poison){c.poison.t-=dt;hitCreature(c,c.poison.dps*dt,true);if(Math.random()<dt*6)burst(c.x,yOf(c)+2,c.z,c.poison.burn?'#ff8020':'#9fe060',1,1);if(c.poison.t<=0)c.poison=null;if(c.dead)continue;}
+    if(c.stun>0){c.stun-=dt;if(Math.random()<dt*3)floatText(c.x,yOf(c)+3,c.z,'💫','#fff');moveCre(c,0,0,0,dt);continue;}
     if(c.fear>0){c.fear-=dt;tx=-dx/dp;tz=-dz/dp;spd=c.stats.speed;}
-    else if(c.pack){const tg=G.lastTarget;
-      if(tg&&hyp(tg.x-c.x,tg.z-c.z)<45){const ex=tg.x-c.x,ez=tg.z-c.z,d=hyp(ex,ez)||1;tx=ex/d;tz=ez/d;spd=c.stats.speed;if(d<c.rad+tg.rad+1&&c.cd<=0){c.cd=1.1;c.info.atkAt=G.t;hitCreature(tg,c.stats.attack*.6);tg.sp.angry=20;}}
-      else{const idx=G.pack.indexOf(c),oa=p.a+Math.PI+(idx-1)*.7,od=p.rad*2+3,ox=p.x+Math.cos(oa)*od,oz=p.z+Math.sin(oa)*od,ex=ox-c.x,ez=oz-c.z,d=hyp(ex,ez);
-        if(d>1.5){tx=ex/d;tz=ez/d;spd=Math.min(Math.max(st.speed,c.stats.speed)*1.15,d*2);}}}
-    else{const rm=(1-pv.stealth)*(pv.intimidate&&sp.disposition==='aggressive'?.65:1);
-      const hostile=!camo&&sp.status==='neutral'&&(sp.angry>0||sp.disposition==='aggressive'||(sp.disposition==='territorial'&&hyp(p.x-sp.nest.x,p.z-sp.nest.z)<22*rm));
-      if(hostile&&dp<(sp.angry>0?40:24)*rm){tx=dx/dp;tz=dz/dp;spd=c.stats.speed*.9;
-        if(dp<c.rad+p.rad+1&&c.cd<=0&&!p.jump){c.cd=1.3;c.info.atkAt=G.t;hurtPlayer(c.atk,c);c.vx+=tx*7;c.vz+=tz*7;}}
+    else if(c.pack){c.hp=Math.min(c.maxhp,c.hp+dt*.5);const tg=G.lastTarget,idx=G.pack.indexOf(c),hive=c.own&&G.life==='hive';
+      if(dp>95){c.x=p.x-Math.cos(p.a)*12+rand(-3,3);c.z=p.z-Math.sin(p.a)*12+rand(-3,3);c.y=p.y;}
+      if(tg&&hyp(tg.x-c.x,tg.z-c.z)<45){const ex=tg.x-c.x,ez=tg.z-c.z,d=hyp(ex,ez)||1;tx=ex/d;tz=ez/d;spd=c.stats.speed;c.ty=tg.y;if(hyp(d,vd(c,tg))<c.rad+tg.rad+1.2&&c.cd<=0){c.cd=1.1;c.info.atkAt=G.t;hitCreature(tg,c.stats.attack*(hive?.4:.6)*(p.buffs.rage>0?1.5:1),hive);tg.sp.angry=20;}}
+      else{
+        // hive workers fetch food and bring the goodness home
+        if(hive&&idx%2===0&&(c.seek=(c.seek||0)-dt)<=0){c.seek=.7;c.food=null;let bd=32;const look=(L,meat)=>{for(const f of L){const d=hyp(f.x-c.x,f.z-c.z);if(d<bd&&hyp(f.x-p.x,f.z-p.z)<34){bd=d;c.food={f,L,meat};}}};if(st.plant)look(G.fruit);if(st.meat)look(G.meat,1);}
+        const F=c.food;if(F&&F.L===(F.meat?G.meat:G.fruit)&&F.L.includes(F.f)){const f=F.f,ex=f.x-c.x,ez=f.z-c.z,d=hyp(ex,ez)||1;tx=ex/d;tz=ez/d;spd=c.stats.speed*.9;c.ty=f.mesh.position.y;
+          if(hyp(d,fish()?c.ty-c.y:0)<c.rad+1){F.L.splice(F.L.indexOf(f),1);scLand.remove(f.mesh);c.food=null;G.hunger=Math.min(100,G.hunger+(F.meat?14:8));const g=1+pv.dnaBonus;G.dna+=g;floatText(f.x,yOf(c)+1.5,f.z,'+'+g,'#f3d27a');}}
+        else{const oa=hive?idx*2.4+G.t*.35:p.a+Math.PI+(idx%3-1)*.75,od=p.rad*2+(hive?1.5+idx%3*1.4:3+Math.floor(idx/3)*3.2),ox=p.x+Math.cos(oa)*od,oz=p.z+Math.sin(oa)*od,ex=ox-c.x,ez=oz-c.z,d=hyp(ex,ez);c.ty=p.y+(hive?Math.sin(idx*1.7+G.t*.6)*1.6:(idx%2?1:-.6));
+          if(d>1.5){tx=ex/d;tz=ez/d;spd=Math.min(Math.max(st.speed,c.stats.speed)*1.15,d*2);}}}}
+    else{const rm=(1-pv.stealth)*(pv.intimidate&&sp.disposition==='aggressive'?.65:1);let foe=p,fd=dp;if(sp.status==='neutral'&&dp<60)for(const m of G.pack){if(m.dead)continue;const d=hyp(m.x-c.x,m.z-c.z,vd(m,c));if(d<fd){fd=d;foe=m;}}
+      const hostile=!camo&&sp.status==='neutral'&&(sp.angry>0||sp.disposition==='aggressive'||(sp.disposition==='territorial'&&hyp(foe.x-sp.nest.x,foe.z-sp.nest.z)<22*rm));
+      if(hostile&&fd<(sp.angry>0?40:24)*rm){fd=fd||1;tx=(foe.x-c.x)/fd;tz=(foe.z-c.z)/fd;spd=c.stats.speed*.9;c.ty=foe.y;
+        if(fd<c.rad+foe.rad+1&&c.cd<=0&&!(foe===p&&p.jump)){c.cd=1.3;c.info.atkAt=G.t;if(!G.lastTarget&&G.pack.length)G.lastTarget=c;if(foe===p)hurtPlayer(c.atk,c);else hitCreature(foe,c.atk*.7);c.vx+=tx*7;c.vz+=tz*7;}}
       else if(sp.disposition==='peaceful'&&sp.angry>0&&dp<25){tx=-dx/dp;tz=-dz/dp;spd=c.stats.speed;}
-      else{const ex=c.wt.x-c.x,ez=c.wt.z-c.z,d=hyp(ex,ez);if(d<1.5||Math.random()<dt*.1){c.wt={x:sp.nest.x+rand(-22,22),z:sp.nest.z+rand(-22,22)};c.idle=rand(0,3);}
+      else{const ex=c.wt.x-c.x,ez=c.wt.z-c.z,d=hyp(ex,ez);if(d<1.5||Math.random()<dt*.1){c.wt={x:sp.nest.x+rand(-22,22),z:sp.nest.z+rand(-22,22)};c.wy=rand(1.5,12);c.idle=rand(0,3);}
         if((c.idle-=dt)<=0&&d>1.5){tx=ex/d;tz=ez/d;}}}
     moveCre(c,tx,tz,spd,dt);
     const rr=c.rad+p.rad;if(dp<rr&&!p.jump){const o=(rr-dp)/2;c.x-=dx/dp*o;c.z-=dz/dp*o;p.x+=dx/dp*o;p.z+=dz/dp*o;}}
   G.creatures=G.creatures.filter(c=>!c.dead);G.pack=G.pack.filter(c=>!c.dead);updKin(dt);
   aimSun(p);placeCre(p,true);for(const c of G.creatures){const near=hyp(c.x-p.x,c.z-p.z);c.info.root.visible=near<200;if(near<260)placeCre(c,near<110);}
-  if((G.cullT=(G.cullT||0)-dt)<=0){G.cullT=.4;for(const m of G.props)m.visible=Math.abs(m.position.x-p.x)<200&&Math.abs(m.position.z-p.z)<200;for(const f of G.fruit)f.mesh.visible=hyp(f.x-p.x,f.z-p.z)<120;updLandWorld();}
-  const py=terrainH(p.x,p.z),d=G.camDist*(1+p.info.len*.08);
+  if((G.cullT=(G.cullT||0)-dt)<=0){G.cullT=.4;const far=Math.min(200,G.env?G.env.far+18:200);for(const m of G.props)m.userData.near=m.visible=hyp(m.position.x-p.x,m.position.z-p.z)<far;for(const f of G.fruit)f.mesh.visible=hyp(f.x-p.x,f.z-p.z)<120;updLandWorld();}
+  const py=yOf(p)-(fish()?.9:0),d=G.camDist*(1+p.info.len*.08);
   const tx=p.x+Math.cos(G.camYaw)*Math.cos(G.camPitch)*d,tz=p.z+Math.sin(G.camYaw)*Math.cos(G.camPitch)*d;
-  let ty=py+1.5+Math.sin(G.camPitch)*d;ty=Math.max(ty,terrainH(tx,tz)+1.5);
-  camera.position.set(tx,ty,tz);camera.lookAt(p.x,py+1.5,p.z);}
+  let ty=py+1.5+Math.sin(G.camPitch)*d;ty=Math.max(ty,terrainH(tx,tz)+1.5);if(fish())ty=Math.min(ty,SEA_TOP-.8);
+  camera.position.set(tx,ty,tz);camera.lookAt(p.x,py+1.5,p.z);clearView(tx,ty,tz,p,py+1.5);}
 
 // ================= hotbar =================
 function currentAbilities(){const p=G.player;if(!p)return{};if(G.stage==='cell')return cellStats(p).ab;if(G.stage==='creature')return p.ab;return{};}
@@ -1082,7 +1401,7 @@ const ED={info:null,drag:null,ghosts:[],handles:[],undo:[],walking:false,phase:0
 const CAP={cell:14,creature:36};
 let sayT=0;
 function edMsg(t){$('edMsg').textContent=t||'';const o=$('edSay');o.textContent=t||'';o.classList.toggle('say',!!t);clearTimeout(sayT);if(t)sayT=setTimeout(()=>o.classList.remove('say'),3500);}
-function walkLabel(){$('edWalk').innerHTML=ED.walking?'■<span class="w"> Stop</span>':'▶<span class="w"> Test walk</span>';}
+function walkLabel(){$('edWalk').innerHTML=ED.walking?'■<span class="w"> Stop</span>':'▶<span class="w"> Test '+(fish()&&ED.mode!=='cell'?'swim':'walk')+'</span>';}
 // centre the creature in the space the panels leave free, and step back when that space is small
 function layoutEd(){if(G.stage!=='editor'||!ED.gen)return;const b=id=>$(id).getBoundingClientRect(),L=b('edLeft'),T=b('edTools'),top=b('edTop'),rt=b('edRight'),hint=b('edHint'),op=b('edOpt'),strip=L.top>H*.4,low=!strip&&op.height&&op.top>H*.4;
   const x0=strip?0:T.right,x1=!strip&&rt.width&&getComputedStyle($('edStat')).display==='none'?rt.left:W,y0=strip?(op.height?op.bottom:T.bottom):top.bottom,y1=strip?L.top:low?op.top:hint.height?hint.top:H,w=Math.max(80,x1-x0),h=Math.max(80,y1-y0);
@@ -1090,13 +1409,14 @@ function layoutEd(){if(G.stage!=='editor'||!ED.gen)return;const b=id=>$(id).getB
 addEventListener('resize',layoutEd);
 $('edStat').onclick=()=>$('edStat').classList.toggle('on',$('edRight').classList.toggle('open'));
 $('edPal').addEventListener('wheel',e=>{const o=$('edPal');if(o.scrollWidth>o.clientWidth+4&&!e.deltaX){e.preventDefault();o.scrollLeft+=e.deltaY;}},{passive:false});
+const shown=k=>usable(k)||G.unlocked.has(k)&&G.gen&&G.gen.parts.some(p=>p.t===k); // parts of the other world stay out of the list
 function openEditor(mode,gen,onDone){
   ED.mode=mode;ED.gen=gen;ED.onDone=onDone||null;ED.prev=G.stage;ED.undo=[];ED.redo=[];ED.tool=null;ED.sym=true;ED.xray=false;if(!gen.skin||(mode!=='cell'&&!SKINS[gen.skin]))gen.skin=mode==='cell'?'cell':'scales';ED.walking=false;ED.drag=null;G.stage='editor';
   ED.cam=mode==='cell'?{yaw:0,pitch:1.05,dist:5.5,tx:0,ty:0}:{yaw:.45,pitch:.3,dist:10,tx:0,ty:1.3};
-  pedestal.visible=grid.visible=mode!=='cell';scEd.background.set(mode==='cell'?'#0a3a4a':'#1a3440');
+  pedestal.visible=grid.visible=mode!=='cell';scEd.background.set(mode==='cell'?'#0a3a4a':fish()?'#0c3c52':'#1a3440');renderLife();
   if(G.menuInfo){scEd.remove(G.menuInfo.root);disposeInfo(G.menuInfo);G.menuInfo=null;}
   if(G.player&&G.player.buffs&&G.player.buffs.camo>0){G.player.buffs.camo=0;setCamo(G.player.info,false);}
-  const cats=[...new Set(Object.values(PARTS).filter(p=>(p.cat==='Cell')===(mode==='cell')).map(p=>p.cat))];
+  const cats=[...new Set(Object.keys(PARTS).filter(k=>(PARTS[k].cat==='Cell')===(mode==='cell')&&shown(k)).map(k=>PARTS[k].cat))];ED.before=JSON.stringify(gen);ED.lifeWas=G.life;
   ED.tab=cats.find(c=>Object.keys(PARTS).some(k=>PARTS[k].cat===c&&G.newParts.has(k)))||cats[0];
   $('edTabs').innerHTML=cats.length>1?cats.map(c=>`<button data-c="${c}">${c}</button>`).join(''):'';
   $('col1').value=gen.color;$('col2').value=gen.color2;$('edTitle').textContent=mode==='cell'?'Cell Editor':'Creature Editor';
@@ -1107,13 +1427,13 @@ function openEditor(mode,gen,onDone){
 function renderPalette(){
   const hint=ED.mode==='cell'?'Grow or find crystals':'Find fossils or meet species';
   [...$('edTabs').children].forEach(b=>{b.classList.toggle('on',b.dataset.c===ED.tab);b.classList.toggle('new',Object.keys(PARTS).some(k=>PARTS[k].cat===b.dataset.c&&G.newParts.has(k)));});
-  $('edPal').innerHTML=Object.entries(PARTS).filter(([k,p])=>p.cat===ED.tab).map(([k,p])=>{const L=!G.unlocked.has(k);
-    return `<div class="pcard${L?' locked':''}" data-t="${k}" title="${p.n} — ${p.d}">${G.newParts.has(k)?'<span class="badge">NEW</span>':''}<span class="ic">${L?'🔒':p.ic}</span><b>${p.n}</b><small>${L?hint:'🧬'+p.c}</small>${L?'':`<em>${p.d}</em>`}</div>`;}).join('');
-  const all=Object.keys(PARTS).filter(k=>(PARTS[k].cat==='Cell')===(ED.mode==='cell'));
+  $('edPal').innerHTML=Object.entries(PARTS).filter(([k,p])=>p.cat===ED.tab&&shown(k)).sort((a,b)=>G.unlocked.has(b[0])-G.unlocked.has(a[0])).map(([k,p])=>{const L=!G.unlocked.has(k),H=L?(ED.mode==='cell'?BIO.cell.filter(b=>b.parts.includes(k)):partHomes(k)):[];
+    return `<div class="pcard${L?' locked':''}" data-t="${k}" title="${p.n} — ${p.d}">${G.newParts.has(k)?'<span class="badge">NEW</span>':''}<span class="ic">${L?'🔒':p.ic}</span><b>${p.n}</b><small>${L?(H.length?'Found in: '+H.map(b=>b.ic+' '+b.n).join(', '):hint):'🧬'+p.c}</small>${L?'':`<em>${p.d}</em>`}</div>`;}).join('');
+  const all=Object.keys(PARTS).filter(k=>(PARTS[k].cat==='Cell')===(ED.mode==='cell')&&shown(k));
   $('edUnl').textContent=`🔓 Parts unlocked: ${all.filter(k=>G.unlocked.has(k)).length}/${all.length}`;}
 $('edTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ED.tab=b.dataset.c;renderPalette();}});
 $('edPal').addEventListener('pointerdown',e=>{const c=e.target.closest('.pcard');if(!c)return;e.preventDefault();
-  if(c.classList.contains('locked')){edMsg(ED.mode==='cell'?'Locked — keep growing or absorb glowing crystals.':'Locked — dig up fossils (purple beams) or befriend/defeat a species that has it.');sfx(150,.1,'square');return;}
+  if(c.classList.contains('locked')){edMsg(ED.mode==='cell'?'Locked — keep growing, or absorb glowing crystals in the zone shown on the card.':'Locked — dig up fossils (purple beams) in the biome shown on the card, or befriend/defeat a species that has it.');sfx(150,.1,'square');return;}
   ED.drag={kind:'new',t:c.dataset.t,rot:0};makeGhost(c.dataset.t);showIcon(c.dataset.t,e);if(e.pointerType==='touch'){$('dragIcon').classList.add('hidden');ED.drag.from=[e.clientX,e.clientY];}});
 addEventListener('pointercancel',()=>{G.ptr.down=false;const d=ED.drag;if(!d)return;if(d.kind==='move')ED.gen.parts.push(d.part);ED.drag=null;clearGhosts();$('dragIcon').classList.add('hidden');if(d.kind==='move')edRebuild();});
 function showIcon(t,e){const di=$('dragIcon');di.textContent=PARTS[t].ic;di.classList.remove('hidden');di.style.left=e.clientX+'px';di.style.top=e.clientY+'px';}
@@ -1248,7 +1568,7 @@ addEventListener('pointermove',e=>{const dx=e.clientX-G.ptr.x,dy=e.clientY-G.ptr
     if(d.kind==='vert'){v.x=clamp(P.x,-9,9);v.y=clamp(P.y,v.r*.6,7);constrainChain(d.i);}else endFollow(d.end,P);edRebuild();}
   else if(d.kind==='new'||d.kind==='move'){if(d.from&&hyp(e.clientX-d.from[0],e.clientY-d.from[1])>16){d.from=null;$('dragIcon').classList.remove('hidden');}updateGhost(e);}else if(d.kind!=='none')toolMove(d,e,dx,dy);});
 addEventListener('pointerup',e=>{const wasDown=G.ptr.down;G.ptr.down=false;
-  if(G.stage==='creature'&&wasDown&&G.ptr.moved<6&&e.target===R.domElement){setRay(e.clientX,e.clientY);const h=ray.intersectObject(terrain,true)[0];if(h)G.moveTo={x:h.point.x,z:h.point.z};}
+  if(G.stage==='creature'&&wasDown&&G.ptr.moved<6&&e.target===R.domElement){setRay(e.clientX,e.clientY);const h=ray.intersectObject(terrain,true)[0];if(fish()){const o=ray.ray.origin,d=ray.ray.direction,p=G.player;let t=d.y<-.05?(p.y-o.y)/d.y:1e9;if(t<0||t>70)t=45;if(h)t=Math.min(t,h.distance);G.moveTo={x:o.x+d.x*t,y:o.y+d.y*t,z:o.z+d.z*t};}else if(h)G.moveTo={x:h.point.x,z:h.point.z};}
   if(G.stage!=='editor'||!ED.drag)return;const d=ED.drag;
   if(d.kind==='new'||d.kind==='move'){updateGhost(e);const rec=ED.ghostRec,cost=PARTS[d.t].c;
     if(d.kind==='new'){if(rec){const inst=rec.m?2:1;
@@ -1279,30 +1599,33 @@ function edDone(){const c=genCount(ED.gen);
   $('ed').classList.add('hidden');camera.clearViewOffset();clearGhosts();scEd.remove(ED.info.root);disposeInfo(ED.info);ED.info=null;G.stage=ED.prev;
   Object.keys(PARTS).forEach(k=>{if((PARTS[k].cat==='Cell')===(ED.mode==='cell'))G.newParts.delete(k);});
   if(ED.mode==='cell'){const p=G.player;scCell.remove(p.info.root);disposeInfo(p.info);p.info=buildCreature(p.gen,true);scCell.add(p.info.root);p.hp=Math.min(p.hp+1,cellStats(p).maxhp);buildHotbar();}
-  else if(G.stage==='creature'){const p=G.player;scLand.remove(p.info.root);disposeInfo(p.info);p.info=buildCreature(p.gen,false);scLand.add(p.info.root);setPlayerCre(p);p.hp=p.maxhp;buildHotbar();rebuildKin();}
-  const f=ED.onDone;ED.onDone=null;if(f)f();saveGame();}
+  else if(G.stage==='creature'){const p=G.player;scLand.remove(p.info.root);disposeInfo(p.info);p.info=buildCreature(p.gen,false);scLand.add(p.info.root);setPlayerCre(p);p.hp=p.maxhp;buildHotbar();const moved=ED.lifeWas!==G.life;G.ownSp.gen=G.gen;refreshOwn(moved);if(moved)toast(`${life().ic} Your kind now lives as: ${life().n}`,'#8fd0ff');}
+  const f=ED.onDone;ED.onDone=null;if(f)f();else if(JSON.stringify(ED.gen)!==ED.before)evolveWorld();saveGame();}
 function updEditor(dt){const c=ED.cam,i=ED.info;c.tx+=((ED.mode==='cell'?0:i.cx)-c.tx)*.1;c.ty+=((ED.mode==='cell'?0:i.cy*.6+.3)-c.ty)*.1;
   const v=ED.view;for(let k=0;k<3;k++)v[k]+=(ED.want[k]-v[k])*.2;camera.setViewOffset(W,H,v[0],v[1],W,H);const ds=c.dist*v[2];camera.position.set(c.tx+Math.cos(c.pitch)*Math.sin(c.yaw)*ds,c.ty+Math.sin(c.pitch)*ds,Math.cos(c.pitch)*Math.cos(c.yaw)*ds);camera.lookAt(c.tx,c.ty,0);
-  if(ED.walking)ED.phase+=dt*6;animateCreature(i,G.t,ED.phase,ED.walking?1:0,ED.mode==='cell'?0:Math.max(0,Math.sin(G.t*1.5))*.6);
+  if(ED.walking)ED.phase+=dt*6;i.rest=!ED.walking;animateCreature(i,G.t,ED.phase,ED.walking?1:0,ED.mode==='cell'?0:Math.max(0,Math.sin(G.t*1.5))*.6);
   ED.handles.forEach(h=>h.rotation.y+=dt*2);}
 
 // ================= transitions & input =================
-function toLand(){if(G.stage!=='cell'||!G.landReady)return;const c=genCount(G.player.gen);sfx(330,.4,'triangle');
+function toLand(){if(G.stage!=='cell'||!G.landReady||G.paused)return;sfx(330,.4,'triangle');openChoice(true,becomeAnimal);}
+function becomeAnimal(ch){const c=genCount(G.player.gen);G.path=ch.path;G.life=ch.life;const sea=fish();
   const mouth=(c.c_jaw&&c.c_filter)||c.c_proboscis?'maw':c.c_jaw?'jaw':'beak';
-  ['eye','leg','sac',mouth].forEach(t=>unlock(t,'',true));
-  const P=(t,v,o,m)=>{const l=hyp(...o),on=o.map(x=>x/l);return{t,v,o:on,n:on.slice(),m,s:1};};
-  G.gen={spine:[{x:1.4,y:1.7,r:.5},{x:.5,y:1.5,r:.62},{x:-.4,y:1.45,r:.58},{x:-1.3,y:1.25,r:.42}],
+  ['eye','sac',mouth,...(sea?['tailfin','dorsal','pecfin']:['leg'])].forEach(t=>unlock(t,'',true));
+  const P=(t,v,o,m)=>{const on=cunit(o);return{t,v,o:on,n:on.slice(),m,s:1};};
+  G.gen=sea?{spine:[{x:1.4,y:1.5,r:.44},{x:.6,y:1.52,r:.62},{x:-.2,y:1.52,r:.56},{x:-1,y:1.5,r:.36},{x:-1.6,y:1.5,r:.2}],
+    parts:[P(mouth,0,[1,-.12,0],false),P('eye',0,[.35,.45,.8],true),P('tailfin',4,[-1,0,0],false),P('dorsal',2,[0,1,0],false),P('pecfin',1,[0,-.25,1],true),P('sac',1,[.2,-.95,0],false)],color:G.player.gen.color,color2:'#f2e6a0',skin:'scales'}
+  :{spine:[{x:1.4,y:1.7,r:.5},{x:.5,y:1.5,r:.62},{x:-.4,y:1.45,r:.58},{x:-1.3,y:1.25,r:.42}],
     parts:[P(mouth,0,[1,-.15,0],false),P('eye',0,[.55,.5,.6],true),P('leg',1,[0,-.55,.85],true),P('leg',3,[0,-.55,.85],true),P('sac',1,[.3,-.9,0],false)],color:G.player.gen.color,color2:'#f2e6a0',skin:'leather'};
-  G.dna+=20;toast('Shape your first land creature!','#5fe0b5');openEditor('creature',G.gen,startCreature);}
-function tryEditor(){if(G.stage==='cell')openEditor('cell',G.player.gen);
-  else if(G.stage==='creature'){if(hyp(G.player.x,G.player.z)<16)openEditor('creature',G.gen);else toast('Return to your nest to evolve (white square on the map).','#f3d27a');}}
+  G.toasts=[];G.dna+=20;toast(sea?'Shape your first fish!':'Shape your first land creature!','#5fe0b5');openEditor('creature',G.gen,startCreature);}
+function tryEditor(){if(G.paused)return;if(G.stage==='cell')openEditor('cell',G.player.gen);
+  else if(G.stage==='creature'){if(nestNear(16))openEditor('creature',G.gen);else toast('Go to any nest of your kind to evolve (white squares on the map).','#f3d27a');}}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(document.activeElement&&document.activeElement.tagName==='INPUT')return;K[k]=true;
   if(k===' '||k.startsWith('arrow'))e.preventDefault();
   if(G.stage==='editor'){if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();doUndo(e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();doUndo(true);}else if(/^[0-9]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.repeat)setTool(TOOLS[(+k+9)%10][0]);else if(k==='q')rotatePart(-1);else if(k==='r')rotatePart(1);if(k==='escape')edDone();return;}
-  if(e.repeat)return;
+  if(e.repeat||G.paused)return;
   if(k==='e')tryEditor();if(k==='l')toLand();if(k==='m'){muted=!muted;toast(muted?'Muted':'Sound on');}
   if(G.stage==='cell'&&k===' ')useAbility('jet');
-  if(G.stage==='creature'){if(k==='f'||k===' ')useAbility(G.player.ab.bite?'bite':'strike');if(k==='g')autoSocial();}
+  if(G.stage==='creature'){if(k==='f'||(k===' '&&!fish()))useAbility(G.player.ab.bite?'bite':'strike');if(k==='g')autoSocial();}
   const hk=G.hotkeys&&G.hotkeys[k];if(hk&&k!==' ')useAbility(hk);});
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false;});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;G.ptr.down=false;});
@@ -1310,10 +1633,11 @@ $('bEd').onclick=tryEditor;$('bLand').onclick=toLand;
 function leaveMenu(){$('menu').classList.add('hidden');if(G.menuInfo){scEd.remove(G.menuInfo.root);disposeInfo(G.menuInfo);G.menuInfo=null;}sfx(440,.2,'triangle');}
 $('bStart').onclick=()=>{if(readSave()&&!confirm('Start a new life? Your saved progress in this browser will be replaced.'))return;clearSave();leaveMenu();startCell();saveGame();};
 $('bCont').onclick=()=>{const sv=readSave();if(!sv){menuSaveInfo();return;}leaveMenu();try{loadGame(sv);}catch(err){console.error(err);toast('Save could not be loaded, so a new life begins.','#ff9a8a');G.unlocked=new Set(['c_filter','c_eye']);G.newParts=new Set();startCell();}};
+for(const[id,k]of[['vUp','vup'],['vDn','vdown']]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();K[k]=true;try{b.setPointerCapture(e.pointerId);}catch(_){}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{K[k]=false;};}
 $('bRoam').onclick=()=>$('win').classList.add('hidden');
 function updButtons(){const s=G.stage;$('btns').classList.toggle('hidden',s==='menu'||s==='editor');
-  $('bLand').classList.toggle('hidden',!(s==='cell'&&G.landReady));
-  const nw=[...G.newParts].filter(k=>(PARTS[k].cat==='Cell')===(s==='cell')).length;
+  $('bLand').classList.toggle('hidden',!(s==='cell'&&G.landReady));$('vert').classList.toggle('hidden',!(s==='creature'&&fish()));
+  const nw=[...G.newParts].filter(k=>PARTS[k]&&(PARTS[k].cat==='Cell')===(s==='cell')).length;
   const label='🧬 Editor (E)'+(nw?` • ${nw} new`:'');if($('bEd').textContent!==label)$('bEd').textContent=label;
   $('bEd').classList.toggle('hot',nw>0||(s==='cell'&&G.dna>=15&&!G.landReady));}
 
@@ -1328,35 +1652,36 @@ function drawHUD(){const K=DPR*UIS,proj=(x,y,z)=>{const s=projScr(x,y,z);s.x/=UI
   for(const q of G.particles){const s=proj(q.x,q.y,q.z);if(!s.ok)continue;hx.globalAlpha=clamp(q.life/q.max*1.5,0,1);hx.fillStyle=q.col;
     if(q.text){hx.font='bold 17px system-ui';hx.textAlign='center';hx.lineWidth=3;hx.strokeStyle='rgba(0,0,0,.5)';hx.strokeText(q.text,s.x,s.y);hx.fillText(q.text,s.x,s.y);}else{hx.beginPath();hx.arc(s.x,s.y,q.r,0,TAU);hx.fill();}}
   hx.globalAlpha=1;
-  hx.fillStyle='rgba(8,24,32,.75)';hx.fillRect(12,12,250,st==='creature'?118:96);
-  hx.textAlign='left';hx.fillStyle='#5fe0b5';hx.font='bold 15px system-ui';hx.fillText(st==='cell'?'CELL STAGE':'CREATURE STAGE',22,32);
+  hx.fillStyle='rgba(8,24,32,.75)';hx.fillRect(12,12,250,st==='creature'?136:114);
+  hx.textAlign='left';hx.fillStyle='#5fe0b5';hx.font='bold 15px system-ui';hx.fillText(st==='cell'?'CELL STAGE':fish()?'FISH STAGE':'LAND STAGE',22,32);const bn=G.bioNow,where=bn?`${bn.ic} ${bn.n}`:'';
   hx.fillStyle='#f3d27a';hx.textAlign='right';hx.fillText('🧬 '+G.dna+' DNA',252,32);const p=G.player;
-  if(st==='cell'){const s=cellStats(p);bar(22,42,230,16,p.hp/s.maxhp,'#e05a5a',`Health ${Math.ceil(p.hp)}/${s.maxhp}`);bar(22,64,230,16,p.grow/GROW_GOAL,'#5fe0b5',G.landReady?'Ready for land! (L)':`Growth ${p.grow}/${GROW_GOAL}`);
+  if(st==='cell'){const s=cellStats(p);bar(22,42,230,16,p.hp/s.maxhp,'#e05a5a',`Health ${Math.ceil(p.hp)}/${s.maxhp}`);bar(22,64,230,16,p.grow/GROW_GOAL,'#5fe0b5',G.landReady?'Ready to evolve! (L)':`Growth ${p.grow}/${GROW_GOAL}`);
     const nx=CELL_MILESTONES.find(([g,t])=>!G.unlocked.has(t)&&g>p.grow);
-    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText((s.meat&&s.plant?'Omnivore':s.meat?'Carnivore':'Herbivore')+(nx?` · next part at growth ${nx[0]}`:'')+` · crystals found ${G.relicFound}`,22,98,230);}
-  else{const pv=p.pv,py=terrainH(p.x,p.z);
+    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText((s.meat&&s.plant?'Omnivore':s.meat?'Carnivore':'Herbivore')+(nx?` · next part at growth ${nx[0]}`:'')+` · crystals ${G.relicFound}`,22,98,230);hx.fillStyle='#cfe8e0';hx.fillText(`${where} · generation ${G.gens}`,22,116,230);}
+  else{const pv=p.pv,py=yOf(p);
     bar(22,42,230,16,p.hp/p.maxhp,'#e05a5a',`Health ${Math.ceil(p.hp)}/${p.maxhp}`);bar(22,64,230,16,G.hunger/100,'#e0a64a',`Hunger ${Math.ceil(G.hunger)}`);
     const HS=G.species.filter(s=>s.home),res=HS.filter(s=>s.status!=='neutral').length,wild=G.species.filter(s=>!s.home&&s.status!=='neutral').length;bar(22,86,230,16,res/HS.length,'#a87ce0',`Brain: homeland ${res}/${HS.length}`+(wild?` · wild ${wild}`:''));
-    const status=[p.buffs.sprint>0?'💨':'',p.buffs.camo>0?'🍃':'',p.jump?'🦘':'',terrainH(p.x,p.z)<WATER?(pv.swim?'🌊':'🌊slow'):''].join(' ');
-    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText(`ATK ${p.stats.attack.toFixed(1)}  DEF ${Math.round(pv.def*100)}%  SPD ${p.stats.speed}  Pack ${G.pack.length} ${status}`,22,121,230);
-    const labels=[{x:0,z:0,t:'Your nest (E to evolve) · your kin live here',c:'#fff'},...G.species.map(s=>({x:s.nest.x,z:s.nest.z,t:s.name+(s.status==='allied'?' ♥ allied':s.status==='extinct'?' ✝ extinct':''),c:s.status==='allied'?'#5fe0b5':s.status==='extinct'?'#aaa':'#fff'}))];
+    const status=[p.buffs.sprint>0?'💨':'',p.buffs.camo>0?'🍃':'',p.jump?'🦘':'',!fish()&&terrainH(p.x,p.z)<WATER?(pv.swim?'🌊':'🌊slow'):'',p.buffs.rage>0?'🔥':''].join(' ');
+    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText(`ATK ${p.stats.attack.toFixed(1)}  DEF ${Math.round(pv.def*100)}%  SPD ${p.stats.speed}  ${life().ic} ${life().cap?G.pack.length+'/'+life().cap:life().n} ${status}`,22,120,230);hx.fillStyle='#cfe8e0';hx.fillText(`${where} · ${ageName()} · gen ${G.gens}`,22,139,230);
+    const labels=[{x:0,z:0,t:'Your nest (E to evolve) · your kin live here',c:'#fff'},...[...G.colonies.values()].map(s=>({x:s.x,z:s.z,t:'Colony of your kind (E to evolve)',c:'#d8fff0'})),...G.species.map(s=>({x:s.nest.x,z:s.nest.z,t:s.name+(s.status==='allied'?' ♥ allied':s.status==='extinct'?' ✝ extinct':''),c:s.status==='allied'?'#5fe0b5':s.status==='extinct'?'#aaa':'#fff'}))];
     for(const l of labels){if(hyp(l.x-p.x,l.z-p.z)>90)continue;const s=proj(l.x,terrainH(l.x,l.z)+5,l.z);if(!s.ok)continue;hx.font='bold 15px system-ui';hx.textAlign='center';hx.lineWidth=4;hx.strokeStyle='rgba(0,0,0,.6)';hx.strokeText(l.t,s.x,s.y);hx.fillStyle=l.c;hx.fillText(l.t,s.x,s.y);}
-    let near=null,nd=20+pv.revealCre*0+(p.stats.vision||1)*6;for(const c of G.creatures){if(c.pack)continue;const d=hyp(c.x-p.x,c.z-p.z);if(d<nd){nd=d;near=c;}}
-    if(near){const s=near.sp,x=UW/2-140;hx.save();if(x<274)hx.translate(0,126);hx.fillStyle='rgba(8,24,32,.82)';hx.fillRect(x,12,280,66);hx.textAlign='center';hx.fillStyle=s.gen.color2;hx.font='bold 15px system-ui';hx.fillText(s.name,UW/2,30);
+    for(const c of G.kin){if(!c.roam||hyp(c.x-p.x,c.z-p.z)>22)continue;const s=proj(c.x,yOf(c)+c.info.len*.4+2.2,c.z);if(!s.ok)continue;const t=life().cap&&G.pack.length<life().cap?'Your kind · sing, dance or press G to recruit':'Your kind ♥';hx.font='bold 13px system-ui';hx.textAlign='center';hx.lineWidth=3;hx.strokeStyle='rgba(0,0,0,.6)';hx.strokeText(t,s.x,s.y);hx.fillStyle='#8fffd0';hx.fillText(t,s.x,s.y);}
+    let near=null,nd=20+pv.revealCre*0+(p.stats.vision||1)*6;for(const c of G.creatures){if(c.pack)continue;const d=hyp(c.x-p.x,c.z-p.z,vd(c,p));if(d<nd){nd=d;near=c;}}
+    if(near){const s=near.sp,x=UW/2-140;hx.save();if(x<274)hx.translate(0,144);hx.fillStyle='rgba(8,24,32,.82)';hx.fillRect(x,12,280,66);hx.textAlign='center';hx.fillStyle=s.gen.color2;hx.font='bold 15px system-ui';hx.fillText(s.name,UW/2,30);
       hx.fillStyle=s.angry>0?'#ff8a7a':'#cfe';hx.font='12px system-ui';
       hx.fillText(s.status==='allied'?'Allied ♥':s.angry>0?'Furious!':`${s.disposition} · ${s.kind==='carn'?'carnivore':s.kind==='herb'?'herbivore':'omnivore'} · HP ${Math.ceil(near.hp)}${near.stun>0?' · stunned':''}${near.poison?' · poisoned':''}`,UW/2,46);
       if(s.status==='neutral'){hx.fillStyle='#ff8fb8';hx.fillText(`Wants: ${ABIL[s.want].ic} ${ABIL[s.want].n}${p.ab[s.want]?'':' (you lack this)'}`,UW/2,61);bar(x+10,66,260,8,s.relation/100,'#ff8fb8','');}hx.restore();if(s.status==='neutral'){hx.textAlign='center';hx.fillStyle='#ff8fb8';
-        if(hyp(near.x-p.x,near.z-p.z)<16){const b=proj(near.x,terrainH(near.x,near.z)+near.info.len*.4+2.8,near.z);if(b.ok){hx.font='26px system-ui';hx.fillText(ABIL[s.want].ic,b.x,b.y);}}}}
+        if(hyp(near.x-p.x,near.z-p.z)<16){const b=proj(near.x,yOf(near)+near.info.len*.4+2.8,near.z);if(b.ok){hx.font='26px system-ui';hx.fillText(ABIL[s.want].ic,b.x,b.y);}}}}
     const ms=UW<700?100:140,mx=UW-ms-12,my=12,MR=150,sc=ms/(MR*2),ex=v=>mx+clamp((v-p.x+MR)*sc,3,ms-3),ez=v=>my+clamp((v-p.z+MR)*sc,3,ms-3),inM=(x,z)=>Math.abs(x-p.x)<MR&&Math.abs(z-p.z)<MR;
     hx.fillStyle='rgba(8,24,32,.8)';hx.fillRect(mx,my,ms,ms);
     hx.fillStyle='#b48cff';for(const r of G.relics){if((pv.revealFossils||(pv.senseFossils&&hyp(r.x-p.x,r.z-p.z)<70))&&inM(r.x,r.z))hx.fillRect(ex(r.x)-2,ez(r.z)-2,4,4);}
     const vr=(p.stats.vision||1)*15;for(const c of G.creatures){if(inM(c.x,c.z)&&(pv.revealCre||hyp(c.x-p.x,c.z-p.z)<vr)){hx.fillStyle=c.pack?'#8fd0ff':c.sp.gen.color;hx.fillRect(ex(c.x)-1,ez(c.z)-1,2.5,2.5);}}
     for(const s of G.species){if(!inM(s.nest.x,s.nest.z))continue;hx.fillStyle=s.status==='allied'?'#5fe0b5':s.status==='extinct'?'#666':s.disposition==='aggressive'?'#ff6b6b':'#f3d27a';hx.beginPath();hx.arc(ex(s.nest.x),ez(s.nest.z),4,0,TAU);hx.fill();}
-    hx.fillStyle='#fff';hx.fillRect(ex(0)-3,ez(0)-3,6,6);hx.fillStyle='#d8fff0';for(const c of G.kin)if(inM(c.x,c.z))hx.fillRect(ex(c.x)-1.5,ez(c.z)-1.5,3,3);
+    hx.fillStyle='#fff';hx.fillRect(ex(0)-3,ez(0)-3,6,6);for(const s of G.colonies.values())if(inM(s.x,s.z))hx.fillRect(ex(s.x)-2.5,ez(s.z)-2.5,5,5);hx.fillStyle='#d8fff0';for(const c of G.kin)if(inM(c.x,c.z))hx.fillRect(ex(c.x)-1.5,ez(c.z)-1.5,3,3);
     hx.fillStyle='#8fd0ff';hx.beginPath();hx.arc(ex(p.x),ez(p.z),3,0,TAU);hx.fill();
     hx.strokeStyle='#8fd0ff';hx.beginPath();hx.moveTo(ex(p.x),ez(p.z));hx.lineTo(ex(p.x+Math.cos(p.a)*15),ez(p.z+Math.sin(p.a)*15));hx.stroke();
     const dh=hyp(p.x,p.z);hx.fillStyle='#8fb0a8';hx.font='11px system-ui';hx.textAlign='right';hx.fillText(dh>20?`nest ${Math.round(dh)}m`:'at nest',mx+ms-4,my+ms+13);}
-  let ty=Math.max(UH*.22,st==='creature'?(UW<828?230:UW<1100?150:0):130);hx.font='bold 18px system-ui';hx.textAlign='center';hx.lineWidth=4;hx.strokeStyle='rgba(0,0,0,.7)';
+  let ty=Math.max(UH*.22,st==='creature'?(UW<828?248:UW<1100?168:0):148);hx.font='bold 18px system-ui';hx.textAlign='center';hx.lineWidth=4;hx.strokeStyle='rgba(0,0,0,.7)';
   for(const t of UW<1000?G.toasts.slice(-3):G.toasts){hx.globalAlpha=Math.min(1,t.t);hx.fillStyle=t.col;let line='';const put=()=>{hx.strokeText(line,UW/2,ty);hx.fillText(line,UW/2,ty);ty+=24;};
     for(const w of t.text.split(' ')){if(line&&hx.measureText(line+' '+w).width>UW-28){put();line=w;}else line+=(line?' ':'')+w;}put();ty+=4;}
   hx.globalAlpha=1;}
@@ -1366,9 +1691,9 @@ function drawHUD(){const K=DPR*UIS,proj=(x,y,z)=>{const s=projScr(x,y,z);s.x/=UI
 const SAVE_KEY='primordia-save-v1';
 function snapshot(){let st=G.stage;if(st==='editor'){if(ED.onDone)return null;st=ED.prev;}
   if(st!=='cell'&&st!=='creature')return null;
-  const o={v:1,stage:st,seed:G.seed,dna:G.dna,unlocked:[...G.unlocked],newParts:[...G.newParts],relicTaken:[...G.relicTaken],relicFound:G.relicFound,time:Date.now()};
+  const o={v:1,stage:st,seed:G.seed,dna:G.dna,unlocked:[...G.unlocked],newParts:[...G.newParts],relicTaken:[...G.relicTaken],relicFound:G.relicFound,gens:G.gens,seen:[...G.seen],time:Date.now()};
   if(st==='cell'){const p=G.player;o.landReady=G.landReady;o.player={x:p.x,y:p.y,r:p.r,hp:p.hp,grow:p.grow,gen:p.gen};}
-  else{const p=G.player;o.gen=G.gen;o.player={x:p.x,z:p.z,hp:Math.max(1,p.hp)};o.hunger=G.hunger;o.won=G.won;o.regions=[...G.regions];
+  else{const p=G.player;o.gen=G.gen;o.path=G.path;o.life=G.life;o.own=ownN();o.player={x:p.x,y:p.y,z:p.z,hp:Math.max(1,p.hp)};o.hunger=G.hunger;o.won=G.won;o.regions=[...G.regions];
     o.species=G.species.map(s=>({name:s.name,kind:s.kind,gen:s.gen,home:s.home,nest:s.nest,disposition:s.disposition,relation:s.relation,status:s.status,mult:s.mult,want:s.want,
       alive:s.members.filter(m=>!m.dead&&!m.pack).length,pack:s.members.filter(m=>!m.dead&&m.pack).length}));}
   return o;}
@@ -1383,10 +1708,10 @@ addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
 function menuSaveInfo(){const sv=readSave(),b=$('bCont');if(!sv){b.classList.add('hidden');return;}
   const ago=Math.max(0,Date.now()-(sv.time||0)),mins=Math.round(ago/60000),when=mins<1?'just now':mins<60?mins+' min ago':mins<1440?Math.round(mins/60)+' h ago':Math.round(mins/1440)+' d ago';
-  b.innerHTML=`▶ Continue <small>${sv.stage==='cell'?'Cell stage':'Creature stage'} · 🧬 ${sv.dna} DNA · saved ${when}</small>`;b.classList.remove('hidden');b.disabled=false;}
+  b.innerHTML=`▶ Continue <small>${sv.stage==='cell'?'Cell stage':sv.path==='fish'?'Fish stage':'Land stage'} · 🧬 ${sv.dna} DNA · saved ${when}</small>`;b.classList.remove('hidden');b.disabled=false;}
 
 // ================= menu & loop =================
-function menuCreature(){if(G.menuInfo){scEd.remove(G.menuInfo.root);disposeInfo(G.menuInfo);}G.menuInfo=buildCreature(randGen(pick(['herb','carn','omni'])),false);scEd.add(G.menuInfo.root);G.menuSwap=7;}
+function menuCreature(){if(G.menuInfo){scEd.remove(G.menuInfo.root);disposeInfo(G.menuInfo);}G.path=Math.random()<.5?'fish':'land';G.menuInfo=buildCreature(randGen(pick(['herb','carn','omni'])),false);if(fish())G.menuInfo.root.position.y=.5;scEd.add(G.menuInfo.root);G.menuSwap=7;}
 let last=performance.now();
 // if the picture stays slow, first draw fewer pixels, then drop the shadows
 let slowT=0;
@@ -1395,8 +1720,8 @@ function watchSpeed(ms){if(document.hidden||ms>250)return;slowT=ms>42?slowT+ms:M
 function loop(now){if(innerWidth!==W||innerHeight!==H){resize();layoutEd();}watchSpeed(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;G.t+=dt;let scene=scEd;
   if(G.stage==='menu'){if(G.menuInfo){G.menuSwap-=dt;if(G.menuSwap<=0)menuCreature();const i=G.menuInfo,a=G.t*.3;camera.position.set(i.cx+Math.sin(a)*10,4,Math.cos(a)*10);camera.lookAt(i.cx,1.2,0);animateCreature(i,G.t,G.t*6,1,Math.max(0,Math.sin(G.t)));}}
   else if(G.stage==='editor')updEditor(dt);
-  else if(G.stage==='cell'){updateCell(dt);scene=scCell;}
-  else if(G.stage==='creature'){updateCreature(dt);scene=scLand;}
+  else if(G.stage==='cell'){if(!G.paused)updateCell(dt);scene=scCell;}
+  else if(G.stage==='creature'){if(!G.paused)updateCreature(dt);scene=scLand;}
   updParticles(dt);updHotbar(dt);R.render(scene,camera);drawHUD();updButtons();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 loadModels(()=>{menuCreature();const b=$('bStart');b.disabled=false;b.textContent=readSave()?'New Life':'Begin Life';menuSaveInfo();});
