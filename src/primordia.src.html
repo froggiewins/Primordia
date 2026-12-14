@@ -28,7 +28,7 @@ kbd{background:#1b3a38;border:1px solid #3f8a7c;border-radius:4px;padding:0 5px;
 #btns button{background:#0d1b24dd}
 #btns button.hot{background:#2b8a6e;animation:pulse .8s infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 18px #5fe0b5}}
-#hotbar{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+#hotbar{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 24px)}
 .slot{position:relative;width:54px;height:54px;padding:0;font-size:25px;border-radius:11px;background:#0d1b24e6;overflow:hidden;line-height:54px}
 .slot .k{position:absolute;top:1px;left:4px;font-size:10px;color:#f3d27a;line-height:14px}
 .slot .lv{position:absolute;bottom:1px;right:4px;font-size:10px;color:#cfe;line-height:14px}
@@ -78,12 +78,73 @@ kbd{background:#1b3a38;border:1px solid #3f8a7c;border-radius:4px;padding:0 5px;
 #edOpt button{padding:4px 9px;font-size:12.5px;margin:5px 4px 0 0}
 #edOpt button.on{background:#2b8a6e}
 #edOpt input{width:44px;height:26px;border:none;background:none;padding:0;vertical-align:middle;margin-right:6px}
-@media(max-width:1250px){#edTop{left:294px!important;right:264px;transform:none!important;flex-wrap:wrap;gap:6px!important;padding:6px 8px!important}#edTop button{padding:5px 9px;font-size:13px}#edTools,#edOpt{top:112px}#edTools{max-height:calc(100vh - 170px)}}
-@media(max-width:900px){#edTop{left:202px!important;right:12px;max-width:none!important}#edTools{left:202px;top:130px;max-height:calc(100vh - 142px)}#edOpt{left:auto;right:12px;top:130px;max-width:230px}}
 #edHint{position:fixed;z-index:10;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ui);border:1px solid #2e5a55;border-radius:10px;padding:6px 12px;font-size:12px;color:var(--dim);text-align:center;max-width:calc(100% - 580px)}
 #dragIcon{position:fixed;z-index:30;pointer-events:none;font-size:34px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 4px #000)}
 #ed.hidden *{display:none}
-@media(max-width:900px){#edLeft{width:180px}#edRight{display:none}#edHint{display:none}#edTop{left:auto;right:12px;transform:none;flex-wrap:wrap;max-width:calc(100% - 210px)}.slot{width:44px;height:44px;line-height:44px;font-size:20px}}
+#edSay{position:fixed;z-index:14;left:50%;transform:translateX(-50%);background:#2a1416f2;border:1px solid var(--warn);color:#ffc9c0;border-radius:9px;padding:6px 12px;font-size:13px;text-align:center;width:max-content;max-width:calc(100% - 24px);pointer-events:none;display:none}
+#edStat{display:none}
+.card,.panel,#edPal{overscroll-behavior:contain;touch-action:pan-y}
+.card{max-height:calc(100% - 20px);overflow:auto}
+.panel,#edPal,#edTabs,.card{scrollbar-width:thin;scrollbar-color:#3f8a7c #0000}
+#edPal{grid-template-columns:repeat(2,minmax(0,1fr));overflow-x:hidden}
+.pcard{touch-action:pan-y;overflow-wrap:anywhere}
+.touch{display:none}
+@media(pointer:coarse){.keyb{display:none}.touch{display:block}}
+h1{font-size:clamp(28px,9vw,46px)}
+
+/* laptop and small windows: the top bar sits between the side panels */
+@media(max-width:1250px){
+  #edTop{left:294px;right:264px;transform:none;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px 8px}
+  #edTop button{padding:5px 9px;font-size:13px}#edTop .lbl{display:none}
+  #edTools,#edOpt{top:112px}#edTools{max-height:calc(100vh - 124px)}
+  #edHint{left:356px;right:264px;transform:none;max-width:none}}
+/* tablets: narrower parts list, stats open from a button */
+@media(max-width:900px),(max-height:520px) and (orientation:landscape){
+  #edStat{display:inline-block}#edStat.on{background:#2b8a6e}
+  #edHint{display:none}
+  #edSay.say{display:block;bottom:14px}
+  #edRight{display:none;z-index:13}#edRight.open{display:block}#edRight #edMsg{display:none}
+  #edLeft{width:184px}
+  #edTop{left:204px;right:12px}
+  #edTools{left:204px;top:104px;max-height:calc(100vh - 116px)}
+  #edOpt{left:auto;right:12px;top:104px;max-width:min(290px,calc(100vw - 284px))}
+  #edRight.open{top:104px}
+  .slot{width:44px;height:44px;line-height:44px;font-size:20px}}
+/* short screens, such as a phone on its side */
+@media(max-height:520px) and (orientation:landscape){
+  #edTop .lbl,#edTop button .w{display:none}
+  #edLeft{left:8px;top:8px;bottom:8px;width:152px;padding:8px}
+  #edTabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;flex:none}#edTabs button{flex:none}
+  #edPal{grid-template-columns:minmax(0,1fr)}
+  #edTop{left:168px;right:8px;top:8px;flex-wrap:nowrap;padding:5px 8px}
+  #edTools{left:168px;top:58px;display:grid;grid-template-columns:1fr 1fr;max-height:none}
+  #edTools button{width:42px;height:min(38px,calc((100vh - 106px)/5))}
+  #edRight.open{right:8px;top:58px}#edOpt{left:276px;right:8px;top:auto;bottom:8px;max-width:none;padding:6px 10px;font-size:12px}#edOpt button{margin-top:3px}
+  #edSay.say{top:58px;bottom:auto;left:calc(50% + 130px);max-width:calc(100vw - 290px)}
+  #edRight.open{bottom:8px;width:220px}
+  #btns{bottom:8px}#btns button{font-size:13px;padding:6px 12px}#hotbar{bottom:46px}
+  .ov .card{padding:12px 20px;line-height:1.35}.ov h1{font-size:28px}.ov .card p{margin:6px 0}.ov .keys{font-size:12px;margin:0 0 6px}.ov button.big{font-size:17px;padding:8px 24px}#bCont,#bStart{display:inline-block;vertical-align:middle;margin:0 4px}}
+/* phones held upright: parts become a strip along the bottom */
+@media(max-width:700px) and (orientation:portrait){
+  #edTop .lbl,#edTop button .w{display:none}
+  #edTop{left:8px;right:8px;top:8px;flex-wrap:nowrap;justify-content:space-between;padding:5px 8px;gap:4px;font-size:14px}
+  #edTop button{min-width:34px;min-height:34px;padding:4px 7px}
+  #edCxBar{width:36px}
+  #edTools{left:8px;right:8px;top:60px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-height:none}
+  #edTools button{width:auto;height:38px;font-size:17px}
+  #edOpt{left:8px;right:8px;top:114px;max-width:none}
+  #edLeft{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:clamp(150px,27vh,210px);padding:8px}
+  #edTabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;flex:none;margin-bottom:6px;scrollbar-width:none}#edTabs button{flex:none}
+  #edPal{display:flex;overflow-x:auto;overflow-y:hidden;flex:1;min-height:0;touch-action:pan-x}
+  .pcard{flex:0 0 108px;overflow:hidden;touch-action:pan-x}
+  #edRight.open{left:8px;right:8px;width:auto;top:114px;bottom:calc(clamp(150px,27vh,210px) + 16px)}
+  #edSay.say{bottom:calc(clamp(150px,27vh,210px) + 18px)}
+  #btns{width:calc(100% - 16px);flex-wrap:nowrap}#btns button{font-size:13px;padding:8px 10px;white-space:nowrap}
+  .card{padding:18px 14px}.card p{font-size:14px}.keys{font-size:12.5px;line-height:1.7}kbd{font-size:11px}}
+@media(max-width:350px) and (orientation:portrait){
+  #edCxBar{display:none}#edTop button{min-width:31px;padding:4px 5px}
+  #edTools{grid-template-columns:repeat(5,minmax(0,1fr))}#edTools button{height:32px}
+  #edOpt,#edRight.open{top:146px}#btns button{font-size:12px;padding:7px 8px}}
 </style>
 </head>
 <body>
@@ -100,10 +161,12 @@ kbd{background:#1b3a38;border:1px solid #3f8a7c;border-radius:4px;padding:0 5px;
     <h1>PRIMORDIA</h1>
     <p>Begin as a single cell in a primordial sea. Eat, grow and earn DNA.<br>Unlock new parts — every part gives your creature a different ability — then crawl onto land and lead your species to dominance.</p>
     <div class="keys">
-      <div><kbd>WASD</kbd>/<kbd>Arrows</kbd> move · cell: hold mouse to swim · land: click ground to walk, drag to orbit</div>
-      <div><kbd>E</kbd> editor (land: at your nest) · <kbd>F</kbd>/<kbd>Space</kbd> bite · <kbd>R</kbd> claw · <kbd>1</kbd>–<kbd>9</kbd> abilities</div>
-      <div><kbd>1</kbd>–<kbd>0</kbd> in the editor: stretch, tilt, paint, copy, erase, smooth, symmetry, skin, X-ray</div>
-      <div><kbd>Z</kbd> sing · <kbd>X</kbd> dance · <kbd>C</kbd> charm · <kbd>V</kbd> pose · <kbd>G</kbd> do what they want · <kbd>M</kbd> mute</div>
+      <div class="keyb"><kbd>WASD</kbd>/<kbd>Arrows</kbd> move · cell: hold mouse to swim · land: click ground to walk, drag to orbit</div>
+      <div class="keyb"><kbd>E</kbd> editor (land: at your nest) · <kbd>F</kbd>/<kbd>Space</kbd> bite · <kbd>R</kbd> claw · <kbd>1</kbd>–<kbd>9</kbd> abilities</div>
+      <div class="keyb"><kbd>1</kbd>–<kbd>0</kbd> in the editor: stretch, tilt, paint, copy, erase, smooth, symmetry, skin, X-ray</div>
+      <div class="keyb"><kbd>Z</kbd> sing · <kbd>X</kbd> dance · <kbd>C</kbd> charm · <kbd>V</kbd> pose · <kbd>G</kbd> do what they want · <kbd>M</kbd> mute</div>
+      <div class="touch">👆 Sea: hold to swim. Land: tap the ground to walk, drag to look around.</div>
+      <div class="touch">🧬 Editor: drag parts onto your creature. Tap the round buttons to use abilities.</div>
       <div>🔓 Unlock parts by growing, finding glowing crystals &amp; fossils, and meeting other species.</div>
     </div><br>
     <button class="big hidden" id="bCont" disabled></button>
@@ -122,7 +185,7 @@ kbd{background:#1b3a38;border:1px solid #3f8a7c;border-radius:4px;padding:0 5px;
 
 <div id="ed" class="hidden">
   <div id="edLeft" class="panel"><div id="edTabs"></div><div id="edPal"></div></div>
-  <div id="edTop"><span id="edDna"></span><span id="edCx"></span><button id="edUndo" title="Ctrl+Z">↶ Undo</button><button id="edRedo" title="Ctrl+Y">↷ Redo</button><button id="edWalk">▶ Test walk</button><button id="edDone">Done ✓</button></div>
+  <div id="edTop"><span id="edDna"></span><span id="edCx"></span><button id="edUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶<span class="w"> Undo</span></button><button id="edRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷<span class="w"> Redo</span></button><button id="edStat" title="Stats and colors" aria-label="Stats and colors">📊<span class="w"> Stats</span></button><button id="edWalk" title="Test walk" aria-label="Test walk"></button><button id="edDone" aria-label="Done"><span class="w">Done </span>✓</button></div>
   <div id="edRight" class="panel"><h3 id="edTitle">Editor</h3><div id="edStats"></div>
     <h4>Abilities &amp; traits</h4><div id="edAb"></div>
     <label>Body color <input type="color" id="col1"></label>
@@ -130,7 +193,7 @@ kbd{background:#1b3a38;border:1px solid #3f8a7c;border-radius:4px;padding:0 5px;
     <div id="edUnl"></div>
     <div id="edMsg"></div></div>
   <div id="edTools"></div><div id="edOpt" class="hidden"></div>
-  <div id="edHint"></div>
+  <div id="edHint"></div><div id="edSay" role="status"></div>
 </div>
 <div id="dragIcon" class="hidden"></div>
 
@@ -160,8 +223,8 @@ THREE.ShaderChunk.color_fragment=THREE.ShaderChunk.color_fragment.replace('diffu
 const R=new THREE.WebGLRenderer({antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.82;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.domElement.id='gl';document.body.prepend(R.domElement);
 const camera=new THREE.PerspectiveCamera(55,1,0.1,1200);
 const hud=$('hud'),hx=hud.getContext('2d');
-let W,H,DPR;
-function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(quality,2,devicePixelRatio||1)||1;R.setPixelRatio(DPR);R.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();hud.width=W*DPR;hud.height=H*DPR;hud.style.width=W+'px';hud.style.height=H+'px';}
+let W,H,DPR,UIS=1,UW,UH; // UIS: size of the in-game display, UW x UH: the screen in those units
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(quality,2,devicePixelRatio||1)||1;UIS=clamp(Math.min(W/1100,H/640),.8,1);UW=W/UIS;UH=H/UIS;R.setPixelRatio(DPR);R.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();hud.width=W*DPR;hud.height=H*DPR;hud.style.width=W+'px';hud.style.height=H+'px';}
 addEventListener('resize',resize);resize();
 const UP=new THREE.Vector3(0,1,0);
 const GEO={disc:new THREE.CircleGeometry(1,24),oct:new THREE.OctahedronGeometry(1),beam:new THREE.CylinderGeometry(.6,.6,40,12,1,true).translate(0,20,0),ball:new THREE.SphereGeometry(1,12,8)};
@@ -1017,7 +1080,16 @@ const grid=new THREE.PolarGridHelper(7,12,6,48,0x4f8f8f,0x3a6a6a);grid.position.
 const ghostMat=new THREE.MeshBasicMaterial({color:'#7fffd0',transparent:true,opacity:.55});
 const ED={info:null,drag:null,ghosts:[],handles:[],undo:[],walking:false,phase:0,tab:null,cam:{yaw:0,pitch:.3,dist:10,tx:0,ty:1}};
 const CAP={cell:14,creature:36};
-function edMsg(t){$('edMsg').textContent=t||'';}
+let sayT=0;
+function edMsg(t){$('edMsg').textContent=t||'';const o=$('edSay');o.textContent=t||'';o.classList.toggle('say',!!t);clearTimeout(sayT);if(t)sayT=setTimeout(()=>o.classList.remove('say'),3500);}
+function walkLabel(){$('edWalk').innerHTML=ED.walking?'■<span class="w"> Stop</span>':'▶<span class="w"> Test walk</span>';}
+// centre the creature in the space the panels leave free, and step back when that space is small
+function layoutEd(){if(G.stage!=='editor'||!ED.gen)return;const b=id=>$(id).getBoundingClientRect(),L=b('edLeft'),T=b('edTools'),top=b('edTop'),rt=b('edRight'),hint=b('edHint'),op=b('edOpt'),strip=L.top>H*.4,low=!strip&&op.height&&op.top>H*.4;
+  const x0=strip?0:T.right,x1=!strip&&rt.width&&getComputedStyle($('edStat')).display==='none'?rt.left:W,y0=strip?(op.height?op.bottom:T.bottom):top.bottom,y1=strip?L.top:low?op.top:hint.height?hint.top:H,w=Math.max(80,x1-x0),h=Math.max(80,y1-y0);
+  ED.want=[W/2-(x0+x1)/2,H/2-(y0+y1)/2,Math.max(1,.66*H/w,.5*H/h)];}
+addEventListener('resize',layoutEd);
+$('edStat').onclick=()=>$('edStat').classList.toggle('on',$('edRight').classList.toggle('open'));
+$('edPal').addEventListener('wheel',e=>{const o=$('edPal');if(o.scrollWidth>o.clientWidth+4&&!e.deltaX){e.preventDefault();o.scrollLeft+=e.deltaY;}},{passive:false});
 function openEditor(mode,gen,onDone){
   ED.mode=mode;ED.gen=gen;ED.onDone=onDone||null;ED.prev=G.stage;ED.undo=[];ED.redo=[];ED.tool=null;ED.sym=true;ED.xray=false;if(!gen.skin||(mode!=='cell'&&!SKINS[gen.skin]))gen.skin=mode==='cell'?'cell':'scales';ED.walking=false;ED.drag=null;G.stage='editor';
   ED.cam=mode==='cell'?{yaw:0,pitch:1.05,dist:5.5,tx:0,ty:0}:{yaw:.45,pitch:.3,dist:10,tx:0,ty:1.3};
@@ -1028,10 +1100,10 @@ function openEditor(mode,gen,onDone){
   ED.tab=cats.find(c=>Object.keys(PARTS).some(k=>PARTS[k].cat===c&&G.newParts.has(k)))||cats[0];
   $('edTabs').innerHTML=cats.length>1?cats.map(c=>`<button data-c="${c}">${c}</button>`).join(''):'';
   $('col1').value=gen.color;$('col2').value=gen.color2;$('edTitle').textContent=mode==='cell'?'Cell Editor':'Creature Editor';
-  $('edWalk').style.display=mode==='cell'?'none':'';$('edWalk').textContent='▶ Test walk';
+  $('edWalk').style.display=mode==='cell'?'none':'';walkLabel();
   $('edHint').innerHTML=mode==='cell'?'Drag parts onto your cell · drag a part off to remove it · scroll on a part to resize it · Q / R or Shift+scroll on a part to spin it · drag empty space to rotate the view'
     :'Drag parts onto the body (they mirror automatically) · drag the body to bend the spine · drag the yellow ◆ handles to grow/shrink the spine · scroll on the body to fatten/slim · scroll on a part to resize · Q / R or Shift+scroll on a part to spin it · drag a part off to delete · 1–0 tools · Ctrl+Z undo';
-  edMsg('');renderPalette();renderTools();edRebuild();$('ed').classList.remove('hidden');}
+  edMsg('');renderPalette();renderTools();edRebuild();$('edRight').classList.remove('open');$('edStat').classList.remove('on');$('ed').classList.remove('hidden');layoutEd();ED.view=ED.want.slice();}
 function renderPalette(){
   const hint=ED.mode==='cell'?'Grow or find crystals':'Find fossils or meet species';
   [...$('edTabs').children].forEach(b=>{b.classList.toggle('on',b.dataset.c===ED.tab);b.classList.toggle('new',Object.keys(PARTS).some(k=>PARTS[k].cat===b.dataset.c&&G.newParts.has(k)));});
@@ -1042,7 +1114,8 @@ function renderPalette(){
 $('edTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ED.tab=b.dataset.c;renderPalette();}});
 $('edPal').addEventListener('pointerdown',e=>{const c=e.target.closest('.pcard');if(!c)return;e.preventDefault();
   if(c.classList.contains('locked')){edMsg(ED.mode==='cell'?'Locked — keep growing or absorb glowing crystals.':'Locked — dig up fossils (purple beams) or befriend/defeat a species that has it.');sfx(150,.1,'square');return;}
-  ED.drag={kind:'new',t:c.dataset.t,rot:0};makeGhost(c.dataset.t);showIcon(c.dataset.t,e);});
+  ED.drag={kind:'new',t:c.dataset.t,rot:0};makeGhost(c.dataset.t);showIcon(c.dataset.t,e);if(e.pointerType==='touch'){$('dragIcon').classList.add('hidden');ED.drag.from=[e.clientX,e.clientY];}});
+addEventListener('pointercancel',()=>{G.ptr.down=false;const d=ED.drag;if(!d)return;if(d.kind==='move')ED.gen.parts.push(d.part);ED.drag=null;clearGhosts();$('dragIcon').classList.add('hidden');if(d.kind==='move')edRebuild();});
 function showIcon(t,e){const di=$('dragIcon');di.textContent=PARTS[t].ic;di.classList.remove('hidden');di.style.left=e.clientX+'px';di.style.top=e.clientY+'px';}
 function makeGhost(t){clearGhosts();for(let i=0;i<2;i++){const g=buildPart(t,ED.gen);g.traverse(m=>{if(m.isMesh)m.material=ghostMat;});g.visible=false;scEd.add(g);ED.ghosts.push(g);}}
 function clearGhosts(){ED.ghosts.forEach(g=>scEd.remove(g));ED.ghosts=[];}
@@ -1050,8 +1123,8 @@ function edRebuild(){if(ED.info){scEd.remove(ED.info.root);disposeInfo(ED.info);
   if(ED.mode==='creature'){const S=ED.gen.spine,n=S.length;for(const end of['head','tail']){const e=end==='head'?S[0]:S[n-1],q=end==='head'?S[1]:S[n-2],dx=e.x-q.x,dy=e.y-q.y,d=hyp(dx,dy)||1;
     const h=new THREE.Mesh(GEO.oct,mat('#ffd84a',{emissive:'#806000'}));h.scale.setScalar(.22);const k=e.r*(end==='head'?1.05:1.5)+.45;h.position.set(e.x+dx/d*k,e.y+dy/d*k,0);h.userData={kind:'handle',end};ED.info.body.add(h);ED.handles.push(h);}}
   edPanel();}
-function edPanel(){const cx=complexity(ED.gen),cap=CAP[ED.mode];$('edDna').textContent='🧬 '+G.dna+' DNA';
-  $('edCx').innerHTML=`Complexity <span id="edCxBar"><i style="width:${Math.min(100,cx/cap*100)}%;background:${cx>=cap?'#ff7a6b':''}"></i></span> ${cx}/${cap}`;
+function edPanel(){const cx=complexity(ED.gen),cap=CAP[ED.mode];$('edDna').innerHTML='🧬 '+G.dna+'<span class="lbl"> DNA</span>';
+  $('edCx').innerHTML=`<span class="lbl">Complexity</span> <span id="edCxBar"><i style="width:${Math.min(100,cx/cap*100)}%;background:${cx>=cap?'#ff7a6b':''}"></i></span> ${cx}/${cap}`;
   let s,A,P={};
   if(ED.mode==='cell'){const st=cellStats({gen:ED.gen,r:G.player.r});A=st.ab;s={Speed:st.speed,Health:st.maxhp,'Spike damage':(st.spikes*.45).toFixed(1),Armor:Math.round(st.shell*15)+'%',Vision:'×'+st.vision.toFixed(2),Diet:st.plant&&st.meat?'Omnivore':st.meat?'Carnivore':st.plant?'Herbivore':'— none! —'};
     if(st.tendril)P.tendril=1;}
@@ -1080,7 +1153,7 @@ function setTool(k){if(ED.mode==='cell'&&k==='smooth'){edMsg('');toolNote('<b>Sm
   if(k==='sym'){ED.sym=!ED.sym;renderTools();toolNote(ED.sym?'<b>Symmetry on.</b> Parts you place are mirrored on both sides.':'<b>Symmetry off.</b> Parts you place go on one side only. Pick up a mirrored part and drop it to make it single.');return;}
   if(k==='xray'){ED.xray=!ED.xray;edRebuild();renderTools();toolNote(ED.xray?'<b>X-ray on.</b> '+(ED.mode==='cell'?'The membrane turns clear.':'The skeleton bends with the spine as you shape it.'):'');return;}
   ED.tool=ED.tool===k?null:k;sfx(520,.04,'triangle');renderTools();}
-function toolNote(h){const o=$('edOpt');o.innerHTML=h;o.classList.toggle('hidden',!h);}
+function toolNote(h){const o=$('edOpt');o.innerHTML=h;o.classList.toggle('hidden',!h);layoutEd();}
 function renderTools(){for(const b of $('edTools').children){const k=b.dataset.k;b.classList.toggle('on',k==='sym'?ED.sym:k==='xray'?ED.xray:k===ED.tool);}
   const t=TOOLS.find(t=>t[0]===ED.tool);if(!t){toolNote('');return;}
   if(t[0]==='skin')toolNote('<b>Skin texture</b><br>'+Object.entries(SKINS).map(([k,v])=>`<button data-skin="${k}" class="${ED.gen.skin===k?'on':''}">${v[0]} ${v[1]}</button>`).join(''));
@@ -1173,7 +1246,7 @@ addEventListener('pointermove',e=>{const dx=e.clientX-G.ptr.x,dy=e.clientY-G.ptr
   else if(d.kind==='vert'||d.kind==='grow'){const S=ED.gen.spine,v=d.kind==='vert'?S[d.i]:(d.end==='head'?S[0]:S[S.length-1]);
     const pt=planeHit(e,ED.info.body.localToWorld(new THREE.Vector3(v.x,v.y,0)));if(!pt)return;const P=bodyLocal(pt);
     if(d.kind==='vert'){v.x=clamp(P.x,-9,9);v.y=clamp(P.y,v.r*.6,7);constrainChain(d.i);}else endFollow(d.end,P);edRebuild();}
-  else if(d.kind==='new'||d.kind==='move')updateGhost(e);else if(d.kind!=='none')toolMove(d,e,dx,dy);});
+  else if(d.kind==='new'||d.kind==='move'){if(d.from&&hyp(e.clientX-d.from[0],e.clientY-d.from[1])>16){d.from=null;$('dragIcon').classList.remove('hidden');}updateGhost(e);}else if(d.kind!=='none')toolMove(d,e,dx,dy);});
 addEventListener('pointerup',e=>{const wasDown=G.ptr.down;G.ptr.down=false;
   if(G.stage==='creature'&&wasDown&&G.ptr.moved<6&&e.target===R.domElement){setRay(e.clientX,e.clientY);const h=ray.intersectObject(terrain,true)[0];if(h)G.moveTo={x:h.point.x,z:h.point.z};}
   if(G.stage!=='editor'||!ED.drag)return;const d=ED.drag;
@@ -1199,17 +1272,17 @@ R.domElement.addEventListener('wheel',e=>{e.preventDefault();const up=e.deltaY<0
 $('col1').addEventListener('input',e=>{ED.gen.color=e.target.value;edRebuild();});
 $('col2').addEventListener('input',e=>{ED.gen.color2=e.target.value;edRebuild();});
 $('edUndo').onclick=()=>doUndo();$('edRedo').onclick=()=>doUndo(true);
-$('edWalk').onclick=()=>{ED.walking=!ED.walking;$('edWalk').textContent=ED.walking?'■ Stop':'▶ Test walk';};
+$('edWalk').onclick=()=>{ED.walking=!ED.walking;walkLabel();};
 $('edDone').onclick=edDone;
 function edDone(){const c=genCount(ED.gen);
   if(ED.mode==='cell'?!(c.c_filter||c.c_jaw||c.c_proboscis):!Object.keys(c).some(t=>PARTS[t].mouth)){edMsg('You need at least one mouth!');sfx(150,.15,'square');return;}
-  $('ed').classList.add('hidden');clearGhosts();scEd.remove(ED.info.root);disposeInfo(ED.info);ED.info=null;G.stage=ED.prev;
+  $('ed').classList.add('hidden');camera.clearViewOffset();clearGhosts();scEd.remove(ED.info.root);disposeInfo(ED.info);ED.info=null;G.stage=ED.prev;
   Object.keys(PARTS).forEach(k=>{if((PARTS[k].cat==='Cell')===(ED.mode==='cell'))G.newParts.delete(k);});
   if(ED.mode==='cell'){const p=G.player;scCell.remove(p.info.root);disposeInfo(p.info);p.info=buildCreature(p.gen,true);scCell.add(p.info.root);p.hp=Math.min(p.hp+1,cellStats(p).maxhp);buildHotbar();}
   else if(G.stage==='creature'){const p=G.player;scLand.remove(p.info.root);disposeInfo(p.info);p.info=buildCreature(p.gen,false);scLand.add(p.info.root);setPlayerCre(p);p.hp=p.maxhp;buildHotbar();rebuildKin();}
   const f=ED.onDone;ED.onDone=null;if(f)f();saveGame();}
 function updEditor(dt){const c=ED.cam,i=ED.info;c.tx+=((ED.mode==='cell'?0:i.cx)-c.tx)*.1;c.ty+=((ED.mode==='cell'?0:i.cy*.6+.3)-c.ty)*.1;
-  camera.position.set(c.tx+Math.cos(c.pitch)*Math.sin(c.yaw)*c.dist,c.ty+Math.sin(c.pitch)*c.dist,Math.cos(c.pitch)*Math.cos(c.yaw)*c.dist);camera.lookAt(c.tx,c.ty,0);
+  const v=ED.view;for(let k=0;k<3;k++)v[k]+=(ED.want[k]-v[k])*.2;camera.setViewOffset(W,H,v[0],v[1],W,H);const ds=c.dist*v[2];camera.position.set(c.tx+Math.cos(c.pitch)*Math.sin(c.yaw)*ds,c.ty+Math.sin(c.pitch)*ds,Math.cos(c.pitch)*Math.cos(c.yaw)*ds);camera.lookAt(c.tx,c.ty,0);
   if(ED.walking)ED.phase+=dt*6;animateCreature(i,G.t,ED.phase,ED.walking?1:0,ED.mode==='cell'?0:Math.max(0,Math.sin(G.t*1.5))*.6);
   ED.handles.forEach(h=>h.rotation.y+=dt*2);}
 
@@ -1245,12 +1318,12 @@ function updButtons(){const s=G.stage;$('btns').classList.toggle('hidden',s==='m
   $('bEd').classList.toggle('hot',nw>0||(s==='cell'&&G.dna>=15&&!G.landReady));}
 
 // ================= HUD =================
-function proj(x,y,z){_v.set(x,y,z).project(camera);return{x:(_v.x+1)/2*W,y:(1-_v.y)/2*H,ok:_v.z<1&&_v.z>-1};}
+function projScr(x,y,z){_v.set(x,y,z).project(camera);return{x:(_v.x+1)/2*W,y:(1-_v.y)/2*H,ok:_v.z<1&&_v.z>-1};}
 function updParticles(dt){for(const q of G.particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=1-dt*2;q.vz*=1-dt*2;q.life-=dt;}G.particles=G.particles.filter(q=>q.life>0);
   for(const t of G.toasts)t.t-=dt;G.toasts=G.toasts.filter(t=>t.t>0);}
 function bar(x,y,w,h,f,col,label){hx.fillStyle='rgba(0,0,0,.45)';hx.fillRect(x,y,w,h);hx.fillStyle=col;hx.fillRect(x,y,w*clamp(f,0,1),h);hx.strokeStyle='rgba(255,255,255,.25)';hx.strokeRect(x+.5,y+.5,w-1,h-1);
   if(label){hx.fillStyle='#fff';hx.font='12px system-ui';hx.textAlign='left';hx.fillText(label,x+6,y+h-4);}}
-function drawHUD(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);const st=G.stage;
+function drawHUD(){const K=DPR*UIS,proj=(x,y,z)=>{const s=projScr(x,y,z);s.x/=UIS;s.y/=UIS;return s;};hx.setTransform(K,0,0,K,0,0);hx.clearRect(0,0,UW,UH);const st=G.stage;
   if(st!=='cell'&&st!=='creature')return;
   for(const q of G.particles){const s=proj(q.x,q.y,q.z);if(!s.ok)continue;hx.globalAlpha=clamp(q.life/q.max*1.5,0,1);hx.fillStyle=q.col;
     if(q.text){hx.font='bold 17px system-ui';hx.textAlign='center';hx.lineWidth=3;hx.strokeStyle='rgba(0,0,0,.5)';hx.strokeText(q.text,s.x,s.y);hx.fillText(q.text,s.x,s.y);}else{hx.beginPath();hx.arc(s.x,s.y,q.r,0,TAU);hx.fill();}}
@@ -1260,21 +1333,21 @@ function drawHUD(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);const 
   hx.fillStyle='#f3d27a';hx.textAlign='right';hx.fillText('🧬 '+G.dna+' DNA',252,32);const p=G.player;
   if(st==='cell'){const s=cellStats(p);bar(22,42,230,16,p.hp/s.maxhp,'#e05a5a',`Health ${Math.ceil(p.hp)}/${s.maxhp}`);bar(22,64,230,16,p.grow/GROW_GOAL,'#5fe0b5',G.landReady?'Ready for land! (L)':`Growth ${p.grow}/${GROW_GOAL}`);
     const nx=CELL_MILESTONES.find(([g,t])=>!G.unlocked.has(t)&&g>p.grow);
-    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText((s.meat&&s.plant?'Omnivore':s.meat?'Carnivore':'Herbivore')+(nx?` · next part at growth ${nx[0]}`:'')+` · crystals found ${G.relicFound}`,22,98);}
+    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText((s.meat&&s.plant?'Omnivore':s.meat?'Carnivore':'Herbivore')+(nx?` · next part at growth ${nx[0]}`:'')+` · crystals found ${G.relicFound}`,22,98,230);}
   else{const pv=p.pv,py=terrainH(p.x,p.z);
     bar(22,42,230,16,p.hp/p.maxhp,'#e05a5a',`Health ${Math.ceil(p.hp)}/${p.maxhp}`);bar(22,64,230,16,G.hunger/100,'#e0a64a',`Hunger ${Math.ceil(G.hunger)}`);
     const HS=G.species.filter(s=>s.home),res=HS.filter(s=>s.status!=='neutral').length,wild=G.species.filter(s=>!s.home&&s.status!=='neutral').length;bar(22,86,230,16,res/HS.length,'#a87ce0',`Brain: homeland ${res}/${HS.length}`+(wild?` · wild ${wild}`:''));
     const status=[p.buffs.sprint>0?'💨':'',p.buffs.camo>0?'🍃':'',p.jump?'🦘':'',terrainH(p.x,p.z)<WATER?(pv.swim?'🌊':'🌊slow'):''].join(' ');
-    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText(`ATK ${p.stats.attack.toFixed(1)}  DEF ${Math.round(pv.def*100)}%  SPD ${p.stats.speed}  Pack ${G.pack.length} ${status}`,22,121);
+    hx.fillStyle='#8fb0a8';hx.font='12px system-ui';hx.textAlign='left';hx.fillText(`ATK ${p.stats.attack.toFixed(1)}  DEF ${Math.round(pv.def*100)}%  SPD ${p.stats.speed}  Pack ${G.pack.length} ${status}`,22,121,230);
     const labels=[{x:0,z:0,t:'Your nest (E to evolve) · your kin live here',c:'#fff'},...G.species.map(s=>({x:s.nest.x,z:s.nest.z,t:s.name+(s.status==='allied'?' ♥ allied':s.status==='extinct'?' ✝ extinct':''),c:s.status==='allied'?'#5fe0b5':s.status==='extinct'?'#aaa':'#fff'}))];
     for(const l of labels){if(hyp(l.x-p.x,l.z-p.z)>90)continue;const s=proj(l.x,terrainH(l.x,l.z)+5,l.z);if(!s.ok)continue;hx.font='bold 15px system-ui';hx.textAlign='center';hx.lineWidth=4;hx.strokeStyle='rgba(0,0,0,.6)';hx.strokeText(l.t,s.x,s.y);hx.fillStyle=l.c;hx.fillText(l.t,s.x,s.y);}
     let near=null,nd=20+pv.revealCre*0+(p.stats.vision||1)*6;for(const c of G.creatures){if(c.pack)continue;const d=hyp(c.x-p.x,c.z-p.z);if(d<nd){nd=d;near=c;}}
-    if(near){const s=near.sp,x=W/2-140;hx.fillStyle='rgba(8,24,32,.82)';hx.fillRect(x,12,280,66);hx.textAlign='center';hx.fillStyle=s.gen.color2;hx.font='bold 15px system-ui';hx.fillText(s.name,W/2,30);
+    if(near){const s=near.sp,x=UW/2-140;hx.save();if(x<274)hx.translate(0,126);hx.fillStyle='rgba(8,24,32,.82)';hx.fillRect(x,12,280,66);hx.textAlign='center';hx.fillStyle=s.gen.color2;hx.font='bold 15px system-ui';hx.fillText(s.name,UW/2,30);
       hx.fillStyle=s.angry>0?'#ff8a7a':'#cfe';hx.font='12px system-ui';
-      hx.fillText(s.status==='allied'?'Allied ♥':s.angry>0?'Furious!':`${s.disposition} · ${s.kind==='carn'?'carnivore':s.kind==='herb'?'herbivore':'omnivore'} · HP ${Math.ceil(near.hp)}${near.stun>0?' · stunned':''}${near.poison?' · poisoned':''}`,W/2,46);
-      if(s.status==='neutral'){hx.fillStyle='#ff8fb8';hx.fillText(`Wants: ${ABIL[s.want].ic} ${ABIL[s.want].n}${p.ab[s.want]?'':' (you lack this)'}`,W/2,61);bar(x+10,66,260,8,s.relation/100,'#ff8fb8','');
+      hx.fillText(s.status==='allied'?'Allied ♥':s.angry>0?'Furious!':`${s.disposition} · ${s.kind==='carn'?'carnivore':s.kind==='herb'?'herbivore':'omnivore'} · HP ${Math.ceil(near.hp)}${near.stun>0?' · stunned':''}${near.poison?' · poisoned':''}`,UW/2,46);
+      if(s.status==='neutral'){hx.fillStyle='#ff8fb8';hx.fillText(`Wants: ${ABIL[s.want].ic} ${ABIL[s.want].n}${p.ab[s.want]?'':' (you lack this)'}`,UW/2,61);bar(x+10,66,260,8,s.relation/100,'#ff8fb8','');}hx.restore();if(s.status==='neutral'){hx.textAlign='center';hx.fillStyle='#ff8fb8';
         if(hyp(near.x-p.x,near.z-p.z)<16){const b=proj(near.x,terrainH(near.x,near.z)+near.info.len*.4+2.8,near.z);if(b.ok){hx.font='26px system-ui';hx.fillText(ABIL[s.want].ic,b.x,b.y);}}}}
-    const ms=140,mx=W-ms-12,my=12,MR=150,sc=ms/(MR*2),ex=v=>mx+clamp((v-p.x+MR)*sc,3,ms-3),ez=v=>my+clamp((v-p.z+MR)*sc,3,ms-3),inM=(x,z)=>Math.abs(x-p.x)<MR&&Math.abs(z-p.z)<MR;
+    const ms=UW<700?100:140,mx=UW-ms-12,my=12,MR=150,sc=ms/(MR*2),ex=v=>mx+clamp((v-p.x+MR)*sc,3,ms-3),ez=v=>my+clamp((v-p.z+MR)*sc,3,ms-3),inM=(x,z)=>Math.abs(x-p.x)<MR&&Math.abs(z-p.z)<MR;
     hx.fillStyle='rgba(8,24,32,.8)';hx.fillRect(mx,my,ms,ms);
     hx.fillStyle='#b48cff';for(const r of G.relics){if((pv.revealFossils||(pv.senseFossils&&hyp(r.x-p.x,r.z-p.z)<70))&&inM(r.x,r.z))hx.fillRect(ex(r.x)-2,ez(r.z)-2,4,4);}
     const vr=(p.stats.vision||1)*15;for(const c of G.creatures){if(inM(c.x,c.z)&&(pv.revealCre||hyp(c.x-p.x,c.z-p.z)<vr)){hx.fillStyle=c.pack?'#8fd0ff':c.sp.gen.color;hx.fillRect(ex(c.x)-1,ez(c.z)-1,2.5,2.5);}}
@@ -1283,7 +1356,9 @@ function drawHUD(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);const 
     hx.fillStyle='#8fd0ff';hx.beginPath();hx.arc(ex(p.x),ez(p.z),3,0,TAU);hx.fill();
     hx.strokeStyle='#8fd0ff';hx.beginPath();hx.moveTo(ex(p.x),ez(p.z));hx.lineTo(ex(p.x+Math.cos(p.a)*15),ez(p.z+Math.sin(p.a)*15));hx.stroke();
     const dh=hyp(p.x,p.z);hx.fillStyle='#8fb0a8';hx.font='11px system-ui';hx.textAlign='right';hx.fillText(dh>20?`nest ${Math.round(dh)}m`:'at nest',mx+ms-4,my+ms+13);}
-  let ty=H*.22;for(const t of G.toasts){hx.globalAlpha=Math.min(1,t.t);hx.font='bold 18px system-ui';hx.textAlign='center';hx.lineWidth=4;hx.strokeStyle='rgba(0,0,0,.7)';hx.strokeText(t.text,W/2,ty);hx.fillStyle=t.col;hx.fillText(t.text,W/2,ty);ty+=28;}
+  let ty=Math.max(UH*.22,st==='creature'?(UW<828?230:UW<1100?150:0):130);hx.font='bold 18px system-ui';hx.textAlign='center';hx.lineWidth=4;hx.strokeStyle='rgba(0,0,0,.7)';
+  for(const t of UW<1000?G.toasts.slice(-3):G.toasts){hx.globalAlpha=Math.min(1,t.t);hx.fillStyle=t.col;let line='';const put=()=>{hx.strokeText(line,UW/2,ty);hx.fillText(line,UW/2,ty);ty+=24;};
+    for(const w of t.text.split(' ')){if(line&&hx.measureText(line+' '+w).width>UW-28){put();line=w;}else line+=(line?' ':'')+w;}put();ty+=4;}
   hx.globalAlpha=1;}
 
 
@@ -1317,7 +1392,7 @@ let last=performance.now();
 let slowT=0;
 function watchSpeed(ms){if(document.hidden||ms>250)return;slowT=ms>42?slowT+ms:Math.max(0,slowT-ms*2);if(slowT<4000||!quality)return;slowT=0;quality--;
   if(DPR>1)resize();else{quality=0;for(const sc of[scLand,scEd])if(sc)sc.traverse(o=>{if(o.isDirectionalLight)o.castShadow=false;});}}
-function loop(now){watchSpeed(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;G.t+=dt;let scene=scEd;
+function loop(now){if(innerWidth!==W||innerHeight!==H){resize();layoutEd();}watchSpeed(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;G.t+=dt;let scene=scEd;
   if(G.stage==='menu'){if(G.menuInfo){G.menuSwap-=dt;if(G.menuSwap<=0)menuCreature();const i=G.menuInfo,a=G.t*.3;camera.position.set(i.cx+Math.sin(a)*10,4,Math.cos(a)*10);camera.lookAt(i.cx,1.2,0);animateCreature(i,G.t,G.t*6,1,Math.max(0,Math.sin(G.t)));}}
   else if(G.stage==='editor')updEditor(dt);
   else if(G.stage==='cell'){updateCell(dt);scene=scCell;}
