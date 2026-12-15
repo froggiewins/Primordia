@@ -1,4 +1,5 @@
--- Primordia (Roblox) in-game screen: health, DNA, biome, evolve button, bite button and messages.
+-- Primordia (Roblox) in-game screen: health, DNA and buttons drawn as living cells, biome name and messages.
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
@@ -43,120 +44,57 @@ function Hud.init(App)
 		Parent = top,
 	})
 
-	------------------------------------------------------------------ top right: DNA and buttons
-	local right = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 10),
-		Size = UDim2.fromOffset(230, 230),
+	------------------------------------------------------------------ top left: health, DNA and company, each a cell
+	local left = Ui.make("Frame", {
+		Size = UDim2.fromOffset(330, 170),
 		BackgroundTransparency = 1,
 		Parent = root,
 	})
-	Ui.autoScale(right, 1100, 700, 0.55, 1.1)
-	Ui.list(right, 8, nil, Enum.HorizontalAlignment.Right)
-	local dnaPanel = Ui.panel({ Size = UDim2.fromOffset(230, 70), LayoutOrder = 1, Parent = right })
-	local dnaLabel = Ui.label("0 DNA", 30, {
-		Font = Ui.Head,
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -28, 0, 34),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.dna,
-		Parent = dnaPanel,
-	})
-	local genLabel = Ui.label("", 14, {
-		Position = UDim2.fromOffset(14, 42),
-		Size = UDim2.new(1, -28, 0, 18),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.dim,
-		Parent = dnaPanel,
-	})
-	local editBtn = Ui.button(touch and "Edit Creature" or "Edit Creature  (E)", { Size = UDim2.fromOffset(230, 48), TextSize = 20, LayoutOrder = 2, Parent = right }, function()
-		App.openEditor()
-	end, "gold")
-	local menuBtn = Ui.button("Settings", { Size = UDim2.fromOffset(230, 42), TextSize = 18, LayoutOrder = 3, Parent = right }, function()
+	Ui.autoScale(left, 1100, 700, 0.6, 1.1)
+	local hpCell = Ui.cell(122, "teal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(80, 80), Parent = left })
+	local setHp = Ui.membrane(hpCell, 122, 40, 9)
+	hpCell.set("❤️", "")
+	local dnaCell = Ui.cell(84, "teal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(212, 54), Parent = left })
+	local setEvo = Ui.membrane(dnaCell, 84, 28, 7) -- on the way to evolving (cell stage)
+	local lifeCell = Ui.cell(66, "dark", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(184, 136), Parent = left })
+
+	------------------------------------------------------------------ right: settings, edit and bite
+	local corner = Ui.make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Parent = root })
+	Ui.autoScale(corner, 1100, 700, 0.6, 1.1)
+	Ui.cell(64, "teal", { Name = "SettingsCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Parent = corner }, function()
 		App.openSettings(true)
-	end)
-	local lifeLabel = Ui.label("", 15, {
-		Size = UDim2.fromOffset(230, 20),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Font = Ui.Bold,
-		TextColor3 = C.text,
-		TextStrokeTransparency = 0.6,
-		LayoutOrder = 4,
-		Parent = right,
-	})
-
-	------------------------------------------------------------------ bottom: health and evolve
-	local bottom = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -14),
-		Size = UDim2.fromOffset(420, 150),
-		BackgroundTransparency = 1,
-		Parent = root,
-	})
-	Ui.autoScale(bottom, 1100, 700, 0.55, 1.1)
-	local evolveBtn = Ui.button("EVOLVE!", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 0),
-		Size = UDim2.fromOffset(260, 54),
-		TextSize = 32,
-		Visible = false,
-		Parent = bottom,
-	}, function()
-		App.openChoice()
-	end, "gold")
-	local hpBack = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -34),
-		Size = UDim2.new(1, 0, 0, 26),
-		BackgroundColor3 = Color3.fromRGB(20, 30, 30),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		Parent = bottom,
-	})
-	Ui.corner(hpBack, 13)
-	Ui.stroke(hpBack, Color3.new(0, 0, 0), 2, 0.5)
-	local hpFill = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.hp, BorderSizePixel = 0, Parent = hpBack })
-	Ui.corner(hpFill, 13)
-	local hpText = Ui.label("", 16, { Size = UDim2.fromScale(1, 1), Font = Ui.Bold, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = hpBack })
-	local evoBack = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -4),
-		Size = UDim2.new(0.8, 0, 0, 22),
-		BackgroundColor3 = Color3.fromRGB(20, 30, 30),
-		BackgroundTransparency = 0.3,
-		BorderSizePixel = 0,
-		Parent = bottom,
-	})
-	Ui.corner(evoBack, 11)
-	local evoFill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, Parent = evoBack })
-	Ui.corner(evoFill, 11)
-	local evoText = Ui.label("", 14, { Size = UDim2.fromScale(1, 1), Font = Ui.Bold, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = evoBack })
-
-	------------------------------------------------------------------ bite button
-	local bite = Ui.button(touch and "BITE" or "BITE\n<font size=\"13\">Click or F</font>", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24),
-		Size = UDim2.fromOffset(96, 96),
-		TextSize = 26,
-		RichText = true,
-		Parent = root,
-	}, function()
+	end).set("⚙️", "Menu")
+	local hand = Ui.make("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(260, 150), BackgroundTransparency = 1, Parent = root })
+	local biteCell = Ui.cell(130, "red", { Name = "BiteCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -70, 1, -70), Parent = hand }, function()
 		App.bite()
-	end, "danger")
-	bite:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
-	Ui.stroke(bite, Color3.fromRGB(255, 200, 190), 2, 0.4)
+	end)
+	biteCell.set("🦷", "Bite")
+	local editCell = Ui.cell(92, "gold", { Name = "EditCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -192, 1, -50), Parent = hand }, function()
+		App.openEditor()
+	end)
+	editCell.set("✏️", "Edit")
 	if touch then
 		-- Sit just above Roblox's jump button, which is bigger on tablets.
 		local cam = workspace.CurrentCamera
+		local handScale = Ui.make("UIScale", { Parent = hand })
 		local function place()
 			local tablet = math.min(cam.ViewportSize.X, cam.ViewportSize.Y) > 500
-			local d = tablet and 110 or 72
-			bite.Size = UDim2.fromOffset(d, d)
-			bite.Position = tablet and UDim2.new(1, -55, 1, -232) or UDim2.new(1, -24, 1, -102)
+			handScale.Scale = tablet and 0.9 or 0.6
+			hand.Position = tablet and UDim2.new(1, -48, 1, -226) or UDim2.new(1, -18, 1, -98)
 		end
 		cam:GetPropertyChangedSignal("ViewportSize"):Connect(place)
 		place()
+	else
+		Ui.autoScale(hand, 1100, 700, 0.55, 1.1)
 	end
+
+	------------------------------------------------------------------ bottom: the evolve cell, when it's time
+	local bottom = Ui.make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1, Parent = root })
+	Ui.autoScale(bottom, 1100, 700, 0.55, 1.1)
+	local evolveCell = Ui.cell(146, "gold", { Name = "EvolveCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, Parent = bottom }, function()
+		App.openChoice()
+	end)
+	evolveCell.set("✨", "Evolve!")
 
 	------------------------------------------------------------------ hints and fps
 	local hints = Ui.label("WASD move  ·  Space jump / swim up  ·  Click or F bite  ·  E edit", 14, {
@@ -170,9 +108,10 @@ function Hud.init(App)
 		Parent = root,
 	})
 	local fps = Ui.label("", 14, {
-		Position = UDim2.fromOffset(14, 60),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -92, 0, 14),
 		Size = UDim2.fromOffset(90, 18),
-		TextXAlignment = Enum.TextXAlignment.Left,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		Font = Ui.Bold,
 		TextColor3 = C.gold,
 		TextStrokeTransparency = 0.5,
@@ -306,11 +245,15 @@ function Hud.init(App)
 		if humConn then
 			humConn:Disconnect()
 		end
+		local last = hum.Health
 		local function draw()
 			local frac = hum.MaxHealth > 0 and math.clamp(hum.Health / hum.MaxHealth, 0, 1) or 0
-			Ui.tween(hpFill, 0.15, { Size = UDim2.fromScale(frac, 1) })
-			hpFill.BackgroundColor3 = frac > 0.5 and C.hp or (frac > 0.25 and C.gold or C.danger)
-			hpText.Text = math.ceil(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
+			setHp(frac, frac > 0.5 and C.hp or (frac > 0.25 and C.gold or C.danger))
+			hpCell.word.Text = math.ceil(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
+			if hum.Health < last - 0.5 then
+				hpCell.pop(0.86)
+			end
+			last = hum.Health
 		end
 		humConn = hum.HealthChanged:Connect(draw)
 		hum:GetPropertyChangedSignal("MaxHealth"):Connect(draw)
@@ -319,11 +262,13 @@ function Hud.init(App)
 	Hud.watchHumanoid = watchHumanoid
 
 	------------------------------------------------------------------ state
-	local pulse
+	local dnaNow
 	App.on("state", function(st)
-		dnaLabel.Text = st.dna .. " DNA"
-		local stageName = st.stage == "cell" and "Cell" or Config.FishLandInfo[st.path].name
-		genLabel.Text = stageName .. "  ·  Generation " .. st.gens
+		dnaCell.set("🧬", tostring(st.dna))
+		if dnaNow and st.dna > dnaNow then
+			dnaCell.pop(1.15)
+		end
+		dnaNow = st.dna
 		local area = Config.Areas[st.area]
 		local biomeName = area and area.name or ""
 		if st.biome and area then
@@ -334,34 +279,19 @@ function Hud.init(App)
 			end
 		end
 		biomeLabel.Text = biomeName
-		ageLabel.Text = st.age .. "  ·  World level " .. st.level
-		if st.followersMax > 0 then
-			lifeLabel.Text = Config.Life[st.life].name .. ":  " .. st.followers .. " / " .. st.followersMax .. (st.life == "hive" and " workers" or " packmates")
-		elseif st.stage == "creature" then
-			lifeLabel.Text = "Solo hunter"
-		else
-			lifeLabel.Text = ""
-		end
+		ageLabel.Text = st.age .. "  ·  World level " .. st.level .. "  ·  Generation " .. st.gens
 		local cell = st.stage == "cell"
-		evoBack.Visible = cell
-		if cell then
-			local frac = math.clamp(st.earned / st.evolveNeed, 0, 1)
-			evoFill.Size = UDim2.fromScale(frac, 1)
-			evoText.Text = st.canEvolve and "Ready to evolve!" or ("Evolve: " .. st.earned .. " / " .. st.evolveNeed .. " DNA earned")
-		end
-		evolveBtn.Visible = st.canEvolve
-		if st.canEvolve and not pulse then
-			pulse = true
-			task.spawn(function()
-				while pulse and evolveBtn.Parent do
-					Ui.tween(evolveBtn, 0.5, { Size = UDim2.fromOffset(280, 58) })
-					task.wait(0.5)
-					Ui.tween(evolveBtn, 0.5, { Size = UDim2.fromOffset(260, 54) })
-					task.wait(0.5)
-				end
-			end)
-		elseif not st.canEvolve then
-			pulse = false
+		lifeCell.frame.Visible = not cell
+		lifeCell.set(Config.Life[st.life] and Config.Life[st.life].ic or "", st.followersMax > 0 and st.followers .. "/" .. st.followersMax or "Solo")
+		setEvo(cell and math.clamp(st.earned / st.evolveNeed, 0, 1) or 1, cell and C.gold or C.dna)
+		evolveCell.frame.Visible = st.canEvolve
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1.3)
+			if root.Visible and evolveCell.frame.Visible then
+				evolveCell.pop(1.12)
+			end
 		end
 	end)
 
@@ -370,6 +300,7 @@ function Hud.init(App)
 	end)
 
 	function Hud.show(on)
+		left.Position = UDim2.fromOffset(12, math.max(GuiService:GetGuiInset().Y, 36) + 4) -- under Roblox's own buttons
 		root.Visible = on
 	end
 

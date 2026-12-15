@@ -1,6 +1,5 @@
 -- Primordia (Roblox) title screen: Continue, New Game, Settings and How to Play.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local TitleScreen = {}
 
@@ -34,45 +33,8 @@ function TitleScreen.init(App)
 	})
 
 	-- Floating cells drifting up the screen.
-	local bubbles = Ui.make("Frame", { Position = UDim2.fromOffset(-120, -120), Size = UDim2.new(1, 240, 1, 240), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
-	local cells = {}
-	for i = 1, 16 do
-		local d = math.random(14, 60)
-		local f = Ui.make("Frame", {
-			Size = UDim2.fromOffset(d, d),
-			Position = UDim2.fromScale(math.random(), math.random()),
-			BackgroundColor3 = Color3.fromHSV(0.4 + math.random() * 0.15, 0.5, 0.9),
-			BackgroundTransparency = 0.75,
-			BorderSizePixel = 0,
-			Parent = bubbles,
-		})
-		Ui.corner(f, d)
-		Ui.stroke(f, Color3.fromRGB(200, 255, 240), 1.5, 0.5)
-		local dot = Ui.make("Frame", {
-			Size = UDim2.fromScale(0.35, 0.35),
-			Position = UDim2.fromScale(0.35, 0.3),
-			BackgroundColor3 = Color3.fromRGB(30, 120, 100),
-			BackgroundTransparency = 0.4,
-			BorderSizePixel = 0,
-			Parent = f,
-		})
-		Ui.corner(dot, d)
-		cells[i] = { f = f, speed = 0.015 + math.random() * 0.03, sway = math.random() * 6, x = f.Position.X.Scale }
-	end
-	RunService.RenderStepped:Connect(function(dt)
-		if not root.Visible then
-			return
-		end
-		local t = os.clock()
-		for _, c in ipairs(cells) do
-			local y = c.f.Position.Y.Scale - c.speed * dt
-			if y < -0.1 then
-				y = 1.1
-				c.x = math.random()
-			end
-			c.f.Position = UDim2.fromScale(c.x + math.sin(t * 0.6 + c.sway) * 0.01, y)
-		end
-	end)
+	local bubbles = Ui.bubbles(root, 16)
+	bubbles.Position, bubbles.Size, bubbles.ZIndex = UDim2.fromOffset(-120, -120), UDim2.new(1, 240, 1, 240), 1
 
 	local column = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -130,10 +92,19 @@ function TitleScreen.init(App)
 			App.startGame(true)
 		end
 	end, "primary")
-	Ui.button("Settings", { Size = UDim2.new(0.85, 0, 0, 52), LayoutOrder = 7, Parent = column }, function()
+	local row2 = Ui.make("Frame", { Size = UDim2.new(0.85, 0, 0, 126), BackgroundTransparency = 1, LayoutOrder = 7, Parent = column })
+	local function menuCell(x, icon, word, fn)
+		Ui.cell(112, "teal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, 0.5, 4), Parent = row2 }, function()
+			if Ui.onClick then
+				Ui.onClick()
+			end
+			fn()
+		end).set(icon, word)
+	end
+	menuCell(0.32, "⚙️", "Settings", function()
 		App.openSettings(false)
 	end)
-	Ui.button("How to Play", { Size = UDim2.new(0.85, 0, 0, 52), LayoutOrder = 8, Parent = column }, function()
+	menuCell(0.68, "📖", "How to Play", function()
 		TitleScreen.howTo(true)
 	end)
 	local status = Ui.label("Connecting...", 15, {

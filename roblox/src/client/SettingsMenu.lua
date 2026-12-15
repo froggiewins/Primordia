@@ -26,6 +26,7 @@ function SettingsMenu.init(App)
 		ZIndex = 41,
 		Parent = dim,
 	})
+	Ui.bubbles(dim, 14)
 	Ui.autoScale(panel, 760, 740, 0.45, 1.1)
 	Ui.pad(panel, 22)
 

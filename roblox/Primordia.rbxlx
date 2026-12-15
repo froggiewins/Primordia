@@ -7628,9 +7628,10 @@ function EvolveChoice.init(App)
 	local panel = Ui.panel({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(760, 600),
+		Size = UDim2.fromOffset(760, 566),
 		Parent = dim,
 	})
+	Ui.bubbles(dim, 18)
 	Ui.autoScale(panel, 880, 700, 0.42, 1.1)
 	Ui.pad(panel, 22)
 	Ui.list(panel, 10, nil, Enum.HorizontalAlignment.Center)
@@ -7649,16 +7650,16 @@ function EvolveChoice.init(App)
 			LayoutOrder = order,
 			Parent = parent,
 		})
-		Ui.corner(b, 14)
+		Ui.corner(b, 30)
 		local stroke = Ui.make("UIStroke", { Color = C.accent, Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
-		Ui.label(title, 26, { Font = Ui.Head, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
+		Ui.label(title, 26, { Font = Ui.Head, Position = UDim2.fromOffset(22, 14), Size = UDim2.new(1, -44, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
 		Ui.label(desc, 15, {
-			Position = UDim2.fromOffset(14, 44),
-			Size = UDim2.new(1, -28, 1, -50),
+			Position = UDim2.fromOffset(22, 48),
+			Size = UDim2.new(1, -44, 1, -54),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
-			TextColor3 = C.dim,
+			TextColor3 = C.text,
 			Parent = b,
 		})
 		b.Activated:Connect(function()
@@ -7673,11 +7674,11 @@ function EvolveChoice.init(App)
 	local function drawChoice()
 		for k, c in pairs(pathCards) do
 			c.stroke.Transparency = k == choice.path and 0 or 1
-			c.button.BackgroundColor3 = k == choice.path and Color3.fromRGB(30, 80, 76) or C.panel2
+			c.button.BackgroundColor3 = k == choice.path and Color3.fromRGB(20, 116, 108) or C.panel2
 		end
 		for k, c in pairs(lifeCards) do
 			c.stroke.Transparency = k == choice.life and 0 or 1
-			c.button.BackgroundColor3 = k == choice.life and Color3.fromRGB(30, 80, 76) or C.panel2
+			c.button.BackgroundColor3 = k == choice.life and Color3.fromRGB(20, 116, 108) or C.panel2
 		end
 	end
 	for i, key in ipairs({ "sea", "land" }) do
@@ -7952,7 +7953,8 @@ function Fx.damageNumber(pos, amount, killed, color)
 end
 
 return Fx
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">Hud</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) in-game screen: health, DNA, biome, evolve button, bite button and messages.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">Hud</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) in-game screen: health, DNA and buttons drawn as living cells, biome name and messages.
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
@@ -7997,120 +7999,57 @@ function Hud.init(App)
 		Parent = top,
 	})
 
-	------------------------------------------------------------------ top right: DNA and buttons
-	local right = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 10),
-		Size = UDim2.fromOffset(230, 230),
+	------------------------------------------------------------------ top left: health, DNA and company, each a cell
+	local left = Ui.make("Frame", {
+		Size = UDim2.fromOffset(330, 170),
 		BackgroundTransparency = 1,
 		Parent = root,
 	})
-	Ui.autoScale(right, 1100, 700, 0.55, 1.1)
-	Ui.list(right, 8, nil, Enum.HorizontalAlignment.Right)
-	local dnaPanel = Ui.panel({ Size = UDim2.fromOffset(230, 70), LayoutOrder = 1, Parent = right })
-	local dnaLabel = Ui.label("0 DNA", 30, {
-		Font = Ui.Head,
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -28, 0, 34),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.dna,
-		Parent = dnaPanel,
-	})
-	local genLabel = Ui.label("", 14, {
-		Position = UDim2.fromOffset(14, 42),
-		Size = UDim2.new(1, -28, 0, 18),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.dim,
-		Parent = dnaPanel,
-	})
-	local editBtn = Ui.button(touch and "Edit Creature" or "Edit Creature  (E)", { Size = UDim2.fromOffset(230, 48), TextSize = 20, LayoutOrder = 2, Parent = right }, function()
-		App.openEditor()
-	end, "gold")
-	local menuBtn = Ui.button("Settings", { Size = UDim2.fromOffset(230, 42), TextSize = 18, LayoutOrder = 3, Parent = right }, function()
+	Ui.autoScale(left, 1100, 700, 0.6, 1.1)
+	local hpCell = Ui.cell(122, "teal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(80, 80), Parent = left })
+	local setHp = Ui.membrane(hpCell, 122, 40, 9)
+	hpCell.set("❤️", "")
+	local dnaCell = Ui.cell(84, "teal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(212, 54), Parent = left })
+	local setEvo = Ui.membrane(dnaCell, 84, 28, 7) -- on the way to evolving (cell stage)
+	local lifeCell = Ui.cell(66, "dark", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(184, 136), Parent = left })
+
+	------------------------------------------------------------------ right: settings, edit and bite
+	local corner = Ui.make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(70, 70), BackgroundTransparency = 1, Parent = root })
+	Ui.autoScale(corner, 1100, 700, 0.6, 1.1)
+	Ui.cell(64, "teal", { Name = "SettingsCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Parent = corner }, function()
 		App.openSettings(true)
-	end)
-	local lifeLabel = Ui.label("", 15, {
-		Size = UDim2.fromOffset(230, 20),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Font = Ui.Bold,
-		TextColor3 = C.text,
-		TextStrokeTransparency = 0.6,
-		LayoutOrder = 4,
-		Parent = right,
-	})
-
-	------------------------------------------------------------------ bottom: health and evolve
-	local bottom = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -14),
-		Size = UDim2.fromOffset(420, 150),
-		BackgroundTransparency = 1,
-		Parent = root,
-	})
-	Ui.autoScale(bottom, 1100, 700, 0.55, 1.1)
-	local evolveBtn = Ui.button("EVOLVE!", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 0),
-		Size = UDim2.fromOffset(260, 54),
-		TextSize = 32,
-		Visible = false,
-		Parent = bottom,
-	}, function()
-		App.openChoice()
-	end, "gold")
-	local hpBack = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -34),
-		Size = UDim2.new(1, 0, 0, 26),
-		BackgroundColor3 = Color3.fromRGB(20, 30, 30),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		Parent = bottom,
-	})
-	Ui.corner(hpBack, 13)
-	Ui.stroke(hpBack, Color3.new(0, 0, 0), 2, 0.5)
-	local hpFill = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.hp, BorderSizePixel = 0, Parent = hpBack })
-	Ui.corner(hpFill, 13)
-	local hpText = Ui.label("", 16, { Size = UDim2.fromScale(1, 1), Font = Ui.Bold, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = hpBack })
-	local evoBack = Ui.make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -4),
-		Size = UDim2.new(0.8, 0, 0, 22),
-		BackgroundColor3 = Color3.fromRGB(20, 30, 30),
-		BackgroundTransparency = 0.3,
-		BorderSizePixel = 0,
-		Parent = bottom,
-	})
-	Ui.corner(evoBack, 11)
-	local evoFill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, Parent = evoBack })
-	Ui.corner(evoFill, 11)
-	local evoText = Ui.label("", 14, { Size = UDim2.fromScale(1, 1), Font = Ui.Bold, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = evoBack })
-
-	------------------------------------------------------------------ bite button
-	local bite = Ui.button(touch and "BITE" or "BITE\n<font size=\"13\">Click or F</font>", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24),
-		Size = UDim2.fromOffset(96, 96),
-		TextSize = 26,
-		RichText = true,
-		Parent = root,
-	}, function()
+	end).set("⚙️", "Menu")
+	local hand = Ui.make("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(260, 150), BackgroundTransparency = 1, Parent = root })
+	local biteCell = Ui.cell(130, "red", { Name = "BiteCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -70, 1, -70), Parent = hand }, function()
 		App.bite()
-	end, "danger")
-	bite:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
-	Ui.stroke(bite, Color3.fromRGB(255, 200, 190), 2, 0.4)
+	end)
+	biteCell.set("🦷", "Bite")
+	local editCell = Ui.cell(92, "gold", { Name = "EditCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -192, 1, -50), Parent = hand }, function()
+		App.openEditor()
+	end)
+	editCell.set("✏️", "Edit")
 	if touch then
 		-- Sit just above Roblox's jump button, which is bigger on tablets.
 		local cam = workspace.CurrentCamera
+		local handScale = Ui.make("UIScale", { Parent = hand })
 		local function place()
 			local tablet = math.min(cam.ViewportSize.X, cam.ViewportSize.Y) > 500
-			local d = tablet and 110 or 72
-			bite.Size = UDim2.fromOffset(d, d)
-			bite.Position = tablet and UDim2.new(1, -55, 1, -232) or UDim2.new(1, -24, 1, -102)
+			handScale.Scale = tablet and 0.9 or 0.6
+			hand.Position = tablet and UDim2.new(1, -48, 1, -226) or UDim2.new(1, -18, 1, -98)
 		end
 		cam:GetPropertyChangedSignal("ViewportSize"):Connect(place)
 		place()
+	else
+		Ui.autoScale(hand, 1100, 700, 0.55, 1.1)
 	end
+
+	------------------------------------------------------------------ bottom: the evolve cell, when it's time
+	local bottom = Ui.make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1, Parent = root })
+	Ui.autoScale(bottom, 1100, 700, 0.55, 1.1)
+	local evolveCell = Ui.cell(146, "gold", { Name = "EvolveCell", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false, Parent = bottom }, function()
+		App.openChoice()
+	end)
+	evolveCell.set("✨", "Evolve!")
 
 	------------------------------------------------------------------ hints and fps
 	local hints = Ui.label("WASD move  ·  Space jump / swim up  ·  Click or F bite  ·  E edit", 14, {
@@ -8124,9 +8063,10 @@ function Hud.init(App)
 		Parent = root,
 	})
 	local fps = Ui.label("", 14, {
-		Position = UDim2.fromOffset(14, 60),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -92, 0, 14),
 		Size = UDim2.fromOffset(90, 18),
-		TextXAlignment = Enum.TextXAlignment.Left,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		Font = Ui.Bold,
 		TextColor3 = C.gold,
 		TextStrokeTransparency = 0.5,
@@ -8260,11 +8200,15 @@ function Hud.init(App)
 		if humConn then
 			humConn:Disconnect()
 		end
+		local last = hum.Health
 		local function draw()
 			local frac = hum.MaxHealth > 0 and math.clamp(hum.Health / hum.MaxHealth, 0, 1) or 0
-			Ui.tween(hpFill, 0.15, { Size = UDim2.fromScale(frac, 1) })
-			hpFill.BackgroundColor3 = frac > 0.5 and C.hp or (frac > 0.25 and C.gold or C.danger)
-			hpText.Text = math.ceil(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
+			setHp(frac, frac > 0.5 and C.hp or (frac > 0.25 and C.gold or C.danger))
+			hpCell.word.Text = math.ceil(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
+			if hum.Health < last - 0.5 then
+				hpCell.pop(0.86)
+			end
+			last = hum.Health
 		end
 		humConn = hum.HealthChanged:Connect(draw)
 		hum:GetPropertyChangedSignal("MaxHealth"):Connect(draw)
@@ -8273,11 +8217,13 @@ function Hud.init(App)
 	Hud.watchHumanoid = watchHumanoid
 
 	------------------------------------------------------------------ state
-	local pulse
+	local dnaNow
 	App.on("state", function(st)
-		dnaLabel.Text = st.dna .. " DNA"
-		local stageName = st.stage == "cell" and "Cell" or Config.FishLandInfo[st.path].name
-		genLabel.Text = stageName .. "  ·  Generation " .. st.gens
+		dnaCell.set("🧬", tostring(st.dna))
+		if dnaNow and st.dna > dnaNow then
+			dnaCell.pop(1.15)
+		end
+		dnaNow = st.dna
 		local area = Config.Areas[st.area]
 		local biomeName = area and area.name or ""
 		if st.biome and area then
@@ -8288,34 +8234,19 @@ function Hud.init(App)
 			end
 		end
 		biomeLabel.Text = biomeName
-		ageLabel.Text = st.age .. "  ·  World level " .. st.level
-		if st.followersMax > 0 then
-			lifeLabel.Text = Config.Life[st.life].name .. ":  " .. st.followers .. " / " .. st.followersMax .. (st.life == "hive" and " workers" or " packmates")
-		elseif st.stage == "creature" then
-			lifeLabel.Text = "Solo hunter"
-		else
-			lifeLabel.Text = ""
-		end
+		ageLabel.Text = st.age .. "  ·  World level " .. st.level .. "  ·  Generation " .. st.gens
 		local cell = st.stage == "cell"
-		evoBack.Visible = cell
-		if cell then
-			local frac = math.clamp(st.earned / st.evolveNeed, 0, 1)
-			evoFill.Size = UDim2.fromScale(frac, 1)
-			evoText.Text = st.canEvolve and "Ready to evolve!" or ("Evolve: " .. st.earned .. " / " .. st.evolveNeed .. " DNA earned")
-		end
-		evolveBtn.Visible = st.canEvolve
-		if st.canEvolve and not pulse then
-			pulse = true
-			task.spawn(function()
-				while pulse and evolveBtn.Parent do
-					Ui.tween(evolveBtn, 0.5, { Size = UDim2.fromOffset(280, 58) })
-					task.wait(0.5)
-					Ui.tween(evolveBtn, 0.5, { Size = UDim2.fromOffset(260, 54) })
-					task.wait(0.5)
-				end
-			end)
-		elseif not st.canEvolve then
-			pulse = false
+		lifeCell.frame.Visible = not cell
+		lifeCell.set(Config.Life[st.life] and Config.Life[st.life].ic or "", st.followersMax > 0 and st.followers .. "/" .. st.followersMax or "Solo")
+		setEvo(cell and math.clamp(st.earned / st.evolveNeed, 0, 1) or 1, cell and C.gold or C.dna)
+		evolveCell.frame.Visible = st.canEvolve
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1.3)
+			if root.Visible and evolveCell.frame.Visible then
+				evolveCell.pop(1.12)
+			end
 		end
 	end)
 
@@ -8324,6 +8255,7 @@ function Hud.init(App)
 	end)
 
 	function Hud.show(on)
+		left.Position = UDim2.fromOffset(12, math.max(GuiService:GetGuiInset().Y, 36) + 4) -- under Roblox's own buttons
 		root.Visible = on
 	end
 
@@ -9132,6 +9064,7 @@ function SettingsMenu.init(App)
 		ZIndex = 41,
 		Parent = dim,
 	})
+	Ui.bubbles(dim, 14)
 	Ui.autoScale(panel, 760, 740, 0.45, 1.1)
 	Ui.pad(panel, 22)
 
@@ -9271,7 +9204,6 @@ end
 return SettingsMenu
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">TitleScreen</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) title screen: Continue, New Game, Settings and How to Play.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local TitleScreen = {}
 
@@ -9305,45 +9237,8 @@ function TitleScreen.init(App)
 	})
 
 	-- Floating cells drifting up the screen.
-	local bubbles = Ui.make("Frame", { Position = UDim2.fromOffset(-120, -120), Size = UDim2.new(1, 240, 1, 240), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
-	local cells = {}
-	for i = 1, 16 do
-		local d = math.random(14, 60)
-		local f = Ui.make("Frame", {
-			Size = UDim2.fromOffset(d, d),
-			Position = UDim2.fromScale(math.random(), math.random()),
-			BackgroundColor3 = Color3.fromHSV(0.4 + math.random() * 0.15, 0.5, 0.9),
-			BackgroundTransparency = 0.75,
-			BorderSizePixel = 0,
-			Parent = bubbles,
-		})
-		Ui.corner(f, d)
-		Ui.stroke(f, Color3.fromRGB(200, 255, 240), 1.5, 0.5)
-		local dot = Ui.make("Frame", {
-			Size = UDim2.fromScale(0.35, 0.35),
-			Position = UDim2.fromScale(0.35, 0.3),
-			BackgroundColor3 = Color3.fromRGB(30, 120, 100),
-			BackgroundTransparency = 0.4,
-			BorderSizePixel = 0,
-			Parent = f,
-		})
-		Ui.corner(dot, d)
-		cells[i] = { f = f, speed = 0.015 + math.random() * 0.03, sway = math.random() * 6, x = f.Position.X.Scale }
-	end
-	RunService.RenderStepped:Connect(function(dt)
-		if not root.Visible then
-			return
-		end
-		local t = os.clock()
-		for _, c in ipairs(cells) do
-			local y = c.f.Position.Y.Scale - c.speed * dt
-			if y < -0.1 then
-				y = 1.1
-				c.x = math.random()
-			end
-			c.f.Position = UDim2.fromScale(c.x + math.sin(t * 0.6 + c.sway) * 0.01, y)
-		end
-	end)
+	local bubbles = Ui.bubbles(root, 16)
+	bubbles.Position, bubbles.Size, bubbles.ZIndex = UDim2.fromOffset(-120, -120), UDim2.new(1, 240, 1, 240), 1
 
 	local column = Ui.make("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -9401,10 +9296,19 @@ function TitleScreen.init(App)
 			App.startGame(true)
 		end
 	end, "primary")
-	Ui.button("Settings", { Size = UDim2.new(0.85, 0, 0, 52), LayoutOrder = 7, Parent = column }, function()
+	local row2 = Ui.make("Frame", { Size = UDim2.new(0.85, 0, 0, 126), BackgroundTransparency = 1, LayoutOrder = 7, Parent = column })
+	local function menuCell(x, icon, word, fn)
+		Ui.cell(112, "teal", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, 0.5, 4), Parent = row2 }, function()
+			if Ui.onClick then
+				Ui.onClick()
+			end
+			fn()
+		end).set(icon, word)
+	end
+	menuCell(0.32, "⚙️", "Settings", function()
 		App.openSettings(false)
 	end)
-	Ui.button("How to Play", { Size = UDim2.new(0.85, 0, 0, 52), LayoutOrder = 8, Parent = column }, function()
+	menuCell(0.68, "📖", "How to Play", function()
 		TitleScreen.howTo(true)
 	end)
 	local status = Ui.label("Connecting...", 15, {
@@ -9645,22 +9549,23 @@ return Transition
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">Ui</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) interface helpers: panels, buttons, sliders and switches.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local Ui = {}
 
 Ui.C = {
-	shade = Color3.fromRGB(8, 18, 24),
-	panel = Color3.fromRGB(16, 36, 46),
-	panel2 = Color3.fromRGB(26, 54, 66),
-	line = Color3.fromRGB(70, 130, 140),
-	accent = Color3.fromRGB(80, 220, 170),
+	shade = Color3.fromRGB(5, 28, 32),
+	panel = Color3.fromRGB(9, 56, 60),
+	panel2 = Color3.fromRGB(16, 82, 82),
+	line = Color3.fromRGB(201, 255, 242), -- the membrane around every panel and button
+	accent = Color3.fromRGB(120, 245, 190),
 	accentDark = Color3.fromRGB(30, 120, 100),
 	gold = Color3.fromRGB(255, 200, 80),
 	text = Color3.fromRGB(236, 248, 244),
-	dim = Color3.fromRGB(150, 182, 182),
+	dim = Color3.fromRGB(170, 212, 204),
 	danger = Color3.fromRGB(235, 95, 85),
 	dna = Color3.fromRGB(120, 225, 255),
-	hp = Color3.fromRGB(110, 225, 110),
+	hp = Color3.fromRGB(141, 255, 154),
 }
 Ui.Head = Enum.Font.FredokaOne
 Ui.Body = Enum.Font.GothamMedium
@@ -9751,8 +9656,8 @@ function Ui.panel(props)
 		f.BackgroundTransparency = 0.08
 	end
 	f.BorderSizePixel = 0
-	Ui.corner(f, 16)
-	Ui.stroke(f, Ui.C.line, 1.5, 0.45)
+	Ui.corner(f, 34)
+	Ui.stroke(f, Ui.C.line, 2.5, 0.25)
 	return f
 end
 
@@ -9774,11 +9679,11 @@ function Ui.label(text, size, props)
 end
 
 local STYLES = {
-	primary = { bg = Color3.fromRGB(60, 200, 150), hover = Color3.fromRGB(90, 230, 180), text = Color3.fromRGB(8, 30, 24) },
-	secondary = { bg = Color3.fromRGB(30, 62, 76), hover = Color3.fromRGB(44, 86, 102), text = Ui.C.text },
+	primary = { bg = Color3.fromRGB(128, 240, 160), hover = Color3.fromRGB(170, 255, 190), text = Color3.fromRGB(4, 52, 40) },
+	secondary = { bg = Color3.fromRGB(20, 108, 104), hover = Color3.fromRGB(32, 140, 130), text = Ui.C.text },
 	gold = { bg = Color3.fromRGB(255, 196, 70), hover = Color3.fromRGB(255, 215, 120), text = Color3.fromRGB(50, 30, 0) },
-	danger = { bg = Color3.fromRGB(150, 50, 45), hover = Color3.fromRGB(190, 70, 60), text = Ui.C.text },
-	ghost = { bg = Color3.fromRGB(20, 44, 54), hover = Color3.fromRGB(34, 70, 84), text = Ui.C.dim },
+	danger = { bg = Color3.fromRGB(168, 56, 62), hover = Color3.fromRGB(205, 78, 80), text = Ui.C.text },
+	ghost = { bg = Color3.fromRGB(8, 48, 52), hover = Color3.fromRGB(20, 88, 88), text = Ui.C.dim },
 }
 Ui.STYLES = STYLES
 
@@ -9796,7 +9701,8 @@ function Ui.button(text, props, onClick, style)
 	if not (props and props.TextSize) then
 		b.TextSize = 22
 	end
-	Ui.corner(b, 12)
+	Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = b })
+	Ui.stroke(b, Ui.C.line, 2, 0.35)
 	b:SetAttribute("Style", style or "secondary")
 	b.MouseEnter:Connect(function()
 		local s = STYLES[b:GetAttribute("Style")] or st
@@ -9834,10 +9740,10 @@ local function row(parent, text, order)
 		LayoutOrder = order or 0,
 		Parent = parent,
 	})
-	Ui.corner(r, 10)
+	Ui.corner(r, 23)
 	Ui.label(text, 17, {
 		Size = UDim2.new(0.4, -12, 1, 0),
-		Position = UDim2.fromOffset(14, 0),
+		Position = UDim2.fromOffset(20, 0),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = Ui.Bold,
 		Parent = r,
@@ -9852,7 +9758,7 @@ function Ui.slider(parent, text, min, max, value, step, fmt, onChange, order)
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0.4, 0, 0.5, 0),
 		Size = UDim2.new(0.45, -10, 0, 8),
-		BackgroundColor3 = Color3.fromRGB(10, 24, 30),
+		BackgroundColor3 = Color3.fromRGB(4, 34, 38),
 		BorderSizePixel = 0,
 		Parent = r,
 	})
@@ -10012,6 +9918,126 @@ function Ui.options(parent, text, opts, value, onChange, order)
 	end
 	draw(value)
 	return { frame = r, set = draw }
+end
+
+------------------------------------------------------------------ living cells
+local TONES = {
+	teal = { Color3.fromRGB(120, 226, 206), Color3.fromRGB(12, 92, 94), Color3.fromRGB(201, 255, 242), Color3.new(1, 1, 1) },
+	gold = { Color3.fromRGB(255, 232, 140), Color3.fromRGB(226, 142, 34), Color3.fromRGB(255, 246, 208), Color3.fromRGB(66, 36, 0) },
+	red = { Color3.fromRGB(255, 146, 128), Color3.fromRGB(150, 34, 44), Color3.fromRGB(255, 218, 208), Color3.new(1, 1, 1) },
+	dark = { Color3.fromRGB(24, 104, 104), Color3.fromRGB(5, 40, 46), Color3.fromRGB(201, 255, 242), Color3.new(1, 1, 1) },
+}
+local floating = {} -- nuclei, drifting slowly inside their cells
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for nucleus, seed in pairs(floating) do
+		nucleus.Position = UDim2.fromScale(0.36 + math.sin(t * 0.7 + seed) * 0.05, 0.34 + math.cos(t * 0.9 + seed * 2) * 0.05)
+	end
+end)
+
+-- A round cell with a nucleus. With onClick it is a button. Set its words with cell.set(icon, text).
+function Ui.cell(size, tone, props, onClick)
+	local T = TONES[tone]
+	props = props or {}
+	props.Size = props.Size or UDim2.fromOffset(size, size)
+	local b = Ui.make(onClick and "TextButton" or "Frame", props)
+	if onClick then
+		b.Text, b.AutoButtonColor = "", false
+	end
+	b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = Color3.new(1, 1, 1), 0.08, 0
+	Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = b })
+	Ui.make("UIGradient", { Color = ColorSequence.new(T[1], T[2]), Rotation = 62, Parent = b })
+	Ui.stroke(b, T[3], math.max(2, size * 0.028), 0.05)
+	local nucleus = Ui.make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.42, 0.42), BackgroundColor3 = T[3], BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = b })
+	Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = nucleus })
+	floating[nucleus] = math.random() * 6
+	nucleus.Destroying:Once(function()
+		floating[nucleus] = nil
+	end)
+	local icon = Ui.label("", 18, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.35), Size = UDim2.fromScale(0.6, 0.3), TextScaled = true, TextColor3 = T[4], ZIndex = 3, Parent = b })
+	local word = Ui.label("", 18, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromScale(0.78, 0.27), TextScaled = true, Font = Ui.Head, TextColor3 = T[4], ZIndex = 3, Parent = b })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = math.max(12, math.floor(size * 0.23)), Parent = word })
+	if tone ~= "gold" then
+		Ui.make("UIStroke", { Color = Color3.fromRGB(3, 48, 52), Thickness = 1.5, Transparency = 0.35, Parent = word })
+	end
+	local scale = Ui.make("UIScale", { Parent = b })
+	local cell = { frame = b, icon = icon, word = word, scale = scale }
+	function cell.set(i, w)
+		icon.Text, word.Text = i, w
+	end
+	function cell.pop(to) -- squash and spring back
+		scale.Scale = to
+		Ui.tween(scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Elastic)
+	end
+	if onClick then
+		b.MouseEnter:Connect(function()
+			Ui.tween(scale, 0.15, { Scale = 1.07 })
+		end)
+		b.MouseLeave:Connect(function()
+			Ui.tween(scale, 0.15, { Scale = 1 })
+		end)
+		b.Activated:Connect(function()
+			cell.pop(0.88)
+			onClick()
+		end)
+	end
+	return cell
+end
+
+-- A membrane of small beads around a cell, filled clockwise from the top. Returns set(fraction, color).
+function Ui.membrane(cell, size, count, gap)
+	local beads = {}
+	local r = size / 2 + gap
+	local d = math.pi * 2 * r / count * 0.8
+	for i = 1, count do
+		local a = (i - 0.5) / count * math.pi * 2
+		local f = Ui.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * r, 0.5, -math.cos(a) * r), Size = UDim2.fromOffset(d, d),
+			BorderSizePixel = 0, Parent = cell.frame,
+		})
+		Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = f })
+		beads[i] = f
+	end
+	return function(frac, color)
+		local lit = frac > 0 and math.max(1, math.floor(frac * count + 0.5)) or 0
+		for i, f in ipairs(beads) do
+			f.BackgroundColor3 = i <= lit and color or Color3.fromRGB(4, 42, 46)
+			f.BackgroundTransparency = i <= lit and 0 or 0.3
+		end
+	end
+end
+
+-- Cells drifting up behind a menu.
+function Ui.bubbles(parent, count)
+	local holder = Ui.make("Frame", { Name = "Bubbles", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 0, Parent = parent })
+	local cells = {}
+	for i = 1, count do
+		local d = math.random(14, 64)
+		local f = Ui.make("Frame", {
+			Size = UDim2.fromOffset(d, d), Position = UDim2.fromScale(math.random(), math.random()), BackgroundColor3 = Color3.fromHSV(0.4 + math.random() * 0.1, 0.5, 0.9),
+			BackgroundTransparency = 0.75, BorderSizePixel = 0, Parent = holder,
+		})
+		Ui.corner(f, d)
+		Ui.stroke(f, Ui.C.line, 1.5, 0.5)
+		local dot = Ui.make("Frame", { Size = UDim2.fromScale(0.35, 0.35), Position = UDim2.fromScale(0.35, 0.3), BackgroundColor3 = Color3.fromRGB(30, 120, 100), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = f })
+		Ui.corner(dot, d)
+		cells[i] = { f = f, speed = 0.015 + math.random() * 0.03, sway = math.random() * 6, x = f.Position.X.Scale }
+	end
+	RunService.RenderStepped:Connect(function(dt)
+		if not parent.Visible then
+			return
+		end
+		local t = os.clock()
+		for _, c in ipairs(cells) do
+			local y = c.f.Position.Y.Scale - c.speed * dt
+			if y < -0.1 then
+				y = 1.1
+				c.x = math.random()
+			end
+			c.f.Position = UDim2.fromScale(c.x + math.sin(t * 0.6 + c.sway) * 0.01, y)
+		end
+	end)
+	return holder
 end
 
 -- Keeps a frame readable on any screen size.

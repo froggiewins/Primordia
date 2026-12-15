@@ -22,9 +22,10 @@ function EvolveChoice.init(App)
 	local panel = Ui.panel({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(760, 600),
+		Size = UDim2.fromOffset(760, 566),
 		Parent = dim,
 	})
+	Ui.bubbles(dim, 18)
 	Ui.autoScale(panel, 880, 700, 0.42, 1.1)
 	Ui.pad(panel, 22)
 	Ui.list(panel, 10, nil, Enum.HorizontalAlignment.Center)
@@ -43,16 +44,16 @@ function EvolveChoice.init(App)
 			LayoutOrder = order,
 			Parent = parent,
 		})
-		Ui.corner(b, 14)
+		Ui.corner(b, 30)
 		local stroke = Ui.make("UIStroke", { Color = C.accent, Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
-		Ui.label(title, 26, { Font = Ui.Head, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
+		Ui.label(title, 26, { Font = Ui.Head, Position = UDim2.fromOffset(22, 14), Size = UDim2.new(1, -44, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
 		Ui.label(desc, 15, {
-			Position = UDim2.fromOffset(14, 44),
-			Size = UDim2.new(1, -28, 1, -50),
+			Position = UDim2.fromOffset(22, 48),
+			Size = UDim2.new(1, -44, 1, -54),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
-			TextColor3 = C.dim,
+			TextColor3 = C.text,
 			Parent = b,
 		})
 		b.Activated:Connect(function()
@@ -67,11 +68,11 @@ function EvolveChoice.init(App)
 	local function drawChoice()
 		for k, c in pairs(pathCards) do
 			c.stroke.Transparency = k == choice.path and 0 or 1
-			c.button.BackgroundColor3 = k == choice.path and Color3.fromRGB(30, 80, 76) or C.panel2
+			c.button.BackgroundColor3 = k == choice.path and Color3.fromRGB(20, 116, 108) or C.panel2
 		end
 		for k, c in pairs(lifeCards) do
 			c.stroke.Transparency = k == choice.life and 0 or 1
-			c.button.BackgroundColor3 = k == choice.life and Color3.fromRGB(30, 80, 76) or C.panel2
+			c.button.BackgroundColor3 = k == choice.life and Color3.fromRGB(20, 116, 108) or C.panel2
 		end
 	end
 	for i, key in ipairs({ "sea", "land" }) do

@@ -15,6 +15,7 @@ A Roblox version of Primordia, written in Luau. It has its own title screen and 
 
 ## What's in it
 - **Title screen:** Continue, New Game, Settings and How to Play, over a flying view of the island.
+- **Living cell look:** buttons are cells with a drifting nucleus, and your health is a membrane of beads around a heart. In the pond, the beads around your DNA show how close you are to evolving.
 - **Settings:** music and sound effects volume, graphics quality (Low, Medium, High), field of view, damage numbers, camera shake and an FPS counter. Settings are saved with your progress.
 - **Cell stage:** an underwater pond with 4 biomes. Eat food that suits your mouth and earn DNA.
 - **Big worlds:** hills, mountains, lakes and forests that load around you as you travel. The island and the sea are each over 5,000 studs wide.
