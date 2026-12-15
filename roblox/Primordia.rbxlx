@@ -1,0 +1,5456 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="Workspace" referent="RBX00000002"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool></Properties><Item class="Terrain" referent="RBX00000001"><Properties><string name="Name">Terrain</string></Properties></Item></Item><Item class="Lighting" referent="RBX00000003"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><float name="ClockTime">14</float></Properties></Item><Item class="Players" referent="RBX00000004"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000009"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000008"><Properties><string name="Name">Primordia</string></Properties><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) shared settings: areas, biomes, ages, stats and sounds.
+local Config = {}
+
+Config.Version = "1.0"
+Config.DataStoreName = "PrimordiaSave_v1"
+
+-- Add your own uploaded music here, for example "rbxassetid://1234567890".
+-- The Music volume setting controls these. With none listed, there is no music.
+Config.MusicIds = {}
+
+-- Sounds that ship with every Roblox client.
+Config.Sounds = {
+	Click = "rbxasset://sounds/volume_slider.ogg",
+	Bite = "rbxasset://sounds/impact_water.mp3",
+	Eat = "rbxasset://sounds/action_swim.mp3",
+	Hurt = "rbxasset://sounds/ouch.ogg",
+	Evolve = "rbxasset://sounds/action_jump.mp3",
+	Die = "rbxasset://sounds/oof.ogg",
+	Splash = "rbxasset://sounds/impact_water.mp3",
+}
+
+-- DNA you must earn in the cell stage before you can evolve.
+Config.EvolveDNA = 120
+Config.MaxParts = 14
+
+Config.DefaultSettings = {
+	music = 0.5,
+	sfx = 0.8,
+	graphics = "High",
+	fov = 70,
+	showFps = false,
+	damageNumbers = true,
+	cameraShake = true,
+}
+
+Config.Ages = { "Dawn Age", "Bloom Age", "Giant Age", "Wild Age", "Crystal Age" }
+Config.LevelsPerAge = 3
+
+function Config.ageForLevel(level)
+	return math.clamp(math.floor(level / Config.LevelsPerAge) + 1, 1, #Config.Ages)
+end
+
+Config.Areas = {
+	cell = {
+		id = "cell",
+		name = "Primordial Pond",
+		center = Vector3.new(0, 0, 0),
+		radius = 140,
+		spawnHeight = 4,
+		biomes = {
+			{ id = "tide", name = "Tide Pool", mat = Enum.Material.Sand, part = "tide_fronds", height = 0, rough = 1.5,
+				plant = Color3.fromRGB(110, 220, 120) },
+			{ id = "glow", name = "Glow Garden", mat = Enum.Material.Slate, part = "glow_spots", height = 0, rough = 2,
+				plant = Color3.fromRGB(90, 230, 255) },
+			{ id = "murk", name = "Toxic Murk", mat = Enum.Material.Mud, part = "toxin_sac", height = -1, rough = 2.5,
+				plant = Color3.fromRGB(170, 230, 60) },
+			{ id = "vents", name = "Warm Vents", mat = Enum.Material.Basalt, part = "heat_plates", height = 1, rough = 3,
+				plant = Color3.fromRGB(255, 170, 80) },
+		},
+	},
+	sea = {
+		id = "sea",
+		name = "The Sea",
+		center = Vector3.new(3000, 0, 0),
+		radius = 320,
+		surfaceY = 0,
+		biomes = {
+			{ id = "reef", name = "Coral Reef", mat = Enum.Material.Sand, part = "coral_crown", depth = 28, rough = 6,
+				plant = Color3.fromRGB(255, 120, 170) },
+			{ id = "kelp", name = "Kelp Forest", mat = Enum.Material.Ground, part = "kelp_frills", depth = 48, rough = 6,
+				plant = Color3.fromRGB(120, 200, 70) },
+			{ id = "frozen", name = "Frozen Sea", mat = Enum.Material.Glacier, part = "frost_fins", depth = 34, rough = 8,
+				plant = Color3.fromRGB(170, 230, 255) },
+			{ id = "firevents", name = "Fire Vents", mat = Enum.Material.Basalt, part = "lava_scales", depth = 62, rough = 10,
+				plant = Color3.fromRGB(255, 150, 60) },
+			{ id = "abyss", name = "The Abyss", mat = Enum.Material.Slate, part = "angler_lure", depth = 105, rough = 8,
+				plant = Color3.fromRGB(120, 120, 255) },
+		},
+	},
+	land = {
+		id = "land",
+		name = "The Island",
+		center = Vector3.new(-3000, 0, 0),
+		radius = 360,
+		biomes = {
+			{ id = "meadow", name = "Meadow", mat = Enum.Material.Grass, part = "mane", height = 10, rough = 6,
+				plant = Color3.fromRGB(230, 60, 90) },
+			{ id = "jungle", name = "Jungle", mat = Enum.Material.LeafyGrass, part = "vine_tail", height = 13, rough = 9,
+				plant = Color3.fromRGB(255, 200, 40) },
+			{ id = "desert", name = "Desert", mat = Enum.Material.Sand, part = "sand_frill", height = 8, rough = 7,
+				plant = Color3.fromRGB(120, 200, 90) },
+			{ id = "tundra", name = "Tundra", mat = Enum.Material.Snow, part = "wool_coat", height = 18, rough = 13,
+				plant = Color3.fromRGB(90, 140, 255) },
+			{ id = "swamp", name = "Swamp", mat = Enum.Material.Mud, part = "swamp_gills", height = 2, rough = 3,
+				plant = Color3.fromRGB(200, 120, 255) },
+			{ id = "volcano", name = "Volcano", mat = Enum.Material.Basalt, part = "magma_plates", height = 14, rough = 8,
+				plant = Color3.fromRGB(255, 110, 40) },
+		},
+	},
+}
+
+-- Which slice of an area a point is in. Returns biome index, how far across the slice (0-1)
+-- and the distance from the area's center.
+function Config.sector(area, x, z)
+	local dx, dz = x - area.center.X, z - area.center.Z
+	local ang = math.atan2(dz, dx)
+	local n = #area.biomes
+	local u = ((ang + math.pi) / (2 * math.pi)) * n
+	local fl = math.floor(u)
+	return (fl % n) + 1, u - fl, math.sqrt(dx * dx + dz * dz)
+end
+
+function Config.biomeAt(areaId, pos)
+	local area = Config.Areas[areaId]
+	if not area then
+		return nil
+	end
+	local i = Config.sector(area, pos.X, pos.Z)
+	return area.biomes[i], i
+end
+
+-- A random point inside one biome slice, between minFrac and maxFrac of the radius.
+function Config.randomInBiome(area, index, minFrac, maxFrac, rng)
+	rng = rng or Random.new()
+	local n = #area.biomes
+	local a0 = -math.pi + (index - 1) * (2 * math.pi / n)
+	local ang = a0 + rng:NextNumber(0.12, 0.88) * (2 * math.pi / n)
+	local d = area.radius * math.sqrt(rng:NextNumber(minFrac * minFrac, maxFrac * maxFrac))
+	return Vector3.new(area.center.X + math.cos(ang) * d, 0, area.center.Z + math.sin(ang) * d)
+end
+
+-- Base stats for each kind of creature before parts.
+Config.Base = {
+	cell = { hp = 30, speed = 9, bite = 5, def = 0, regen = 0.6, poison = 0, swim = 0 },
+	sea = { hp = 80, speed = 10, bite = 8, def = 0, regen = 1.2, poison = 0, swim = 0 },
+	land = { hp = 100, speed = 7, bite = 10, def = 0, regen = 1.5, poison = 0, swim = 0 },
+}
+
+Config.Defaults = {
+	cell = { "filter_mouth", "eyes" },
+	sea = { "gill_filter", "tail_fin", "eyes" },
+	land = { "grazer_muzzle", "legs", "eyes" },
+}
+
+Config.Life = {
+	solo = {
+		name = "Solo",
+		hp = 1.5,
+		bite = 1.3,
+		followers = 0,
+		desc = "You hunt alone. Much tougher and stronger than other creatures.",
+	},
+	pack = {
+		name = "Pack",
+		hp = 1,
+		bite = 1,
+		followers = 2,
+		fscale = 0.9,
+		fstat = 0.6,
+		desc = "Two of your kind travel and fight beside you.",
+	},
+	hive = {
+		name = "Hive",
+		hp = 0.9,
+		bite = 0.9,
+		followers = 4,
+		fscale = 0.55,
+		fstat = 0.3,
+		desc = "Four small workers swarm your enemies and come back when they fall.",
+	},
+}
+
+Config.FishLandInfo = {
+	sea = { name = "Fish", desc = "Swim through 5 sea biomes, from the Coral Reef to the Abyss. Hold Space to rise." },
+	land = { name = "Land animal", desc = "Walk an island with 6 biomes, from the Meadow to the Volcano." },
+}
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">Parts</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) part catalog: what each part costs, what it does and how it looks.
+-- Each part's build(k) returns the pieces for its k-th copy. Piece fields:
+--   shape  "Ell" (ellipsoid, default), "Ball", "Block", "Cyl" (length along Y) or "Wedge"
+--   size   size in studs (scaled with the creature)
+--   at     position as a fraction of the body's half size (front of the body is -Z)
+--   off    extra offset in studs
+--   rot    rotation in degrees, or look = a direction the piece's -Z points along
+--   pivot  the joint point inside the piece, for swinging
+--   swing  {axis, amp (degrees), speed, mode = "move" or "idle", phase}
+--   mirror also add a copy on the other side
+--   color  "body", "belly", "accent", "dark", "white" or a Color3
+--   children  pieces fixed to this piece, placed in its own space
+--   ground true if this piece touches the ground (legs)
+local Parts = {}
+
+local V = Vector3.new
+local WHITE = Color3.fromRGB(245, 240, 225)
+local DARK = Color3.fromRGB(25, 20, 25)
+local M = Enum.Material
+
+local list = {}
+local byId = {}
+
+local function add(def)
+	def.max = def.max or 1
+	def.stats = def.stats or {}
+	list[#list + 1] = def
+	byId[def.id] = def
+end
+
+local function eyePair(at, size)
+	return {
+		shape = "Ball", size = V(size, size, size), at = at, mirror = true, color = "white",
+		children = { { shape = "Ball", size = V(size * 0.5, size * 0.5, size * 0.5), off = V(0, 0, -size * 0.32), color = "dark" } },
+	}
+end
+
+local function teeth(at, count, spread, len)
+	local out = {}
+	for i = 1, count do
+		local x = (i - (count + 1) / 2) * spread
+		out[#out + 1] = { size = V(0.16, len, 0.16), at = at, off = V(x, 0, 0), color = "white", rot = V(180, 0, 0) }
+	end
+	return out
+end
+
+local function ring(n, radiusFrac, y, size, color, swing, mat)
+	local out = {}
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2
+		local dir = V(math.cos(a), y, math.sin(a))
+		out[#out + 1] = {
+			size = size, at = V(math.cos(a) * radiusFrac, y, math.sin(a) * radiusFrac), look = dir,
+			color = color, mat = mat, swing = swing and { axis = "X", amp = swing, speed = 9, mode = "idle", phase = i } or nil,
+		}
+	end
+	return out
+end
+
+local function concat(...)
+	local out = {}
+	for _, t in ipairs({ ... }) do
+		for _, p in ipairs(t) do
+			out[#out + 1] = p
+		end
+	end
+	return out
+end
+
+------------------------------------------------------------------ shared
+add({
+	id = "eyes", name = "Eyes", cat = "Look", cost = 5, max = 2,
+	stages = { cell = true, sea = true, land = true },
+	desc = "A pair of eyes. A second pair sits higher up.",
+	build = function(k)
+		if k == 1 then
+			return { eyePair(V(0.42, 0.38, -0.82), 0.8) }
+		end
+		return { eyePair(V(0.28, 0.75, -0.55), 0.6) }
+	end,
+})
+
+------------------------------------------------------------------ cell stage
+add({
+	id = "filter_mouth", name = "Filter Mouth", cat = "Mouth", cost = 0, diet = "herb",
+	stages = { cell = true }, desc = "Sips up green plant bits.",
+	build = function()
+		return {
+			{ size = V(1.5, 1.0, 0.6), at = V(0, -0.15, -0.95), color = "belly" },
+			{ size = V(0.9, 0.55, 0.3), at = V(0, -0.15, -1.05), color = "dark" },
+		}
+	end,
+})
+add({
+	id = "jaw_mouth", name = "Jaw Mouth", cat = "Mouth", cost = 20, diet = "carn", stats = { bite = 6 },
+	stages = { cell = true }, desc = "Snapping jaws. Eats meat only.",
+	build = function()
+		return concat({
+			{ size = V(1.5, 0.45, 1.1), at = V(0, 0.02, -0.9), off = V(0, 0, -0.3), color = "accent" },
+			{ size = V(1.35, 0.4, 1.0), at = V(0, -0.25, -0.88), off = V(0, 0, -0.25), color = "accent", pivot = V(0, 0, 0.45),
+				swing = { axis = "X", amp = 18, speed = 5, mode = "idle" } },
+		}, teeth(V(0, -0.08, -1.0), 4, 0.3, 0.35))
+	end,
+})
+add({
+	id = "proboscis", name = "Proboscis", cat = "Mouth", cost = 30, diet = "omni", stats = { bite = 3 },
+	stages = { cell = true }, desc = "A long sucker. Eats plants and meat.",
+	build = function()
+		return {
+			{ size = V(0.4, 0.4, 2.0), at = V(0, 0, -0.95), off = V(0, 0, -0.8), color = "accent", pivot = V(0, 0, 1.0),
+				swing = { axis = "Y", amp = 10, speed = 2, mode = "idle" },
+				children = { { shape = "Ball", size = V(0.6, 0.6, 0.6), off = V(0, 0, -1.0), color = "accent" } } },
+		}
+	end,
+})
+add({
+	id = "flagellum", name = "Flagellum", cat = "Move", cost = 15, max = 2, stats = { speed = 4 },
+	stages = { cell = true }, desc = "A whip tail that pushes you along.",
+	build = function(k)
+		local x = (k == 1) and 0 or 0.45
+		return {
+			{ size = V(0.35, 0.35, 1.6), at = V(x, 0, 0.95), off = V(0, 0, 0.7), pivot = V(0, 0, -0.8), color = "accent", mirror = k > 1,
+				swing = { axis = "Y", amp = 25, speed = 9, mode = "move" },
+				children = { { size = V(0.28, 0.28, 1.6), off = V(0, 0, 1.4), color = "accent" } } },
+		}
+	end,
+})
+add({
+	id = "cilia", name = "Cilia", cat = "Move", cost = 10, stats = { speed = 3 },
+	stages = { cell = true }, desc = "Tiny beating hairs all around you.",
+	build = function()
+		return ring(12, 1.0, 0, V(0.12, 0.12, 0.8), "belly", 30)
+	end,
+})
+add({
+	id = "spike", name = "Spike", cat = "Attack", cost = 15, max = 3, stats = { bite = 3 },
+	stages = { cell = true }, desc = "A sharp spike that adds to your bite.",
+	build = function(k)
+		local dirs = { V(0, 0.4, -1), V(1, 0.3, 0), V(-1, 0.3, 0) }
+		local d = dirs[k].Unit
+		return { { size = V(0.4, 0.4, 1.8), at = d, off = d * 0.6, look = d, color = "white" } }
+	end,
+})
+add({
+	id = "shell_plate", name = "Shell Plate", cat = "Defend", cost = 20, max = 3, stats = { def = 0.08, hp = 8 },
+	stages = { cell = true }, desc = "A hard plate that blocks damage.",
+	build = function(k)
+		local spots = { { V(0, 0.9, 0), V(0, 0, 0) }, { V(0, 0.55, 0.75), V(40, 0, 0) }, { V(0, 0.55, -0.6), V(-35, 0, 0) } }
+		local s = spots[k]
+		return { { size = V(2.6, 0.5, 2.2), at = s[1], rot = s[2], color = "accent", mat = M.Slate } }
+	end,
+})
+add({
+	id = "tide_fronds", name = "Tide Fronds", cat = "Biome", biome = "tide", cost = 35, stats = { speed = 2, regen = 0.5 },
+	stages = { cell = true }, desc = "Waving fronds from the Tide Pool. Faster healing.",
+	build = function()
+		local out = {}
+		for i = 1, 3 do
+			out[#out + 1] = { size = V(0.2, 1.4, 0.7), at = V(0.9, 0.2, -0.5 + i * 0.35), mirror = true, rot = V(0, 0, -30),
+				pivot = V(0, -0.6, 0), color = Color3.fromRGB(120, 210, 150), swing = { axis = "Z", amp = 20, speed = 3, mode = "idle", phase = i } }
+		end
+		return out
+	end,
+})
+add({
+	id = "glow_spots", name = "Glow Spots", cat = "Biome", biome = "glow", cost = 35, stats = { hp = 6, speed = 1 },
+	stages = { cell = true }, desc = "Glowing spots from the Glow Garden.",
+	build = function()
+		local out = {}
+		local dirs = { V(0.5, 0.7, 0.3), V(-0.5, 0.7, 0.3), V(0.8, 0.1, 0.5), V(-0.8, 0.1, 0.5), V(0, 0.9, -0.2), V(0, 0.5, 0.85) }
+		for _, d in ipairs(dirs) do
+			local u = d.Unit
+			out[#out + 1] = { shape = "Ball", size = V(0.6, 0.6, 0.6), at = u * 0.96, color = Color3.fromRGB(80, 230, 255), mat = M.Neon }
+		end
+		return out
+	end,
+})
+add({
+	id = "toxin_sac", name = "Toxin Sac", cat = "Biome", biome = "murk", cost = 40, stats = { poison = 3 },
+	stages = { cell = true }, desc = "From the Toxic Murk. Your bites poison prey.",
+	build = function()
+		return { { shape = "Ball", size = V(1.7, 1.7, 1.7), at = V(0, -0.3, 0.85), color = Color3.fromRGB(150, 230, 60),
+			mat = M.Glass, transp = 0.25 } }
+	end,
+})
+add({
+	id = "heat_plates", name = "Heat Plates", cat = "Biome", biome = "vents", cost = 40, stats = { def = 0.15 },
+	stages = { cell = true }, desc = "Glowing plates from the Warm Vents.",
+	build = function()
+		local out = {}
+		for i = 1, 3 do
+			out[#out + 1] = { size = V(1.3, 0.3, 1.0), at = V(0, 0.95, -0.6 + i * 0.4), rot = V(-15 + i * 15, 0, 0),
+				color = Color3.fromRGB(255, 120, 50), mat = M.CrackedLava }
+		end
+		return out
+	end,
+})
+
+------------------------------------------------------------------ sea
+add({
+	id = "gill_filter", name = "Filter Mouth", cat = "Mouth", cost = 0, diet = "herb",
+	stages = { sea = true }, desc = "Gulps down sea plants.",
+	build = function()
+		return {
+			{ size = V(1.0, 0.8, 0.5), at = V(0, -0.2, -0.97), color = "dark" },
+			{ size = V(0.1, 1.0, 0.15), at = V(0.92, 0, -0.45), mirror = true, color = "dark" },
+			{ size = V(0.1, 1.0, 0.15), at = V(0.95, 0, -0.32), mirror = true, color = "dark" },
+		}
+	end,
+})
+add({
+	id = "fish_jaws", name = "Fish Jaws", cat = "Mouth", cost = 30, diet = "carn", stats = { bite = 10 },
+	stages = { sea = true }, desc = "Big toothy jaws. Eats meat only.",
+	build = function()
+		return concat({
+			{ size = V(1.6, 0.6, 1.8), at = V(0, 0.05, -0.85), off = V(0, 0, -0.3), color = "body" },
+			{ size = V(1.4, 0.5, 1.6), at = V(0, -0.35, -0.82), off = V(0, 0, -0.3), color = "belly", pivot = V(0, 0, 0.7),
+				swing = { axis = "X", amp = 14, speed = 3, mode = "idle" } },
+		}, teeth(V(0, -0.12, -1.02), 5, 0.26, 0.4))
+	end,
+})
+add({
+	id = "snout_beak", name = "Beak Snout", cat = "Mouth", cost = 40, diet = "omni", stats = { bite = 6 },
+	stages = { sea = true }, desc = "A hard beak. Eats plants and meat.",
+	build = function()
+		return { { size = V(0.9, 0.7, 1.8), at = V(0, -0.1, -0.95), off = V(0, 0, -0.5), color = "accent", mat = M.Slate } }
+	end,
+})
+add({
+	id = "side_fins", name = "Side Fins", cat = "Move", cost = 20, max = 2, stats = { speed = 3 },
+	stages = { sea = true }, desc = "A pair of fins for steering and speed.",
+	build = function(k)
+		return { { size = V(2.0, 0.15, 1.1), at = V(0.85, -0.3, -0.3 + (k - 1) * 0.55), off = V(0.8, 0, 0), pivot = V(-1.0, 0, 0),
+			mirror = true, rot = V(0, 15, -15), color = "accent", swing = { axis = "Z", amp = 20, speed = 5, mode = "move", phase = k } } }
+	end,
+})
+add({
+	id = "tail_fin", name = "Tail Fin", cat = "Move", cost = 25, stats = { speed = 6 },
+	stages = { sea = true }, desc = "A strong tail for fast swimming.",
+	build = function()
+		return { { size = V(0.25, 0.9, 1.6), at = V(0, 0, 0.95), off = V(0, 0, 0.6), pivot = V(0, 0, -0.8), color = "body",
+			swing = { axis = "Y", amp = 22, speed = 6, mode = "move" },
+			children = {
+				{ size = V(0.18, 2.6, 1.4), off = V(0, 0.8, 1.1), rot = V(-35, 0, 0), color = "accent" },
+				{ size = V(0.18, 2.6, 1.4), off = V(0, -0.8, 1.1), rot = V(35, 0, 0), color = "accent" },
+			} } }
+	end,
+})
+add({
+	id = "dorsal_fin", name = "Dorsal Fin", cat = "Defend", cost = 20, stats = { hp = 15, speed = 1 },
+	stages = { sea = true }, desc = "A tall fin along your back.",
+	build = function()
+		return { { size = V(0.2, 1.8, 2.4), at = V(0, 0.9, 0.05), off = V(0, 0.5, 0), rot = V(-12, 0, 0), color = "accent" } }
+	end,
+})
+add({
+	id = "spines", name = "Spines", cat = "Attack", cost = 25, max = 2, stats = { bite = 4, def = 0.05 },
+	stages = { sea = true }, desc = "Sharp spines that hurt anything that bites you.",
+	build = function(k)
+		local out = {}
+		for i = 1, 4 do
+			local z = -0.6 + i * 0.3
+			local d = (k == 1) and V(0, 1, 0.3) or V(0.8, 0.4, 0.3)
+			out[#out + 1] = { size = V(0.25, 0.25, 1.5), at = V(k == 1 and 0 or 0.8, k == 1 and 0.95 or 0.4, z), look = d.Unit,
+				off = d.Unit * 0.4, color = "white", mirror = k > 1 }
+		end
+		return out
+	end,
+})
+add({
+	id = "scales", name = "Armor Scales", cat = "Defend", cost = 30, max = 2, stats = { def = 0.1, hp = 15 },
+	stages = { sea = true }, desc = "Overlapping hard scales.",
+	build = function(k)
+		local out = {}
+		for i = 1, 3 do
+			out[#out + 1] = { size = V(0.35, 1.5 - k * 0.2, 1.6), at = V(0.88, 0.25 - (k - 1) * 0.45, -0.75 + i * 0.45),
+				mirror = true, color = "accent", mat = M.Slate }
+		end
+		return out
+	end,
+})
+add({
+	id = "barbels", name = "Barbels", cat = "Look", cost = 10, stats = { regen = 0.3 },
+	stages = { sea = true }, desc = "Whiskers that feel for food.",
+	build = function()
+		return { { size = V(0.1, 0.1, 1.6), at = V(0.35, -0.45, -0.95), look = V(0.5, -0.4, -1).Unit, off = V(0.2, -0.2, -0.6),
+			mirror = true, color = "accent", pivot = V(0, 0, 0.8), swing = { axis = "X", amp = 12, speed = 3, mode = "idle" } } }
+	end,
+})
+add({
+	id = "coral_crown", name = "Coral Crown", cat = "Biome", biome = "reef", cost = 50, stats = { hp = 25 },
+	stages = { sea = true }, desc = "Branching coral from the Coral Reef.",
+	build = function()
+		local cols = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 170, 80), Color3.fromRGB(190, 90, 255) }
+		local out = {}
+		for i = 1, 5 do
+			local a = (i - 3) * 0.35
+			out[#out + 1] = { size = V(0.35, 1.6, 0.35), at = V(math.sin(a) * 0.4, 0.85, -0.45 + (i % 2) * 0.3), rot = V(0, 0, math.deg(a) * 1.5),
+				off = V(0, 0.6, 0), color = cols[(i % 3) + 1], children = { { shape = "Ball", size = V(0.6, 0.6, 0.6), off = V(0, 0.8, 0), color = cols[((i + 1) % 3) + 1] } } }
+		end
+		return out
+	end,
+})
+add({
+	id = "kelp_frills", name = "Kelp Frills", cat = "Biome", biome = "kelp", cost = 50, stats = { speed = 3, regen = 0.8 },
+	stages = { sea = true }, desc = "Waving kelp from the Kelp Forest. Faster healing.",
+	build = function()
+		local out = {}
+		for i = 1, 4 do
+			out[#out + 1] = { size = V(0.12, 1.8, 0.8), at = V(0.7, 0.55, -0.8 + i * 0.4), mirror = true, rot = V(0, 0, -40),
+				pivot = V(0, -0.8, 0), color = Color3.fromRGB(90, 170, 60), swing = { axis = "Z", amp = 18, speed = 2, mode = "idle", phase = i } }
+		end
+		return out
+	end,
+})
+add({
+	id = "frost_fins", name = "Frost Fins", cat = "Biome", biome = "frozen", cost = 55, stats = { def = 0.1, speed = 2 },
+	stages = { sea = true }, desc = "Icy fins from the Frozen Sea.",
+	build = function()
+		return { { size = V(2.4, 0.15, 1.6), at = V(0.8, 0.4, 0.1), off = V(0.9, 0, 0), pivot = V(-1.2, 0, 0), mirror = true, rot = V(0, 0, 25),
+			color = Color3.fromRGB(190, 240, 255), mat = M.Glass, transp = 0.2, swing = { axis = "Z", amp = 12, speed = 3, mode = "move" } } }
+	end,
+})
+add({
+	id = "lava_scales", name = "Lava Scales", cat = "Biome", biome = "firevents", cost = 60, stats = { def = 0.18 },
+	stages = { sea = true }, desc = "Hot scales from the Fire Vents.",
+	build = function()
+		local out = {}
+		for i = 1, 4 do
+			out[#out + 1] = { size = V(1.1, 0.35, 0.9), at = V(0, 0.92, -0.75 + i * 0.35), rot = V(-10, 0, 0),
+				color = Color3.fromRGB(255, 110, 40), mat = M.CrackedLava }
+		end
+		return out
+	end,
+})
+add({
+	id = "angler_lure", name = "Angler Lure", cat = "Biome", biome = "abyss", cost = 60, stats = { bite = 6 },
+	stages = { sea = true }, desc = "A glowing lure from the Abyss.",
+	build = function()
+		return { { size = V(0.15, 0.15, 2.4), at = V(0, 0.9, -0.6), look = V(0, 0.8, -0.6).Unit, off = V(0, 0.9, -0.7), color = "accent",
+			pivot = V(0, 0, 1.2), swing = { axis = "X", amp = 10, speed = 2, mode = "idle" },
+			children = { { shape = "Ball", size = V(0.7, 0.7, 0.7), off = V(0, 0, -1.3), color = Color3.fromRGB(150, 255, 230), mat = M.Neon } } } }
+	end,
+})
+
+------------------------------------------------------------------ land
+add({
+	id = "grazer_muzzle", name = "Grazing Muzzle", cat = "Mouth", cost = 0, diet = "herb",
+	stages = { land = true }, desc = "A soft muzzle for eating plants.",
+	build = function()
+		return { { size = V(1.8, 1.3, 1.5), at = V(0, -0.15, -0.9), off = V(0, 0, -0.35), color = "belly",
+			children = { { shape = "Ball", size = V(0.5, 0.5, 0.5), off = V(0, 0.25, -0.7), color = "dark" } } } }
+	end,
+})
+add({
+	id = "land_jaws", name = "Hunter Jaws", cat = "Mouth", cost = 35, diet = "carn", stats = { bite = 12 },
+	stages = { land = true }, desc = "Strong jaws with sharp teeth. Eats meat only.",
+	build = function()
+		return concat({
+			{ size = V(1.9, 0.8, 2.2), at = V(0, 0.05, -0.85), off = V(0, 0, -0.55), color = "body" },
+			{ size = V(1.7, 0.6, 2.0), at = V(0, -0.4, -0.82), off = V(0, 0, -0.5), color = "belly", pivot = V(0, 0, 0.9),
+				swing = { axis = "X", amp = 16, speed = 3, mode = "idle" } },
+		}, teeth(V(0, -0.15, -1.0), 6, 0.28, 0.5))
+	end,
+})
+add({
+	id = "land_beak", name = "Beak", cat = "Mouth", cost = 45, diet = "omni", stats = { bite = 8 },
+	stages = { land = true }, desc = "A hooked beak. Eats plants and meat.",
+	build = function()
+		return { { size = V(1.1, 0.9, 2.0), at = V(0, -0.05, -0.9), off = V(0, 0, -0.7), rot = V(10, 0, 0), color = "accent", mat = M.Slate } }
+	end,
+})
+add({
+	id = "legs", name = "Legs", cat = "Move", cost = 25, max = 3, stats = { speed = 6 },
+	stages = { land = true }, desc = "A pair of legs. More legs, more speed.",
+	build = function(k)
+		local zs = { -0.55, 0.55, 0 }
+		return { { size = V(0.9, 3.2, 0.9), at = V(0.6, -0.45, zs[k]), pivot = V(0, 1.4, 0), mirror = true, color = "body", ground = true,
+			swing = { axis = "X", amp = 35, speed = 9, mode = "move", phase = (k % 2) * math.pi },
+			children = { { size = V(1.0, 0.45, 1.4), off = V(0, -1.45, -0.25), color = "accent" } } } }
+	end,
+})
+add({
+	id = "claw_arms", name = "Claw Arms", cat = "Attack", cost = 40, stats = { bite = 7 },
+	stages = { land = true }, desc = "Front arms with hooked claws.",
+	build = function()
+		return { { size = V(0.6, 2.2, 0.6), at = V(0.75, -0.1, -0.75), pivot = V(0, 1.0, 0), rot = V(-40, 0, 0), mirror = true, color = "body",
+			swing = { axis = "X", amp = 15, speed = 3, mode = "idle" },
+			children = {
+				{ size = V(0.18, 0.18, 0.8), off = V(0.2, -1.15, -0.3), rot = V(30, 0, 0), color = "white" },
+				{ size = V(0.18, 0.18, 0.8), off = V(-0.2, -1.15, -0.3), rot = V(30, 0, 0), color = "white" },
+				{ size = V(0.18, 0.18, 0.8), off = V(0, -1.2, -0.35), rot = V(30, 0, 0), color = "white" },
+			} } }
+	end,
+})
+add({
+	id = "horns", name = "Horns", cat = "Attack", cost = 30, max = 2, stats = { bite = 5 },
+	stages = { land = true }, desc = "Horns for ramming. A second copy adds a nose horn.",
+	build = function(k)
+		if k == 1 then
+			return { { size = V(0.45, 0.45, 2.0), at = V(0.35, 0.7, -0.8), look = V(0.35, 0.8, -0.5).Unit, off = V(0.3, 0.6, -0.3),
+				mirror = true, color = "white" } }
+		end
+		return { { size = V(0.5, 0.5, 1.6), at = V(0, 0.2, -1.0), look = V(0, 0.7, -0.7).Unit, off = V(0, 0.4, -0.9), color = "white" } }
+	end,
+})
+add({
+	id = "tail", name = "Tail", cat = "Move", cost = 20, stats = { speed = 2, hp = 10 },
+	stages = { land = true }, desc = "A long tail for balance.",
+	build = function()
+		return { { size = V(0.9, 0.9, 3.4), at = V(0, 0.1, 0.95), off = V(0, 0, 1.4), pivot = V(0, 0, -1.7), rot = V(-8, 0, 0), color = "body",
+			swing = { axis = "Y", amp = 14, speed = 3, mode = "idle" },
+			children = { { size = V(0.5, 0.5, 1.8), off = V(0, 0, 2.2), color = "accent" } } } }
+	end,
+})
+add({
+	id = "back_plates", name = "Back Plates", cat = "Defend", cost = 30, max = 2, stats = { def = 0.1 },
+	stages = { land = true }, desc = "Bony plates down your back.",
+	build = function(k)
+		local out = {}
+		for i = 1, 4 do
+			out[#out + 1] = { size = V(0.25, 1.5 - (k - 1) * 0.4, 1.3), at = V(k == 1 and 0 or 0.45, 0.95, -0.75 + i * 0.35),
+				rot = V(0, 0, k == 1 and 0 or -25), mirror = k > 1, color = "accent", mat = M.Slate }
+		end
+		return out
+	end,
+})
+add({
+	id = "land_spikes", name = "Spikes", cat = "Attack", cost = 25, stats = { bite = 3, def = 0.05 },
+	stages = { land = true }, desc = "Spikes on your sides and back.",
+	build = function()
+		local out = {}
+		for i = 1, 3 do
+			local d = V(0.8, 0.6, 0.2).Unit
+			out[#out + 1] = { size = V(0.3, 0.3, 1.4), at = V(0.7, 0.55, -0.6 + i * 0.4), look = d, off = d * 0.4, mirror = true, color = "white" }
+		end
+		return out
+	end,
+})
+add({
+	id = "ears", name = "Ears", cat = "Look", cost = 10, stats = { regen = 0.4 },
+	stages = { land = true }, desc = "Big ears that hear danger, so you heal faster.",
+	build = function()
+		return { { size = V(0.25, 1.4, 0.8), at = V(0.45, 0.8, -0.75), rot = V(-10, 0, -25), mirror = true, color = "body", pivot = V(0, -0.6, 0),
+			swing = { axis = "Z", amp = 8, speed = 2, mode = "idle" } } }
+	end,
+})
+add({
+	id = "wings", name = "Wings", cat = "Move", cost = 45, stats = { speed = 5 },
+	stages = { land = true }, desc = "Wide wings that help you run faster.",
+	build = function()
+		return { { size = V(3.6, 0.15, 1.9), at = V(0.85, 0.6, -0.1), off = V(1.6, 0, 0), pivot = V(-1.8, 0, 0), mirror = true, rot = V(0, 0, 15),
+			color = "accent", swing = { axis = "Z", amp = 22, speed = 2.5, mode = "idle" } } }
+	end,
+})
+add({
+	id = "mane", name = "Mane", cat = "Biome", biome = "meadow", cost = 55, stats = { hp = 30 },
+	stages = { land = true }, desc = "A thick mane from the Meadow.",
+	build = function()
+		local out = {}
+		for i = 1, 12 do
+			local a = (i / 12) * math.pi * 2
+			local d = V(math.cos(a), math.sin(a) + 0.2, 0.2)
+			if math.sin(a) > -0.55 then
+				out[#out + 1] = { size = V(0.55, 0.55, 1.6), at = V(math.cos(a) * 0.85, math.sin(a) * 0.85, -0.55), look = d.Unit,
+					color = "accent", mat = M.Fabric }
+			end
+		end
+		return out
+	end,
+})
+add({
+	id = "vine_tail", name = "Vine Tail", cat = "Biome", biome = "jungle", cost = 55, stats = { speed = 3, regen = 0.8 },
+	stages = { land = true }, desc = "A leafy vine tail from the Jungle. Faster healing.",
+	build = function()
+		local green = Color3.fromRGB(70, 160, 60)
+		return { { size = V(0.55, 0.55, 4.2), at = V(0, 0.2, 0.95), off = V(0, 0, 1.8), pivot = V(0, 0, -2.1), color = green,
+			swing = { axis = "Y", amp = 18, speed = 2, mode = "idle" },
+			children = {
+				{ size = V(1.2, 0.1, 0.7), off = V(0.5, 0, 0.6), color = Color3.fromRGB(110, 200, 80) },
+				{ size = V(1.2, 0.1, 0.7), off = V(-0.5, 0, 1.4), color = Color3.fromRGB(110, 200, 80) },
+				{ size = V(1.2, 0.1, 0.7), off = V(0.5, 0, 2.0), color = Color3.fromRGB(110, 200, 80) },
+			} } }
+	end,
+})
+add({
+	id = "sand_frill", name = "Sand Frill", cat = "Biome", biome = "desert", cost = 55, stats = { def = 0.1, speed = 2 },
+	stages = { land = true }, desc = "A wide neck frill from the Desert.",
+	build = function()
+		return { { size = V(2.4, 2.2, 0.2), at = V(0.45, 0.45, -0.65), rot = V(-15, -20, -20), mirror = true, color = Color3.fromRGB(230, 170, 90) } }
+	end,
+})
+add({
+	id = "wool_coat", name = "Wool Coat", cat = "Biome", biome = "tundra", cost = 60, stats = { hp = 40, def = 0.05 },
+	stages = { land = true }, desc = "Thick wool from the Tundra.",
+	build = function()
+		return { { size = V(4.4, 3.4, 6.2), at = V(0, 0.18, 0.1), color = Color3.fromRGB(240, 236, 226), mat = M.Fabric } }
+	end,
+})
+add({
+	id = "swamp_gills", name = "Swamp Gills", cat = "Biome", biome = "swamp", cost = 55, stats = { regen = 1, swim = 8 },
+	stages = { land = true }, desc = "Feathery gills from the Swamp. Swim fast and heal faster.",
+	build = function()
+		local out = {}
+		for i = 1, 3 do
+			out[#out + 1] = { size = V(0.25, 1.3, 0.25), at = V(0.55, 0.3 + i * 0.12, -0.55), rot = V(0, 0, -50 + i * 15), off = V(0.4, 0.2, 0),
+				mirror = true, color = Color3.fromRGB(255, 130, 170), pivot = V(0, -0.6, 0), swing = { axis = "Z", amp = 10, speed = 3, mode = "idle", phase = i } }
+		end
+		return out
+	end,
+})
+add({
+	id = "magma_plates", name = "Magma Plates", cat = "Biome", biome = "volcano", cost = 65, stats = { def = 0.18, bite = 4 },
+	stages = { land = true }, desc = "Glowing rock plates from the Volcano.",
+	build = function()
+		local out = {}
+		for i = 1, 4 do
+			out[#out + 1] = { size = V(1.4, 0.45, 1.1), at = V(0, 0.95, -0.75 + i * 0.35), rot = V(-12, 0, 0),
+				color = Color3.fromRGB(255, 100, 40), mat = M.CrackedLava }
+		end
+		return out
+	end,
+})
+
+Parts.list = list
+Parts.byId = byId
+Parts.Categories = { "Mouth", "Move", "Attack", "Defend", "Look", "Biome" }
+
+-- Total stats of a creature from its stage, parts and way of life.
+function Parts.stats(stage, parts, life, Config)
+	local base = Config.Base[stage]
+	local s = { hp = base.hp, speed = base.speed, bite = base.bite, def = base.def, regen = base.regen, poison = 0, swim = 0, diet = "herb" }
+	for _, id in ipairs(parts) do
+		local def = byId[id]
+		if def then
+			for k, v in pairs(def.stats) do
+				s[k] = (s[k] or 0) + v
+			end
+			if def.diet then
+				s.diet = def.diet
+			end
+		end
+	end
+	local L = Config.Life[life or "pack"]
+	if L and stage ~= "cell" then
+		s.hp *= L.hp
+		s.bite *= L.bite
+	end
+	s.def = math.min(s.def, 0.6)
+	s.hp = math.floor(s.hp + 0.5)
+	s.speed = math.min(s.speed, 34)
+	return s
+end
+
+function Parts.count(parts, id)
+	local n = 0
+	for _, p in ipairs(parts) do
+		if p == id then
+			n += 1
+		end
+	end
+	return n
+end
+
+return Parts
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">Rig</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) creature builder. Turns a list of part ids into a model.
+-- Players get a Humanoid so the default controls, camera and touch thumbstick work.
+-- Computer creatures get no Humanoid; the server moves them with AlignPosition.
+local CollectionService = game:GetService("CollectionService")
+
+local Parts = require(script.Parent.Parts)
+
+local Rig = {}
+
+Rig.BODY = {
+	cell = Vector3.new(4, 4, 4),
+	sea = Vector3.new(3, 3, 7),
+	land = Vector3.new(4, 3.6, 7),
+}
+Rig.TAG = "PrimordiaCreature"
+
+local ROTCYL = CFrame.Angles(0, 0, math.rad(90))
+local WHITE = Color3.fromRGB(245, 240, 225)
+local DARK = Color3.fromRGB(25, 20, 25)
+
+function Rig.palette(body)
+	local h, s, v = body:ToHSV()
+	return {
+		body = body,
+		belly = body:Lerp(Color3.new(1, 1, 0.92), 0.45),
+		accent = Color3.fromHSV((h + 0.07) % 1, math.clamp(s + 0.15, 0, 1), math.clamp(v * 0.62, 0, 1)),
+		white = WHITE,
+		dark = DARK,
+	}
+end
+
+local function orientOf(spec, mirror)
+	if spec.look then
+		local l = spec.look
+		if mirror then
+			l = Vector3.new(-l.X, l.Y, l.Z)
+		end
+		local up = math.abs(l.Y) > 0.95 and Vector3.new(0, 0, 1) or Vector3.new(0, 1, 0)
+		return CFrame.lookAt(Vector3.zero, l, up)
+	end
+	local r = spec.rot or Vector3.zero
+	if mirror then
+		r = Vector3.new(r.X, -r.Y, -r.Z)
+	end
+	return CFrame.fromEulerAnglesXYZ(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
+end
+
+local function mirrorV(v, mirror)
+	if not v then
+		return Vector3.zero
+	end
+	if mirror then
+		return Vector3.new(-v.X, v.Y, v.Z)
+	end
+	return v
+end
+
+local function makePart(spec, size, colors)
+	local shape = spec.shape or "Ell"
+	local p
+	if shape == "Ball" then
+		p = Instance.new("Part")
+		p.Shape = Enum.PartType.Ball
+		local d = math.max(size.X, 0.1)
+		size = Vector3.new(d, d, d)
+	elseif shape == "Cyl" then
+		p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		size = Vector3.new(size.Y, size.X, size.Z)
+	elseif shape == "Wedge" then
+		p = Instance.new("WedgePart")
+	else
+		p = Instance.new("Part")
+		if shape == "Ell" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = p
+		end
+	end
+	p.Size = Vector3.new(math.max(size.X, 0.05), math.max(size.Y, 0.05), math.max(size.Z, 0.05))
+	local c = spec.color
+	if typeof(c) == "Color3" then
+		p.Color = c
+	else
+		p.Color = colors[c or "body"] or colors.body
+	end
+	p.Material = spec.mat or Enum.Material.SmoothPlastic
+	p.Transparency = spec.transp or 0
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Massless = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p, shape
+end
+
+-- opts: color (Color3), scale (number), npc (bool), name (string)
+-- Returns the model and info {R = half size, hip = height of body bottom above ground, footDrop}.
+function Rig.build(stage, partIds, opts)
+	opts = opts or {}
+	local scale = opts.scale or 1
+	local colors = Rig.palette(opts.color or Color3.fromRGB(90, 190, 160))
+	local bodySize = Rig.BODY[stage] * scale
+	local R = bodySize / 2
+
+	local model = Instance.new("Model")
+	model.Name = opts.name or "Creature"
+
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = bodySize * 0.92
+	root.Transparency = 1
+	root.CanCollide = not opts.npc
+	root.CanTouch = false
+	root.CanQuery = true
+	root.TopSurface = Enum.SurfaceType.Smooth
+	root.BottomSurface = Enum.SurfaceType.Smooth
+	root.CFrame = CFrame.new()
+	if stage == "sea" then
+		-- As heavy as water, so fish hold their depth instead of floating to the surface.
+		root.CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0.1)
+	end
+	root.Parent = model
+	model.PrimaryPart = root
+
+	-- "Head" is the body itself, so the Humanoid is happy.
+	local body = Instance.new("Part")
+	body.Name = "Head"
+	if stage == "cell" then
+		body.Shape = Enum.PartType.Ball
+	else
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = body
+	end
+	body.Size = bodySize
+	body.Color = colors.body
+	body.Material = stage == "cell" and Enum.Material.Glass or Enum.Material.SmoothPlastic
+	body.Transparency = stage == "cell" and 0.15 or 0
+	body.CanCollide = false
+	body.CanTouch = false
+	body.CanQuery = true
+	body.Massless = true
+	body.CFrame = CFrame.new()
+	body.Parent = model
+	local rootJoint = Instance.new("Motor6D")
+	rootJoint.Name = "Root"
+	rootJoint.Part0 = root
+	rootJoint.Part1 = body
+	rootJoint.Parent = body
+
+	-- Lighter belly and, for cells, a nucleus.
+	local bellySpec = { size = bodySize * 0.9, color = "belly" }
+	local belly = makePart(bellySpec, bodySize * Vector3.new(0.9, 0.85, 0.92), colors)
+	belly.CFrame = CFrame.new(0, -R.Y * 0.16, 0)
+	belly.Parent = model
+	local bw = Instance.new("WeldConstraint")
+	bw.Part0 = body
+	bw.Part1 = belly
+	bw.Parent = belly
+	if stage == "cell" then
+		local nuc = makePart({ shape = "Ball", color = "accent" }, Vector3.new(1.4, 1.4, 1.4) * scale, colors)
+		nuc.CFrame = CFrame.new(R.X * 0.15, R.Y * 0.2, R.Z * 0.25)
+		nuc.Parent = model
+		local nw = Instance.new("WeldConstraint")
+		nw.Part0 = body
+		nw.Part1 = nuc
+		nw.Parent = nuc
+		belly.Transparency = 0.35
+	end
+
+	local lowest = -R.Y
+	local counts = {}
+	local motorIndex = 0
+
+	local function addPiece(spec, mirror, copyPhase)
+		local at = spec.at or Vector3.zero
+		local pos = Vector3.new(at.X * R.X, at.Y * R.Y, at.Z * R.Z) + (spec.off or Vector3.zero) * scale
+		pos = mirrorV(pos, mirror)
+		local orient = orientOf(spec, mirror)
+		local pivot = mirrorV(spec.pivot or Vector3.zero, mirror) * scale
+		local size = (spec.size or Vector3.new(1, 1, 1)) * scale
+		local part, shape = makePart(spec, size, colors)
+		part.Name = "Piece"
+		local rot = shape == "Cyl" and ROTCYL or CFrame.identity
+		local c0 = CFrame.new(pos) * orient
+		local logical = c0 * CFrame.new(-pivot)
+		part.CFrame = logical * rot
+		part.Parent = model
+
+		local motor = Instance.new("Motor6D")
+		motorIndex += 1
+		motor.Name = "J" .. motorIndex
+		motor.Part0 = body
+		motor.Part1 = part
+		motor.C0 = c0
+		motor.C1 = (CFrame.new(-pivot) * rot):Inverse()
+		if spec.swing then
+			local sw = spec.swing
+			local sign = 1
+			if mirror and (sw.axis == "Y" or sw.axis == "Z") then
+				sign = -1
+			end
+			motor:SetAttribute("SwingAxis", sw.axis or "X")
+			motor:SetAttribute("SwingAmp", math.rad(sw.amp or 15) * sign)
+			motor:SetAttribute("SwingSpeed", sw.speed or 3)
+			motor:SetAttribute("SwingMode", sw.mode or "idle")
+			motor:SetAttribute("SwingPhase", (sw.phase or 0) + copyPhase + ((mirror and sw.axis == "X") and math.pi or 0))
+		end
+		motor.Parent = part
+
+		if spec.ground then
+			local bottom = pos.Y - pivot.Y - size.Y / 2
+			for _, ch in ipairs(spec.children or {}) do
+				local cb = pos.Y - pivot.Y + (ch.off or Vector3.zero).Y * scale - (ch.size or Vector3.one).Y * scale / 2
+				bottom = math.min(bottom, cb)
+			end
+			lowest = math.min(lowest, bottom)
+		end
+
+		for _, ch in ipairs(spec.children or {}) do
+			local cpart, cshape = makePart(ch, (ch.size or Vector3.new(1, 1, 1)) * scale, colors)
+			cpart.Name = "Piece"
+			local crot = cshape == "Cyl" and ROTCYL or CFrame.identity
+			cpart.CFrame = logical * CFrame.new(mirrorV(ch.off, mirror) * scale) * orientOf(ch, mirror) * crot
+			cpart.Parent = model
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = part
+			w.Part1 = cpart
+			w.Parent = cpart
+		end
+	end
+
+	for _, id in ipairs(partIds) do
+		local def = Parts.byId[id]
+		if def and def.stages[stage] then
+			counts[id] = (counts[id] or 0) + 1
+			local k = counts[id]
+			if k <= def.max then
+				local ok, pieces = pcall(def.build, k)
+				if ok and pieces then
+					for _, spec in ipairs(pieces) do
+						addPiece(spec, false, 0)
+						if spec.mirror then
+							addPiece(spec, true, 0)
+						end
+					end
+				else
+					warn("Primordia: part", id, "failed to build", pieces)
+				end
+			end
+		end
+	end
+
+	-- Height of the HumanoidRootPart's bottom above the ground.
+	local footDrop = -lowest - R.Y -- how far legs reach below the body
+	local hip
+	if stage == "land" then
+		hip = math.max(0.4 * scale, footDrop + R.Y - root.Size.Y / 2)
+	else
+		hip = 0.3 * scale + (R.Y - root.Size.Y / 2)
+	end
+
+	if opts.npc then
+		local att = Instance.new("Attachment")
+		att.Name = "Align"
+		att.Parent = root
+		local ap = Instance.new("AlignPosition")
+		ap.Mode = Enum.PositionAlignmentMode.OneAttachment
+		ap.Attachment0 = att
+		ap.MaxForce = 1e7
+		ap.MaxVelocity = 12
+		ap.Responsiveness = 20
+		ap.Parent = root
+		local ao = Instance.new("AlignOrientation")
+		ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		ao.Attachment0 = att
+		ao.MaxTorque = 1e7
+		ao.Responsiveness = 10
+		ao.Parent = root
+	else
+		local hum = Instance.new("Humanoid")
+		hum.RigType = Enum.HumanoidRigType.R15
+		hum.HipHeight = hip
+		hum.RequiresNeck = false
+		hum.BreakJointsOnDeath = false
+		hum.AutomaticScalingEnabled = false
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		hum.UseJumpPower = true
+		hum.Parent = model
+	end
+
+	CollectionService:AddTag(model, Rig.TAG)
+	model:SetAttribute("Stage", stage)
+	return model, { R = R, hip = hip, footDrop = math.max(footDrop, 0), rootHalf = root.Size.Y / 2 }
+end
+
+return Rig
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000F"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">PrimordiaServer</string></Properties><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Data</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) saving. Uses a DataStore when the game is published with API access on;
+-- otherwise progress lasts for the session only.
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Config"))
+local Parts = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Parts"))
+
+local Data = {}
+Data.available = false
+
+local store
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(Config.DataStoreName)
+	end)
+	if ok then
+		store = result
+		Data.available = true
+	else
+		warn("Primordia: saving is off (" .. tostring(result) .. ")")
+	end
+end
+
+function Data.default()
+	return {
+		v = 1,
+		dna = 0,
+		earned = 0,
+		stage = "cell",
+		path = nil,
+		life = "pack",
+		parts = table.clone(Config.Defaults.cell),
+		color = { 0.35, 0.75, 0.62 },
+		unlocked = {},
+		visited = {},
+		gens = 0,
+		settings = table.clone(Config.DefaultSettings),
+	}
+end
+
+-- Fill in anything missing and drop anything invalid.
+function Data.clean(d)
+	local def = Data.default()
+	if type(d) ~= "table" then
+		return def
+	end
+	for k, v in pairs(def) do
+		if d[k] == nil or type(d[k]) ~= type(v) then
+			if not (k == "path" and (d[k] == "sea" or d[k] == "land")) then
+				d[k] = v
+			end
+		end
+	end
+	if d.stage ~= "cell" and d.stage ~= "creature" then
+		d.stage = "cell"
+	end
+	if d.stage == "creature" and d.path ~= "sea" and d.path ~= "land" then
+		d.stage = "cell"
+		d.path = nil
+	end
+	if not Config.Life[d.life] then
+		d.life = "pack"
+	end
+	local stageKey = d.stage == "cell" and "cell" or d.path
+	local parts = {}
+	for _, id in ipairs(d.parts) do
+		local p = Parts.byId[id]
+		if p and p.stages[stageKey] and #parts < Config.MaxParts then
+			parts[#parts + 1] = id
+		end
+	end
+	d.parts = parts
+	for k, v in pairs(Config.DefaultSettings) do
+		if type(d.settings[k]) ~= type(v) then
+			d.settings[k] = v
+		end
+	end
+	return d
+end
+
+function Data.load(player)
+	if not store then
+		return Data.default(), false
+	end
+	local key = "u_" .. player.UserId
+	for attempt = 1, 3 do
+		local ok, result = pcall(function()
+			return store:GetAsync(key)
+		end)
+		if ok then
+			return Data.clean(result), true
+		end
+		warn("Primordia: load failed (" .. tostring(result) .. ")")
+		if RunService:IsStudio() then
+			break
+		end
+		task.wait(attempt)
+	end
+	return Data.default(), false
+end
+
+function Data.save(player, d)
+	if not store or not d then
+		return false
+	end
+	local ok, err = pcall(function()
+		store:SetAsync("u_" .. player.UserId, d)
+	end)
+	if not ok then
+		warn("Primordia: save failed (" .. tostring(err) .. ")")
+	end
+	return ok
+end
+
+return Data
+]]></ProtectedString></Properties></Item><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">GameServer</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) server: players, spawning, eating, biting, evolving and the editor.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+
+local Shared = ReplicatedStorage:WaitForChild("Primordia")
+local Config = require(Shared:WaitForChild("Config"))
+local Parts = require(Shared:WaitForChild("Parts"))
+local Rig = require(Shared:WaitForChild("Rig"))
+local World = require(script.Parent:WaitForChild("World"))
+local Npc = require(script.Parent:WaitForChild("Npc"))
+local Data = require(script.Parent:WaitForChild("Data"))
+
+Players.CharacterAutoLoads = false
+
+Lighting.ClockTime = 14
+Lighting.Brightness = 2.2
+Lighting.Ambient = Color3.fromRGB(70, 75, 85)
+Lighting.OutdoorAmbient = Color3.fromRGB(120, 125, 135)
+Lighting.EnvironmentDiffuseScale = 0.6
+Lighting.EnvironmentSpecularScale = 0.6
+
+------------------------------------------------------------------ remotes
+local remotes = Instance.new("Folder")
+remotes.Name = "PrimordiaRemotes"
+local function re(name)
+	local r = Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = remotes
+	return r
+end
+local function rf(name)
+	local r = Instance.new("RemoteFunction")
+	r.Name = name
+	r.Parent = remotes
+	return r
+end
+local R = {
+	GetInit = rf("GetInit"),
+	StartGame = re("StartGame"),
+	MainMenu = re("MainMenu"),
+	State = re("State"),
+	Notify = re("Notify"),
+	Bite = re("Bite"),
+	Hit = re("Hit"),
+	ChoosePath = re("ChoosePath"),
+	BeginEdit = re("BeginEdit"),
+	EditPart = rf("EditPart"),
+	FinishEdit = re("FinishEdit"),
+	SaveSettings = re("SaveSettings"),
+}
+remotes.Parent = ReplicatedStorage
+
+------------------------------------------------------------------ sessions
+local sessions = {} -- [player] = session
+
+local function stageKey(data)
+	return data.stage == "cell" and "cell" or data.path
+end
+
+local function statsOf(s)
+	return Parts.stats(stageKey(s.data), s.data.parts, s.data.life, Config)
+end
+
+local function buildState(s)
+	local d = s.data
+	local key = stageKey(d)
+	local unlocked = {}
+	for id in pairs(d.unlocked) do
+		unlocked[#unlocked + 1] = id
+	end
+	local followers = #Npc.followersOf(s)
+	local life = Config.Life[d.life]
+	local level = Npc.level[key] or 0
+	return {
+		dna = d.dna,
+		earned = d.earned,
+		stage = d.stage,
+		path = d.path,
+		area = key,
+		life = d.life,
+		parts = d.parts,
+		color = d.color,
+		unlocked = unlocked,
+		gens = d.gens,
+		stats = statsOf(s),
+		canEvolve = d.stage == "cell" and d.earned >= Config.EvolveDNA,
+		evolveNeed = Config.EvolveDNA,
+		followers = followers,
+		followersMax = (d.stage == "creature" and life) and life.followers or 0,
+		level = level,
+		age = Config.Ages[Config.ageForLevel(level)],
+		biome = s.biome,
+		editing = s.editing,
+		playing = s.playing,
+		saving = Data.available,
+		settings = d.settings,
+	}
+end
+
+local function sendState(s)
+	if s.player.Parent then
+		R.State:FireClient(s.player, buildState(s))
+	end
+end
+
+local function notify(s, text, kind)
+	if s.player.Parent then
+		R.Notify:FireClient(s.player, text, kind)
+	end
+end
+
+local function save(s)
+	if s.loaded then
+		Data.save(s.player, s.data)
+	end
+end
+
+------------------------------------------------------------------ world level and ages
+local function updateLevel(areaId)
+	local top = Npc.level[areaId]
+	for _, s in pairs(sessions) do
+		if s.playing and s.area == areaId then
+			top = math.max(top, s.data.gens)
+		end
+	end
+	if top ~= Npc.level[areaId] then
+		local oldAge = Config.ageForLevel(Npc.level[areaId])
+		Npc.level[areaId] = top
+		local newAge = Config.ageForLevel(top)
+		if newAge ~= oldAge then
+			World.applyAge(areaId, newAge)
+			Npc.refreshArea(areaId)
+			for _, s in pairs(sessions) do
+				if s.playing and s.area == areaId then
+					notify(s, "The world evolves: the " .. Config.Ages[newAge] .. " begins!", "age")
+				end
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------ characters
+local function despawn(s)
+	Npc.clearFollowers(s)
+	if s.character then
+		local c = s.character
+		s.character = nil
+		s.root = nil
+		s.humanoid = nil
+		c:Destroy()
+	end
+	s.player.Character = nil
+end
+
+local function applyStats(s, healthFrac)
+	local hum = s.humanoid
+	if not hum then
+		return
+	end
+	local st = statsOf(s)
+	s.stats = st
+	hum.MaxHealth = st.hp
+	hum.Health = math.max(1, st.hp * (healthFrac or 1))
+	local key = stageKey(s.data)
+	hum.WalkSpeed = s.editing and 0 or st.speed
+	hum.JumpPower = (s.editing or key == "cell") and 0 or (key == "sea" and 40 or 38)
+end
+
+local onDied
+
+local function spawnCharacter(s, cf, healthFrac)
+	local d = s.data
+	local key = stageKey(d)
+	local color = Color3.new(d.color[1], d.color[2], d.color[3])
+	local model, info = Rig.build(key, d.parts, { color = color, name = s.player.Name })
+	s.info = info
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not cf then
+		local p = World.spawnPoint(key)
+		cf = CFrame.new(p + Vector3.new(0, info.hip + info.rootHalf + 1, 0))
+	end
+	model:PivotTo(cf)
+	local old = s.character
+	s.character = model
+	s.root = model.PrimaryPart
+	s.humanoid = hum
+	s.area = key
+	s.player.Character = model
+	model.Parent = workspace
+	if old then
+		old:Destroy()
+	end
+	applyStats(s, healthFrac)
+	hum.Died:Connect(function()
+		onDied(s, model)
+	end)
+	hum.HealthChanged:Connect(function(h)
+		if s.lastHealth and h < s.lastHealth then
+			s.lastHurt = os.clock()
+		end
+		s.lastHealth = h
+	end)
+	s.lastHealth = hum.Health
+	return model
+end
+
+local function spawnFollowers(s)
+	Npc.clearFollowers(s)
+	local life = Config.Life[s.data.life]
+	if s.data.stage ~= "creature" or not life or life.followers == 0 then
+		return
+	end
+	s.followerSlots = life.followers
+	for i = 1, life.followers do
+		Npc.spawnFollower(s, i)
+	end
+end
+
+onDied = function(s, model)
+	if s.character ~= model then
+		return
+	end
+	notify(s, "You were eaten! Back to your nest...", "die")
+	task.delay(3.5, function()
+		if s.playing and s.character == model and s.player.Parent then
+			spawnCharacter(s, nil, 1)
+			spawnFollowers(s)
+			sendState(s)
+		end
+	end)
+end
+
+-- Rebuild the character in place after an editor change.
+local function rebuild(s)
+	if not s.character or not s.root then
+		return
+	end
+	local cf = s.root.CFrame
+	local frac = s.humanoid and s.humanoid.MaxHealth > 0 and (s.humanoid.Health / s.humanoid.MaxHealth) or 1
+	local key = stageKey(s.data)
+	local oldHip = (s.info and (s.info.hip + s.info.rootHalf)) or 0
+	local _, info = Rig.build(key, s.data.parts, { color = Color3.new(1, 1, 1) })
+	local newLift = info.hip + info.rootHalf
+	cf = cf + Vector3.new(0, math.max(0, newLift - oldHip) + 0.3, 0)
+	spawnCharacter(s, cf, frac)
+end
+
+------------------------------------------------------------------ players
+local function newSession(player)
+	local s = {
+		player = player,
+		data = Data.default(),
+		loaded = false,
+		playing = false,
+		editing = false,
+		lastBite = 0,
+		lastHurt = -100,
+		lastRegen = os.clock(),
+	}
+	sessions[player] = s
+	task.spawn(function()
+		local d, ok = Data.load(player)
+		s.data = d
+		s.loaded = ok
+		s.ready = true
+	end)
+	return s
+end
+
+local function waitReady(s)
+	local t = 0
+	while not s.ready and t < 15 do
+		t += task.wait(0.1)
+	end
+end
+
+Players.PlayerAdded:Connect(newSession)
+for _, p in ipairs(Players:GetPlayers()) do
+	newSession(p)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	local s = sessions[player]
+	if s then
+		save(s)
+		despawn(s)
+		sessions[player] = nil
+	end
+end)
+
+game:BindToClose(function()
+	for _, s in pairs(sessions) do
+		save(s)
+	end
+end)
+
+R.GetInit.OnServerInvoke = function(player)
+	local s = sessions[player] or newSession(player)
+	waitReady(s)
+	local d = s.data
+	local hasSave = d.earned > 0 or d.stage ~= "cell"
+	local summary
+	if d.stage == "cell" then
+		summary = string.format("Cell  ·  %d DNA", d.dna)
+	else
+		summary = string.format("%s  ·  %s  ·  Generation %d  ·  %d DNA", Config.FishLandInfo[d.path].name, Config.Life[d.life].name, d.gens, d.dna)
+	end
+	return { hasSave = hasSave, summary = summary, settings = d.settings, saving = Data.available }
+end
+
+R.StartGame.OnServerEvent:Connect(function(player, newGame)
+	local s = sessions[player]
+	if not s or s.playing then
+		return
+	end
+	waitReady(s)
+	while not World.ready do
+		task.wait(0.2)
+	end
+	if newGame == true then
+		local settings = s.data.settings
+		s.data = Data.default()
+		s.data.settings = settings
+	end
+	s.playing = true
+	s.editing = false
+	s.biome = nil
+	spawnCharacter(s, nil, 1)
+	spawnFollowers(s)
+	updateLevel(s.area)
+	sendState(s)
+	if s.data.stage == "cell" and s.data.earned == 0 then
+		notify(s, "You are a tiny cell. Eat glowing plant bits to earn DNA!", "tip")
+	end
+end)
+
+R.MainMenu.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s or not s.playing then
+		return
+	end
+	s.playing = false
+	s.editing = false
+	despawn(s)
+	save(s)
+	sendState(s)
+end)
+
+R.SaveSettings.OnServerEvent:Connect(function(player, settings)
+	local s = sessions[player]
+	if not s or type(settings) ~= "table" then
+		return
+	end
+	for k, v in pairs(Config.DefaultSettings) do
+		if type(settings[k]) == type(v) then
+			if type(v) == "number" then
+				s.data.settings[k] = math.clamp(settings[k], 0, 200)
+			elseif type(v) == "string" then
+				if settings[k] == "Low" or settings[k] == "Medium" or settings[k] == "High" then
+					s.data.settings[k] = settings[k]
+				end
+			else
+				s.data.settings[k] = settings[k]
+			end
+		end
+	end
+end)
+
+------------------------------------------------------------------ biting
+R.Bite.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s or not s.playing or s.editing or not s.root or not s.humanoid or s.humanoid.Health <= 0 then
+		return
+	end
+	local now = os.clock()
+	if now - s.lastBite < 0.55 then
+		return
+	end
+	s.lastBite = now
+	local st = s.stats or statsOf(s)
+	local R0 = s.info and s.info.R or Vector3.new(2, 2, 2)
+	local reach = math.max(R0.X, R0.Z) + 3.5
+	local target = Npc.findTarget(s.area, s.root.Position, s.root.CFrame.LookVector, reach)
+	if not target then
+		return
+	end
+	local dmg = st.bite * Random.new():NextNumber(0.9, 1.1)
+	s.lastTarget = target
+	local pos = target.root.Position
+	local killed, dealt = Npc.damage(target, dmg, player, st.poison)
+	R.Hit:FireClient(player, pos + Vector3.new(0, target.R.Y + 1, 0), math.floor((dealt or dmg) + 0.5), killed)
+end)
+
+Npc.onKill = function(killer, npc)
+	if typeof(killer) ~= "Instance" or not killer:IsA("Player") then
+		return
+	end
+	local s = sessions[killer]
+	if not s then
+		return
+	end
+	local bonus = math.floor(npc.reward * 0.5)
+	s.data.dna += bonus
+	s.data.earned += bonus
+	notify(s, "+" .. bonus .. " DNA  ·  " .. npc.tpl.name .. " defeated", "kill")
+	sendState(s)
+end
+
+Npc.onPlayerHit = function(player, damage, npc)
+	local s = sessions[player]
+	if not s or not s.humanoid or s.humanoid.Health <= 0 or s.editing then
+		return
+	end
+	local st = s.stats or statsOf(s)
+	s.humanoid:TakeDamage(damage * (1 - st.def))
+	s.lastHurt = os.clock()
+	if not s.lastTarget or s.lastTarget.dead then
+		s.lastTarget = npc
+	end
+	-- Spines and spikes hurt whatever bites you.
+	if st.def > 0.05 then
+		Npc.damage(npc, st.bite * st.def, player)
+	end
+end
+
+Npc.getPlayers = function(areaId)
+	local out = {}
+	for _, s in pairs(sessions) do
+		if s.playing and not s.editing and s.area == areaId and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
+			out[#out + 1] = { player = s.player, root = s.root, R = s.info and math.max(s.info.R.X, s.info.R.Z) or 2, session = s }
+		end
+	end
+	return out
+end
+
+------------------------------------------------------------------ evolving out of the cell stage
+R.ChoosePath.OnServerEvent:Connect(function(player, path, life)
+	local s = sessions[player]
+	if not s or not s.playing then
+		return
+	end
+	local d = s.data
+	if d.stage ~= "cell" or d.earned < Config.EvolveDNA then
+		return
+	end
+	if path ~= "sea" and path ~= "land" then
+		return
+	end
+	if not Config.Life[life] then
+		life = "pack"
+	end
+	d.stage = "creature"
+	d.path = path
+	d.life = life
+	d.parts = table.clone(Config.Defaults[path])
+	d.gens += 1
+	s.editing = false
+	s.biome = nil
+	spawnCharacter(s, nil, 1)
+	spawnFollowers(s)
+	updateLevel(path)
+	sendState(s)
+	notify(s, path == "sea" and "You are a fish now! Hold Space to swim up." or "You crawled onto land!", "evolve")
+	save(s)
+end)
+
+------------------------------------------------------------------ editor
+R.BeginEdit.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s or not s.playing or not s.humanoid or s.humanoid.Health <= 0 then
+		return
+	end
+	s.editing = true
+	s.editChanged = false
+	s.editTouched = false
+	s.humanoid.WalkSpeed = 0
+	s.humanoid.JumpPower = 0
+	sendState(s)
+end)
+
+R.EditPart.OnServerInvoke = function(player, action, arg)
+	local s = sessions[player]
+	if not s or not s.editing then
+		return false, "Open the editor first."
+	end
+	local d = s.data
+	local key = stageKey(d)
+	if action == "add" then
+		local def = Parts.byId[arg]
+		if not def or not def.stages[key] then
+			return false, "That part doesn't fit this creature."
+		end
+		if def.biome and not d.unlocked[def.id] then
+			return false, "Find this part in its biome first."
+		end
+		if Parts.count(d.parts, def.id) >= def.max then
+			return false, "You already have the most of this part."
+		end
+		if #d.parts >= Config.MaxParts and def.cat ~= "Mouth" then
+			return false, "Your creature can't hold more parts."
+		end
+		if d.dna < def.cost then
+			return false, "Not enough DNA."
+		end
+		d.dna -= def.cost
+		if def.cat == "Mouth" then
+			for i = #d.parts, 1, -1 do
+				local p = Parts.byId[d.parts[i]]
+				if p and p.cat == "Mouth" then
+					table.remove(d.parts, i)
+				end
+			end
+		end
+		table.insert(d.parts, def.id)
+	elseif action == "remove" then
+		local idx = table.find(d.parts, arg)
+		if not idx then
+			return false, "You don't have that part."
+		end
+		local def = Parts.byId[arg]
+		if def and def.cat == "Mouth" then
+			return false, "Pick another mouth instead of removing it."
+		end
+		table.remove(d.parts, idx)
+		if def then
+			d.dna += math.floor(def.cost / 2)
+		end
+	elseif action == "color" then
+		if type(arg) ~= "table" or #arg ~= 3 then
+			return false, "Bad color."
+		end
+		d.color = { math.clamp(tonumber(arg[1]) or 0, 0, 1), math.clamp(tonumber(arg[2]) or 0, 0, 1), math.clamp(tonumber(arg[3]) or 0, 0, 1) }
+	elseif action == "life" then
+		if d.stage ~= "creature" or not Config.Life[arg] then
+			return false, "You can choose this after the cell stage."
+		end
+		d.life = arg
+	else
+		return false, "Unknown action."
+	end
+	s.editTouched = true
+	-- A new color alone is not a new generation.
+	if action ~= "color" then
+		s.editChanged = true
+	end
+	rebuild(s)
+	sendState(s)
+	return true, buildState(s)
+end
+
+R.FinishEdit.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s or not s.editing then
+		return
+	end
+	s.editing = false
+	if s.editChanged then
+		s.data.gens += 1
+		notify(s, "Generation " .. s.data.gens .. "! Other creatures evolve with you.", "gen")
+		updateLevel(s.area)
+	end
+	if s.editTouched then
+		spawnFollowers(s)
+	end
+	applyStats(s, s.humanoid and s.humanoid.MaxHealth > 0 and s.humanoid.Health / s.humanoid.MaxHealth or 1)
+	sendState(s)
+	save(s)
+end)
+
+------------------------------------------------------------------ loops
+-- Eating, biomes, healing and water checks.
+local lastSlow = 0
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	for _, s in pairs(sessions) do
+		if s.playing and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
+			local pos = s.root.Position
+			local st = s.stats or statsOf(s)
+			local reach = (s.info and math.max(s.info.R.X, s.info.R.Y, s.info.R.Z) or 2) + 1.6
+			local list = World.food[s.area]
+			for i = #list, 1, -1 do
+				local f = list[i]
+				if not f.gone and (f.pos - pos).Magnitude < reach then
+					local ok = st.diet == "omni" or (st.diet == "herb" and f.kind == "plant") or (st.diet == "carn" and f.kind == "meat")
+					if ok then
+						local v = f.value
+						if st.diet == "omni" then
+							v = math.max(1, math.floor(v * 0.75))
+						end
+						s.data.dna += v
+						s.data.earned += v
+						s.humanoid.Health = math.min(s.humanoid.MaxHealth, s.humanoid.Health + v * 2)
+						World.removeFood(f)
+						notify(s, "+" .. v, "eat")
+						s.dirty = true
+					elseif not s.dietHint or now - s.dietHint > 8 then
+						s.dietHint = now
+						notify(s, f.kind == "meat" and "Your mouth can't eat meat. Try a Jaw or a Beak in the editor." or "Your mouth can't eat plants. Try a Filter Mouth or a Beak.", "tip")
+					end
+				end
+			end
+		end
+	end
+	if now - lastSlow < 0.5 then
+		return
+	end
+	local dt = now - lastSlow
+	lastSlow = now
+	for _, s in pairs(sessions) do
+		if s.playing and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
+			local pos = s.root.Position
+			local st = s.stats or statsOf(s)
+			-- Biome changes and unlocks.
+			local b = Config.biomeAt(s.area, pos)
+			if b and b.id ~= s.biome then
+				s.biome = b.id
+				if not s.data.visited[b.id] then
+					s.data.visited[b.id] = true
+					s.data.unlocked[b.part] = true
+					local pdef = Parts.byId[b.part]
+					notify(s, "Discovered " .. b.name .. "! New part: " .. (pdef and pdef.name or b.part), "unlock")
+				end
+				s.dirty = true
+			end
+			-- Healing when out of danger.
+			if now - (s.lastHurt or 0) > 4 and s.humanoid.Health < s.humanoid.MaxHealth then
+				s.humanoid.Health = math.min(s.humanoid.MaxHealth, s.humanoid.Health + st.regen * dt * 2)
+			end
+			-- Fish are slow out of water, land animals in it.
+			if not s.editing and s.area ~= "cell" then
+				local wet = World.inWater(pos)
+				local speed = st.speed
+				if s.area == "sea" and not wet then
+					speed = 5
+				elseif s.area == "land" and wet then
+					speed = st.speed * 0.6 + st.swim
+				end
+				s.humanoid.WalkSpeed = speed
+			end
+			-- Followers that fell come back after a while.
+			if s.data.stage == "creature" then
+				local life = Config.Life[s.data.life]
+				if life and life.followers > 0 then
+					local have = Npc.followersOf(s)
+					if #have < life.followers then
+						s.followerTimer = (s.followerTimer or 0) + dt
+						if s.followerTimer > (s.data.life == "hive" and 12 or 20) then
+							s.followerTimer = 0
+							local used = {}
+							for _, f in ipairs(have) do
+								used[f.slot] = true
+							end
+							for i = 1, life.followers do
+								if not used[i] then
+									Npc.spawnFollower(s, i)
+									notify(s, s.data.life == "hive" and "A new worker hatched." or "A packmate rejoined you.", "tip")
+									break
+								end
+							end
+							s.dirty = true
+						end
+					end
+					if s.followerCount ~= #have then
+						s.followerCount = #have
+						s.dirty = true
+					end
+				end
+			end
+			if s.dirty then
+				s.dirty = false
+				sendState(s)
+			end
+		end
+	end
+end)
+
+-- Creature AI and plant regrowth.
+task.spawn(function()
+	World.generate()
+	Npc.populate()
+	local last = os.clock()
+	local plantTimer = 0
+	while true do
+		task.wait(0.2)
+		local now = os.clock()
+		local dt = now - last
+		last = now
+		local ok, err = pcall(Npc.step, dt)
+		if not ok then
+			warn("Primordia AI:", err)
+		end
+		plantTimer += dt
+		if plantTimer > 4 then
+			plantTimer = 0
+			World.refillPlants()
+		end
+	end
+end)
+
+-- Autosave.
+task.spawn(function()
+	while true do
+		task.wait(90)
+		for _, s in pairs(sessions) do
+			if s.playing then
+				save(s)
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Npc</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) computer creatures: wild animals and your pack or hive followers.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Primordia")
+local Config = require(Shared:WaitForChild("Config"))
+local Rig = require(Shared:WaitForChild("Rig"))
+local Parts = require(Shared:WaitForChild("Parts"))
+local World = require(script.Parent:WaitForChild("World"))
+
+local Npc = {}
+Npc.all = {}
+Npc.level = { cell = 0, sea = 0, land = 0 }
+Npc.onKill = nil -- function(killerPlayer, npc)
+Npc.onPlayerHit = nil -- function(player, damage, npc)
+Npc.getPlayers = nil -- function(areaId) -> list of {player, root, humanoid, session}
+
+local rng = Random.new()
+local folder
+
+local COUNTS = { cell = 16, sea = 18, land = 20 }
+
+local TEMPLATES = {
+	cell = {
+		{ name = "Drifter", parts = { "filter_mouth", "cilia", "eyes" }, color = Color3.fromRGB(120, 200, 140), hp = 16, bite = 2, speed = 7, aggressive = false, reward = 6, scale = 0.8 },
+		{ name = "Snapper", parts = { "jaw_mouth", "flagellum", "spike", "eyes" }, color = Color3.fromRGB(220, 90, 80), hp = 22, bite = 4, speed = 9, aggressive = true, reward = 10, scale = 0.9 },
+		{ name = "Spineball", parts = { "filter_mouth", "spike", "spike", "spike", "shell_plate" }, color = Color3.fromRGB(210, 170, 80), hp = 32, bite = 3, speed = 5, aggressive = false, reward = 12, scale = 1.05 },
+		{ name = "Glowmite", parts = { "proboscis", "glow_spots", "flagellum", "eyes" }, color = Color3.fromRGB(90, 110, 220), hp = 24, bite = 4, speed = 10, aggressive = true, reward = 12, scale = 0.85, biome = "glow" },
+		{ name = "Murk Leech", parts = { "proboscis", "toxin_sac", "cilia" }, color = Color3.fromRGB(110, 140, 50), hp = 26, bite = 5, speed = 8, aggressive = true, reward = 12, scale = 0.9, biome = "murk" },
+	},
+	sea = {
+		{ name = "Minnow", parts = { "gill_filter", "tail_fin", "side_fins", "eyes" }, color = Color3.fromRGB(150, 190, 230), hp = 25, bite = 3, speed = 12, aggressive = false, reward = 8, scale = 0.6 },
+		{ name = "Reef Grazer", parts = { "gill_filter", "tail_fin", "dorsal_fin", "eyes" }, color = Color3.fromRGB(255, 170, 70), hp = 50, bite = 5, speed = 9, aggressive = false, reward = 14, scale = 0.9, biome = "reef" },
+		{ name = "Barracuda", parts = { "fish_jaws", "tail_fin", "side_fins", "eyes" }, color = Color3.fromRGB(120, 140, 150), hp = 55, bite = 9, speed = 14, aggressive = true, reward = 18, scale = 1.0 },
+		{ name = "Shellback", parts = { "snout_beak", "scales", "scales", "side_fins", "eyes" }, color = Color3.fromRGB(110, 150, 90), hp = 90, bite = 6, speed = 6, aggressive = false, reward = 20, scale = 1.2 },
+		{ name = "Abyss Angler", parts = { "fish_jaws", "angler_lure", "tail_fin", "eyes" }, color = Color3.fromRGB(50, 50, 80), hp = 80, bite = 13, speed = 10, aggressive = true, reward = 26, scale = 1.2, biome = "abyss" },
+		{ name = "Ice Eel", parts = { "fish_jaws", "frost_fins", "tail_fin" }, color = Color3.fromRGB(170, 210, 240), hp = 70, bite = 11, speed = 12, aggressive = true, reward = 22, scale = 1.0, biome = "frozen" },
+	},
+	land = {
+		{ name = "Hopper", parts = { "grazer_muzzle", "legs", "ears", "eyes" }, color = Color3.fromRGB(200, 170, 120), hp = 35, bite = 3, speed = 13, aggressive = false, reward = 10, scale = 0.6 },
+		{ name = "Grazer", parts = { "grazer_muzzle", "legs", "legs", "tail", "eyes" }, color = Color3.fromRGB(150, 120, 90), hp = 90, bite = 6, speed = 9, aggressive = false, reward = 20, scale = 1.15 },
+		{ name = "Raptor", parts = { "land_jaws", "legs", "tail", "claw_arms", "eyes" }, color = Color3.fromRGB(120, 150, 80), hp = 70, bite = 11, speed = 14, aggressive = true, reward = 24, scale = 0.95 },
+		{ name = "Tortoise", parts = { "land_beak", "legs", "legs", "back_plates", "back_plates" }, color = Color3.fromRGB(110, 130, 90), hp = 130, bite = 7, speed = 5, aggressive = false, reward = 26, scale = 1.2 },
+		{ name = "Jungle Stalker", parts = { "land_jaws", "legs", "legs", "vine_tail", "eyes" }, color = Color3.fromRGB(60, 90, 50), hp = 90, bite = 14, speed = 15, aggressive = true, reward = 30, scale = 1.0, biome = "jungle" },
+		{ name = "Magma Beast", parts = { "land_jaws", "legs", "legs", "magma_plates", "horns" }, color = Color3.fromRGB(70, 45, 40), hp = 150, bite = 16, speed = 8, aggressive = true, reward = 40, scale = 1.3, biome = "volcano" },
+	},
+}
+
+local BONUS = {
+	cell = { "spike", "shell_plate", "cilia", "flagellum" },
+	sea = { "spines", "scales", "side_fins", "dorsal_fin" },
+	land = { "horns", "back_plates", "land_spikes", "tail" },
+}
+
+local function ensureFolder()
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Creatures"
+		folder.Parent = workspace
+	end
+	return folder
+end
+
+local function healthBar(npc)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Bar"
+	bb.Size = UDim2.fromOffset(110, 26)
+	bb.StudsOffset = Vector3.new(0, npc.R.Y + 2, 0)
+	bb.MaxDistance = 70
+	bb.Adornee = npc.root
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Size = UDim2.new(1, 0, 0, 14)
+	name.Font = Enum.Font.GothamBold
+	name.TextSize = 12
+	name.TextColor3 = npc.owner and Color3.fromRGB(150, 230, 255) or (npc.aggressive and Color3.fromRGB(255, 150, 140) or Color3.new(1, 1, 1))
+	name.TextStrokeTransparency = 0.5
+	name.Text = npc.label
+	name.Parent = bb
+	local back = Instance.new("Frame")
+	back.Position = UDim2.fromOffset(15, 17)
+	back.Size = UDim2.new(1, -30, 0, 6)
+	back.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	back.BorderSizePixel = 0
+	back.Parent = bb
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = npc.owner and Color3.fromRGB(90, 200, 255) or Color3.fromRGB(110, 220, 90)
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	bb.Parent = npc.root
+	npc.fill = fill
+end
+
+local function updateBar(npc)
+	if npc.fill then
+		npc.fill.Size = UDim2.fromScale(math.clamp(npc.hp / npc.maxHp, 0, 1), 1)
+	end
+end
+
+local function heightFor(npc, x, z, y)
+	local area = Config.Areas[npc.area]
+	local g = World.groundAt(x, z, (npc.area == "sea") and 10 or 160)
+	if not g then
+		return nil
+	end
+	local lift = npc.info.hip + npc.info.rootHalf
+	if npc.area == "sea" then
+		local lo = g + lift + 0.5
+		local hi = area.surfaceY - npc.R.Y - 2
+		if hi < lo then
+			return nil
+		end
+		return math.clamp(y or lo + 4, lo, hi), g
+	end
+	return g + lift, g
+end
+
+-- Create a creature. opts: area, tpl (template), level, pos, owner, ownerSession, stats override, label
+function Npc.spawn(opts)
+	local tpl = opts.tpl
+	local level = opts.level or 0
+	local parts = table.clone(tpl.parts)
+	if not opts.owner then
+		local pool = BONUS[opts.area]
+		for i = 1, math.floor(level / 3) do
+			table.insert(parts, pool[((i - 1) % #pool) + 1])
+		end
+	end
+	local scale = (tpl.scale or 1) * (opts.owner and 1 or (1 + 0.03 * level))
+	local model, info = Rig.build(opts.area, parts, { color = tpl.color, scale = scale, npc = true, name = tpl.name })
+	local mult = opts.owner and 1 or (1 + 0.15 * level)
+	local npc = {
+		model = model,
+		root = model.PrimaryPart,
+		ap = model.PrimaryPart:FindFirstChildOfClass("AlignPosition"),
+		ao = model.PrimaryPart:FindFirstChildOfClass("AlignOrientation"),
+		info = info,
+		R = info.R,
+		area = opts.area,
+		tpl = tpl,
+		label = opts.label or (level > 0 and (tpl.name .. "  Lv " .. level) or tpl.name),
+		maxHp = math.floor(tpl.hp * mult),
+		bite = tpl.bite * (opts.owner and 1 or (1 + 0.12 * level)),
+		speed = tpl.speed,
+		def = tpl.def or 0,
+		poisonDps = tpl.poison or 0,
+		aggressive = tpl.aggressive,
+		reward = math.floor((tpl.reward or 10) * (1 + 0.1 * level)),
+		owner = opts.owner,
+		ownerSession = opts.ownerSession,
+		slot = opts.slot or 0,
+		lastAttack = 0,
+		lastHurt = -100,
+		nextWander = 0,
+		poisonUntil = 0,
+		poisonAmt = 0,
+	}
+	npc.hp = npc.maxHp
+	local pos = opts.pos
+	local y = heightFor(npc, pos.X, pos.Z, pos.Y)
+	if not y then
+		model:Destroy()
+		return nil
+	end
+	pos = Vector3.new(pos.X, y, pos.Z)
+	npc.home = pos
+	npc.goal = pos
+	model:PivotTo(CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+	npc.ap.Position = pos
+	npc.ao.CFrame = model:GetPivot().Rotation
+	npc.ap.MaxVelocity = npc.speed
+	model:SetAttribute("Npc", true)
+	if npc.owner then
+		model:SetAttribute("Owner", npc.owner.UserId)
+	end
+	healthBar(npc)
+	model.Parent = ensureFolder()
+	pcall(function()
+		npc.root:SetNetworkOwner(nil)
+	end)
+	table.insert(Npc.all, npc)
+	return npc
+end
+
+local function pickTemplate(areaId)
+	local list = TEMPLATES[areaId]
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function spawnWild(areaId)
+	local area = Config.Areas[areaId]
+	local tpl = pickTemplate(areaId)
+	for _ = 1, 10 do
+		local bi = rng:NextInteger(1, #area.biomes)
+		if tpl.biome then
+			for i, b in ipairs(area.biomes) do
+				if b.id == tpl.biome then
+					bi = i
+				end
+			end
+		end
+		local p = Config.randomInBiome(area, bi, 0.2, 0.85, rng)
+		local g = World.groundAt(p.X, p.Z)
+		if g and (areaId ~= "land" or g > 1.5) then
+			local y = areaId == "sea" and rng:NextNumber(g + 4, area.surfaceY - 6) or g
+			return Npc.spawn({ area = areaId, tpl = tpl, level = Npc.level[areaId], pos = Vector3.new(p.X, y, p.Z) })
+		end
+	end
+	return nil
+end
+
+function Npc.populate()
+	for areaId, n in pairs(COUNTS) do
+		for _ = 1, n do
+			spawnWild(areaId)
+		end
+		task.wait()
+	end
+end
+
+function Npc.remove(npc)
+	if npc.removed then
+		return
+	end
+	npc.removed = true
+	npc.dead = true
+	local i = table.find(Npc.all, npc)
+	if i then
+		table.remove(Npc.all, i)
+	end
+	if npc.model then
+		npc.model:Destroy()
+	end
+end
+
+-- Replace every wild creature in an area, so a new age shows up at once.
+function Npc.refreshArea(areaId)
+	for i = #Npc.all, 1, -1 do
+		local npc = Npc.all[i]
+		if npc.area == areaId and not npc.owner then
+			Npc.remove(npc)
+		end
+	end
+	for _ = 1, COUNTS[areaId] do
+		spawnWild(areaId)
+	end
+end
+
+local function die(npc, killer)
+	if npc.dead then
+		return
+	end
+	npc.dead = true
+	local pos = npc.root.Position
+	if not npc.owner then
+		local chunks = rng:NextInteger(2, 3)
+		for c = 1, chunks do
+			local off = Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
+			local p = pos + off
+			if npc.area ~= "sea" then
+				local g = World.groundAt(p.X, p.Z)
+				if g then
+					p = Vector3.new(p.X, g + 1, p.Z)
+				end
+			end
+			World.spawnFood(npc.area, "meat", p, math.max(2, math.floor(npc.reward / chunks)))
+		end
+		if Npc.onKill then
+			Npc.onKill(killer, npc)
+		end
+		local areaId = npc.area
+		task.delay(rng:NextNumber(10, 20), function()
+			spawnWild(areaId)
+		end)
+	end
+	Npc.remove(npc)
+end
+
+function Npc.damage(npc, amount, attacker, poisonDps)
+	if npc.dead then
+		return false
+	end
+	local dmg = amount * (1 - (npc.def or 0))
+	npc.hp -= dmg
+	npc.lastHurt = os.clock()
+	npc.attacker = attacker
+	if poisonDps and poisonDps > 0 then
+		npc.poisonAmt = poisonDps
+		npc.poisonUntil = os.clock() + 4
+	end
+	updateBar(npc)
+	if npc.hp <= 0 then
+		die(npc, attacker)
+		return true, dmg
+	end
+	return false, dmg
+end
+
+-- The closest wild creature in front of a player, for biting.
+function Npc.findTarget(areaId, pos, look, reach)
+	local best, bestScore
+	for _, npc in ipairs(Npc.all) do
+		if npc.area == areaId and not npc.owner and not npc.dead then
+			local d = npc.root.Position - pos
+			local dist = d.Magnitude - math.max(npc.R.X, npc.R.Z)
+			if dist <= reach then
+				local facing = d.Magnitude > 0.01 and look:Dot(d.Unit) or 1
+				if facing > -0.2 then
+					local score = dist - facing * 3
+					if not bestScore or score < bestScore then
+						best, bestScore = npc, score
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function moveToward(npc, goal, speed)
+	local pos = npc.root.Position
+	local d = goal - pos
+	if npc.area ~= "sea" then
+		d = Vector3.new(d.X, 0, d.Z)
+	end
+	local dist = d.Magnitude
+	local nextPos = pos
+	if dist > 0.6 then
+		nextPos = pos + d.Unit * math.min(dist, speed * 0.6)
+	end
+	local area = Config.Areas[npc.area]
+	local fromC = Vector2.new(nextPos.X - area.center.X, nextPos.Z - area.center.Z)
+	local limit = area.radius - 20
+	if fromC.Magnitude > limit then
+		local f = fromC.Unit * limit
+		nextPos = Vector3.new(area.center.X + f.X, nextPos.Y, area.center.Z + f.Y)
+	end
+	local y, g = heightFor(npc, nextPos.X, nextPos.Z, nextPos.Y)
+	if not y or (npc.area == "land" and g < 0.5 and not npc.owner) then
+		npc.nextWander = 0
+		npc.ap.Position = pos
+		return false
+	end
+	nextPos = Vector3.new(nextPos.X, y, nextPos.Z)
+	npc.ap.MaxVelocity = speed
+	npc.ap.Position = nextPos
+	local flat = Vector3.new(d.X, 0, d.Z)
+	if flat.Magnitude > 0.3 then
+		npc.ao.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit)
+	end
+	return true
+end
+
+local function hitPlayer(npc, target)
+	if Npc.onPlayerHit then
+		Npc.onPlayerHit(target.player, npc.bite, npc)
+	end
+end
+
+-- One AI step for every creature. dt is the time since the last step.
+function Npc.step(dt)
+	local now = os.clock()
+	local playersByArea = {}
+	for _, areaId in ipairs({ "cell", "sea", "land" }) do
+		playersByArea[areaId] = Npc.getPlayers and Npc.getPlayers(areaId) or {}
+	end
+	for i = #Npc.all, 1, -1 do
+		local npc = Npc.all[i]
+		if npc and not npc.dead then
+			if not npc.root.Parent then
+				Npc.remove(npc)
+				continue
+			end
+			if npc.poisonUntil > now then
+				Npc.damage(npc, npc.poisonAmt * dt, npc.attacker)
+				if npc.dead then
+					continue
+				end
+			end
+			local players = playersByArea[npc.area]
+			local pos = npc.root.Position
+			local reach = math.max(npc.R.X, npc.R.Z) + 2.5
+
+			if npc.owner then
+				-- A follower: stay near the leader and fight what the leader fights.
+				local s = npc.ownerSession
+				local leader = s and s.root
+				if not leader or not leader.Parent or s.area ~= npc.area then
+					continue
+				end
+				local lp = leader.Position
+				if (lp - pos).Magnitude > 90 then
+					local y = heightFor(npc, lp.X + 4, lp.Z + 4, lp.Y)
+					if y then
+						npc.model:PivotTo(CFrame.new(lp.X + 4, y, lp.Z + 4))
+						npc.ap.Position = Vector3.new(lp.X + 4, y, lp.Z + 4)
+					end
+					continue
+				end
+				local target = s.lastTarget
+				if target and (target.dead or (target.root.Position - lp).Magnitude > 50) then
+					s.lastTarget = nil
+					target = nil
+				end
+				if not target then
+					-- Defend the leader from anything hunting them.
+					for _, other in ipairs(Npc.all) do
+						if not other.owner and not other.dead and other.area == npc.area and other.aggressive and other.chasing == s.player
+							and (other.root.Position - lp).Magnitude < 30 then
+							target = other
+							break
+						end
+					end
+				end
+				if target then
+					local tp = target.root.Position
+					local dist = (tp - pos).Magnitude - math.max(target.R.X, target.R.Z)
+					-- Each follower comes in from its own side, so they don't stack up.
+					local side = npc.slot / math.max(1, s.followerSlots or 1) * math.pi * 2
+					tp += Vector3.new(math.cos(side), 0, math.sin(side)) * (math.max(target.R.X, target.R.Z) + 1)
+					if dist <= reach then
+						if now - npc.lastAttack > 1.1 then
+							npc.lastAttack = now
+							local killed = Npc.damage(target, npc.bite, s.player, npc.poisonDps)
+							if killed and s.player and Npc.onKill then
+								-- reward handled in die()
+							end
+						end
+						moveToward(npc, tp, npc.speed * 0.3)
+					else
+						moveToward(npc, tp, npc.speed * 1.15)
+					end
+				else
+					local n = math.max(1, s.followerSlots or 1)
+					local a = (npc.slot / n) * math.pi * 2 + math.pi
+					local back = leader.CFrame.LookVector * -1
+					local spot = lp + back * 6 + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + math.max(npc.R.X, npc.R.Z))
+					if npc.area == "sea" then
+						spot = Vector3.new(spot.X, lp.Y + math.sin(a) * 2, spot.Z)
+					end
+					local far = (spot - pos).Magnitude
+					if far > 2 then
+						moveToward(npc, spot, math.min(npc.speed * 1.4, far * 2 + 4))
+					else
+						npc.ap.Position = pos
+					end
+				end
+			else
+				if #players == 0 then
+					continue
+				end
+				-- Look for something to chase or run from.
+				local target, tdist
+				for _, t in ipairs(players) do
+					local d = (t.root.Position - pos).Magnitude
+					if d < 34 and (not tdist or d < tdist) then
+						target, tdist = t, d
+					end
+				end
+				npc.chasing = nil
+				local fleeing = not npc.aggressive and (now - npc.lastHurt) < 5 and npc.attacker
+				if npc.aggressive and target and (npc.home - pos).Magnitude < 90 then
+					npc.chasing = target.player
+					local tp = target.root.Position
+					local dist = tdist - math.max(target.R or 2, 2)
+					if dist <= reach then
+						if now - npc.lastAttack > 1.3 then
+							npc.lastAttack = now
+							hitPlayer(npc, target)
+						end
+						moveToward(npc, tp, npc.speed * 0.3)
+					else
+						moveToward(npc, tp, npc.speed)
+					end
+				elseif fleeing and target then
+					local away = pos - target.root.Position
+					away = Vector3.new(away.X, 0, away.Z)
+					if away.Magnitude < 0.1 then
+						away = Vector3.new(1, 0, 0)
+					end
+					moveToward(npc, pos + away.Unit * 20, npc.speed * 1.2)
+				else
+					if now > npc.nextWander or (npc.goal - pos).Magnitude < 2 then
+						npc.nextWander = now + rng:NextNumber(3, 8)
+						local ang = rng:NextNumber(0, math.pi * 2)
+						local r = rng:NextNumber(8, 30)
+						local gy = npc.area == "sea" and (npc.home.Y + rng:NextNumber(-8, 8)) or npc.home.Y
+						npc.goal = npc.home + Vector3.new(math.cos(ang) * r, gy - npc.home.Y, math.sin(ang) * r)
+					end
+					moveToward(npc, npc.goal, npc.speed * 0.5)
+				end
+			end
+		end
+	end
+end
+
+-- Followers for a pack or hive player. Builds them from the player's own design.
+function Npc.spawnFollower(session, slot)
+	local data = session.data
+	local life = Config.Life[data.life]
+	if not life or life.followers == 0 or not session.root then
+		return nil
+	end
+	local stage = data.path
+	local stats = Parts.stats(stage, data.parts, data.life, Config)
+	local tpl = {
+		name = data.life == "hive" and "Worker" or "Packmate",
+		parts = data.parts,
+		color = Color3.new(data.color[1], data.color[2], data.color[3]),
+		hp = math.max(10, stats.hp * life.fstat),
+		bite = math.max(2, stats.bite * life.fstat * (data.life == "hive" and 1.3 or 1)),
+		speed = stats.speed + 2,
+		def = stats.def * 0.5,
+		poison = stats.poison * life.fstat,
+		aggressive = true,
+		scale = life.fscale,
+	}
+	local p = session.root.Position + Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5))
+	local npc = Npc.spawn({ area = stage, tpl = tpl, pos = p, owner = session.player, ownerSession = session, slot = slot,
+		label = session.player.DisplayName .. "'s " .. tpl.name })
+	return npc
+end
+
+function Npc.clearFollowers(session)
+	for i = #Npc.all, 1, -1 do
+		local npc = Npc.all[i]
+		if npc.ownerSession == session then
+			Npc.remove(npc)
+		end
+	end
+end
+
+function Npc.followersOf(session)
+	local out = {}
+	for _, npc in ipairs(Npc.all) do
+		if npc.ownerSession == session and not npc.dead then
+			out[#out + 1] = npc
+		end
+	end
+	return out
+end
+
+-- Enemies sometimes go for followers too.
+function Npc.hitFollowerNear(npc, pos)
+	for _, f in ipairs(Npc.all) do
+		if f.owner and not f.dead and f.area == npc.area and (f.root.Position - pos).Magnitude < 8 then
+			Npc.damage(f, npc.bite * 0.7, nil)
+			return true
+		end
+	end
+	return false
+end
+
+return Npc
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">World</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) world: terrain for the pond, the sea and the island, scenery, food and ages.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Config"))
+
+local World = {}
+World.ready = false
+World.food = { cell = {}, sea = {}, land = {} }
+World.age = { cell = 1, sea = 1, land = 1 }
+
+local terrain = workspace.Terrain
+local rng = Random.new(20261215)
+local SEED = 7.31
+
+local folder, propsFolder, foodFolder
+
+local function smooth(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function noise(x, z, f)
+	return math.noise(x * f + SEED, z * f - SEED, 0.5)
+end
+
+-- A biome value blended with its neighbours near the slice edges.
+local function blended(area, x, z, key)
+	local i, f, d = Config.sector(area, x, z)
+	local n = #area.biomes
+	local cur = area.biomes[i][key] or 0
+	if f < 0.2 then
+		local other = area.biomes[(i - 2) % n + 1][key] or 0
+		local w = 0.5 - 0.5 * smooth(f / 0.2)
+		return cur * (1 - w) + other * w, i, d
+	elseif f > 0.8 then
+		local other = area.biomes[i % n + 1][key] or 0
+		local w = 0.5 - 0.5 * smooth((1 - f) / 0.2)
+		return cur * (1 - w) + other * w, i, d
+	end
+	return cur, i, d
+end
+
+------------------------------------------------------------------ height samplers
+-- Each returns ground height, ground material and water height (or nil).
+local samplers = {}
+
+samplers.cell = function(x, z)
+	local area = Config.Areas.cell
+	local h, i, d = blended(area, x, z, "height")
+	local rough = blended(area, x, z, "rough")
+	local g = h + noise(x, z, 0.03) * rough + noise(x, z, 0.11) * 0.6
+	local mat = area.biomes[i].mat
+	local r = area.radius
+	if d > r - 18 then
+		local t = smooth((d - (r - 18)) / 26)
+		g = g + t * 36 + noise(x, z, 0.08) * 4 * t
+		if t > 0.3 then
+			mat = Enum.Material.Rock
+		end
+	end
+	return g, mat, nil
+end
+
+samplers.sea = function(x, z)
+	local area = Config.Areas.sea
+	local depth, i, d = blended(area, x, z, "depth")
+	local rough = blended(area, x, z, "rough")
+	local b = area.biomes[i]
+	local g = -depth + noise(x, z, 0.02) * rough + noise(x, z, 0.09) * 2
+	if b.id == "abyss" then
+		g -= smooth((d - 80) / 120) * 12
+	end
+	local mat = b.mat
+	-- Shallow sandy middle where you arrive.
+	if d < 60 then
+		local t = smooth((60 - d) / 40)
+		g = g * (1 - t) + (-22 + noise(x, z, 0.05) * 3) * t
+		if t > 0.5 then
+			mat = Enum.Material.Sand
+		end
+	end
+	local r = area.radius
+	if d > r - 30 then
+		local t = smooth((d - (r - 30)) / 40)
+		g = g * (1 - t) + (8 + noise(x, z, 0.05) * 6) * t
+		if t > 0.4 then
+			mat = Enum.Material.Rock
+		end
+	end
+	if b.id == "firevents" and noise(x, z, 0.07) > 0.35 then
+		mat = Enum.Material.CrackedLava
+	end
+	return g, mat, area.surfaceY
+end
+
+local volcanoPeak
+samplers.land = function(x, z)
+	local area = Config.Areas.land
+	local h, i, d = blended(area, x, z, "height")
+	local rough = blended(area, x, z, "rough")
+	local b = area.biomes[i]
+	local g = 3 + h + noise(x, z, 0.012) * rough * 1.6 + noise(x, z, 0.05) * rough * 0.35
+	local mat = b.mat
+	if volcanoPeak then
+		local dv = Vector2.new(x - volcanoPeak.X, z - volcanoPeak.Z).Magnitude
+		if dv < 90 then
+			local cone = (1 - dv / 90) ^ 1.4 * 70
+			if dv < 14 then
+				cone -= (14 - dv) * 1.8
+			end
+			g += cone
+			if dv < 30 then
+				mat = Enum.Material.CrackedLava
+			end
+		end
+	end
+	if b.id == "desert" and noise(x, z, 0.03) > 0.3 then
+		mat = Enum.Material.Sandstone
+	elseif b.id == "tundra" and g > 30 then
+		mat = Enum.Material.Glacier
+	elseif b.id == "jungle" and noise(x, z, 0.06) > 0.35 then
+		mat = Enum.Material.Grass
+	elseif b.id == "meadow" and noise(x, z, 0.04) > 0.45 then
+		mat = Enum.Material.Rock
+	end
+	-- Fall away into the sea at the edge.
+	local r = area.radius
+	if d > r * 0.72 then
+		local t = smooth((d - r * 0.72) / (r * 0.4))
+		g = g * (1 - t) + (-16) * t
+	end
+	if d < 40 then
+		local t = smooth((40 - d) / 30)
+		g = g * (1 - t) + 9 * t
+		if t > 0.5 then
+			mat = Enum.Material.Grass
+		end
+	end
+	if g < 2 and b.id ~= "swamp" and mat ~= Enum.Material.CrackedLava then
+		mat = Enum.Material.Sand
+	end
+	return g, mat, 0
+end
+
+------------------------------------------------------------------ terrain writing
+local function writeArea(cx, cz, half, y0, y1, sample)
+	local x0 = math.floor((cx - half) / 4) * 4
+	local z0 = math.floor((cz - half) / 4) * 4
+	local x1 = math.ceil((cx + half) / 4) * 4
+	local z1 = math.ceil((cz + half) / 4) * 4
+	y0 = math.floor(y0 / 4) * 4
+	y1 = math.ceil(y1 / 4) * 4
+	local ny = (y1 - y0) / 4
+	local CH = 64
+	local useChannels = true
+	for sx = x0, x1 - 1, CH do
+		for sz = z0, z1 - 1, CH do
+			local ex, ez = math.min(sx + CH, x1), math.min(sz + CH, z1)
+			local nx, nz = (ex - sx) / 4, (ez - sz) / 4
+			local mats, occ, liq = {}, {}, {}
+			for ix = 1, nx do
+				local mX, oX, lX = {}, {}, {}
+				mats[ix], occ[ix], liq[ix] = mX, oX, lX
+				for iy = 1, ny do
+					mX[iy], oX[iy], lX[iy] = {}, {}, {}
+				end
+				for iz = 1, nz do
+					local wx = sx + (ix - 0.5) * 4
+					local wz = sz + (iz - 0.5) * 4
+					local g, mat, water = sample(wx, wz)
+					for iy = 1, ny do
+						local yb = y0 + (iy - 1) * 4
+						local m, o, l = Enum.Material.Air, 0, 0
+						if g >= yb + 4 then
+							m, o = (g - (yb + 4) > 10) and Enum.Material.Rock or mat, 1
+						elseif g > yb then
+							m, o = mat, math.max((g - yb) / 4, 0.12)
+						end
+						if water and water > yb and o < 1 then
+							l = math.clamp((water - yb) / 4, 0, 1)
+						end
+						mX[iy][iz], oX[iy][iz], lX[iy][iz] = m, o, l
+					end
+				end
+			end
+			local region = Region3.new(Vector3.new(sx, y0, sz), Vector3.new(ex, y1, ez))
+			local done = false
+			if useChannels then
+				done = pcall(function()
+					terrain:WriteVoxelChannels(region, 4, { SolidMaterial = mats, SolidOccupancy = occ, LiquidOccupancy = liq })
+				end)
+				if not done then
+					useChannels = false
+				end
+			end
+			if not done then
+				-- Older API: one material per cell, water only where there is no ground.
+				for ix = 1, nx do
+					for iy = 1, ny do
+						for iz = 1, nz do
+							if occ[ix][iy][iz] <= 0 and liq[ix][iy][iz] > 0 then
+								mats[ix][iy][iz] = Enum.Material.Water
+								occ[ix][iy][iz] = liq[ix][iy][iz]
+							end
+						end
+					end
+				end
+				terrain:WriteVoxels(region, 4, mats, occ)
+			end
+			task.wait()
+		end
+	end
+end
+
+------------------------------------------------------------------ scenery
+local function part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for k, v in pairs(props) do
+		if k ~= "mesh" then
+			p[k] = v
+		end
+	end
+	if props.mesh then
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+	end
+	return p
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Include
+rayParams.FilterDescendantsInstances = { terrain }
+rayParams.IgnoreWater = true
+
+function World.groundAt(x, z, fromY)
+	local res = workspace:Raycast(Vector3.new(x, fromY or 160, z), Vector3.new(0, -400, 0), rayParams)
+	if res then
+		return res.Position.Y, res.Material
+	end
+	return nil
+end
+
+local function newProp(parentFolder, name, pos)
+	local m = Instance.new("Model")
+	m.Name = name
+	m:SetAttribute("Base", pos)
+	m.Parent = parentFolder
+	return m
+end
+
+local function addTo(m, p)
+	p.Parent = m
+	return p
+end
+
+local builders = {}
+
+local function plantColor(base, shift)
+	local h, s, v = base:ToHSV()
+	return Color3.fromHSV((h + shift) % 1, s, v)
+end
+
+builders.tide = function(m, pos, s)
+	for i = 1, 3 do
+		addTo(m, part({ Size = Vector3.new(0.6, 6 * s + i, 0.6) , CFrame = CFrame.new(pos + Vector3.new(i - 2, (6 * s + i) / 2, (i % 2) - 0.5)) * CFrame.Angles(0, 0, math.rad((i - 2) * 12)),
+			Color = Color3.fromRGB(90, 190, 110), mesh = true }))
+	end
+	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 3 * s, CFrame = CFrame.new(pos + Vector3.new(2, 0.5, 2)),
+		Color = Color3.fromRGB(200, 190, 160), Material = Enum.Material.Pebble }))
+end
+builders.glow = function(m, pos, s)
+	local stalk = 5 * s
+	addTo(m, part({ Size = Vector3.new(0.5, stalk, 0.5), CFrame = CFrame.new(pos + Vector3.new(0, stalk / 2, 0)), Color = Color3.fromRGB(60, 70, 130) }))
+	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 1.6 * s, CFrame = CFrame.new(pos + Vector3.new(0, stalk, 0)),
+		Color = Color3.fromRGB(90, 230, 255), Material = Enum.Material.Neon }))
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromRGB(90, 230, 255)
+	l.Range = 14
+	l.Brightness = 1.5
+	l.Parent = m:FindFirstChildWhichIsA("Part", true)
+end
+builders.murk = function(m, pos, s)
+	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 4 * s, CFrame = CFrame.new(pos + Vector3.new(0, 1, 0)),
+		Color = Color3.fromRGB(140, 200, 60), Material = Enum.Material.Glass, Transparency = 0.4 }))
+	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2 * s, CFrame = CFrame.new(pos + Vector3.new(2.5, 3, 1)),
+		Color = Color3.fromRGB(170, 230, 70), Material = Enum.Material.Glass, Transparency = 0.4 }))
+end
+builders.vents = function(m, pos, s)
+	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(4 * s, 3 * s, 3 * s), CFrame = CFrame.new(pos + Vector3.new(0, 2 * s, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(50, 40, 40), Material = Enum.Material.Basalt }))
+	local top = addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2 * s, 2 * s), CFrame = CFrame.new(pos + Vector3.new(0, 4 * s, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(255, 120, 40), Material = Enum.Material.Neon }))
+	local pe = Instance.new("ParticleEmitter")
+	pe.Color = ColorSequence.new(Color3.fromRGB(255, 200, 150), Color3.fromRGB(90, 80, 80))
+	pe.Size = NumberSequence.new(0.8, 3)
+	pe.Transparency = NumberSequence.new(0.3, 1)
+	pe.Lifetime = NumberRange.new(2, 3)
+	pe.Rate = 6
+	pe.Speed = NumberRange.new(3, 5)
+	pe.EmissionDirection = Enum.NormalId.Right
+	pe.Parent = top
+end
+
+builders.reef = function(m, pos, s)
+	local cols = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 170, 80), Color3.fromRGB(180, 90, 255), Color3.fromRGB(80, 200, 255) }
+	for i = 1, 4 do
+		local c = cols[rng:NextInteger(1, #cols)]
+		local h = rng:NextNumber(3, 8) * s
+		local off = Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+		addTo(m, part({ Size = Vector3.new(1, h, 1), CFrame = CFrame.new(pos + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-20, 20)), 0, math.rad(rng:NextNumber(-20, 20))),
+			Color = c, mesh = true }))
+		addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(1.5, 3) * s, CFrame = CFrame.new(pos + off + Vector3.new(0, h, 0)), Color = c }))
+	end
+end
+builders.kelp = function(m, pos, s)
+	local h = rng:NextNumber(20, 40) * s
+	for i = 0, 3 do
+		addTo(m, part({ Size = Vector3.new(0.4, h / 4 + 1, 2), CFrame = CFrame.new(pos + Vector3.new(math.sin(i) * 0.8, h / 8 + i * h / 4, 0)) * CFrame.Angles(0, i * 0.7, math.rad(math.sin(i * 1.7) * 10)),
+			Color = Color3.fromRGB(70 + i * 10, 150 + i * 10, 50) }))
+	end
+end
+builders.frozen = function(m, pos, s)
+	local h = rng:NextNumber(6, 16) * s
+	addTo(m, part({ Size = Vector3.new(rng:NextNumber(4, 9), h, rng:NextNumber(4, 9)), CFrame = CFrame.new(pos + Vector3.new(0, h / 2 - 1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(8)),
+		Color = Color3.fromRGB(190, 235, 255), Material = Enum.Material.Glacier, Transparency = 0.15 }))
+end
+builders.firevents = builders.vents
+builders.abyss = function(m, pos, s)
+	local h = rng:NextNumber(3, 6) * s
+	addTo(m, part({ Size = Vector3.new(0.4, h, 0.4), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)), Color = Color3.fromRGB(40, 40, 70) }))
+	local bulb = addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 1.4 * s, CFrame = CFrame.new(pos + Vector3.new(0, h, 0)),
+		Color = Color3.fromRGB(120, 255, 230), Material = Enum.Material.Neon }))
+	local l = Instance.new("PointLight")
+	l.Color = bulb.Color
+	l.Range = 18
+	l.Brightness = 2
+	l.Parent = bulb
+end
+
+local function tree(m, pos, s, trunkCol, leafCol, h, w, leafMat)
+	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 1.6 * s, 1.6 * s), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = trunkCol, Material = Enum.Material.Wood, CanCollide = true }))
+	addTo(m, part({ Size = Vector3.new(w, w * 0.7, w), CFrame = CFrame.new(pos + Vector3.new(0, h + w * 0.2, 0)), Color = leafCol, Material = leafMat or Enum.Material.Grass, mesh = true }))
+end
+
+builders.meadow = function(m, pos, s)
+	if rng:NextNumber() < 0.5 then
+		tree(m, pos, s, Color3.fromRGB(110, 80, 55), Color3.fromRGB(90, 170, 70), 10 * s, 11 * s)
+	else
+		for i = 1, 5 do
+			local off = Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+			addTo(m, part({ Size = Vector3.new(0.2, 1.6, 0.2), CFrame = CFrame.new(pos + off + Vector3.new(0, 0.8, 0)), Color = Color3.fromRGB(80, 160, 60) }))
+			addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.8, CFrame = CFrame.new(pos + off + Vector3.new(0, 1.7, 0)),
+				Color = ({ Color3.fromRGB(255, 220, 80), Color3.fromRGB(255, 120, 170), Color3.fromRGB(250, 250, 250) })[rng:NextInteger(1, 3)] }))
+		end
+	end
+end
+builders.jungle = function(m, pos, s)
+	tree(m, pos, s, Color3.fromRGB(90, 65, 45), Color3.fromRGB(40, 130, 50), rng:NextNumber(16, 26) * s, rng:NextNumber(12, 18) * s, Enum.Material.LeafyGrass)
+	addTo(m, part({ Size = Vector3.new(5, 0.3, 2), CFrame = CFrame.new(pos + Vector3.new(3, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(30)), Color = Color3.fromRGB(60, 150, 60) }))
+end
+builders.desert = function(m, pos, s)
+	local h = rng:NextNumber(6, 11) * s
+	local green = Color3.fromRGB(80, 150, 80)
+	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2 * s, 2 * s), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = green, CanCollide = true }))
+	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3 * s, 1.4 * s, 1.4 * s), CFrame = CFrame.new(pos + Vector3.new(1.8 * s, h * 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = green }))
+	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.8 * s, 1.4 * s, 1.4 * s), CFrame = CFrame.new(pos + Vector3.new(0.9 * s, h * 0.6 - 0.2, 0)), Color = green }))
+end
+builders.tundra = function(m, pos, s)
+	local h = rng:NextNumber(10, 18) * s
+	addTo(m, part({ Size = Vector3.new(1.2, h * 0.4, 1.2), CFrame = CFrame.new(pos + Vector3.new(0, h * 0.2, 0)), Color = Color3.fromRGB(90, 70, 55), Material = Enum.Material.Wood }))
+	for i = 0, 2 do
+		local w = (6 - i * 1.6) * s
+		addTo(m, part({ Size = Vector3.new(w, h * 0.3, w), CFrame = CFrame.new(pos + Vector3.new(0, h * (0.35 + i * 0.22), 0)), Color = Color3.fromRGB(60, 110, 80), mesh = true }))
+		addTo(m, part({ Size = Vector3.new(w * 0.9, h * 0.12, w * 0.9), CFrame = CFrame.new(pos + Vector3.new(0, h * (0.43 + i * 0.22), 0)), Color = Color3.fromRGB(245, 248, 255), Material = Enum.Material.Snow, mesh = true }))
+	end
+end
+builders.swamp = function(m, pos, s)
+	if rng:NextNumber() < 0.5 then
+		local h = rng:NextNumber(8, 14) * s
+		addTo(m, part({ Size = Vector3.new(1.2, h, 1.2), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(6)), Color = Color3.fromRGB(70, 60, 50), Material = Enum.Material.Wood }))
+		addTo(m, part({ Size = Vector3.new(5, 0.8, 0.8), CFrame = CFrame.new(pos + Vector3.new(1.5, h * 0.8, 0)) * CFrame.Angles(0, 0, math.rad(25)), Color = Color3.fromRGB(70, 60, 50), Material = Enum.Material.Wood }))
+	else
+		for i = 1, 3 do
+			addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 2.5, 2.5), CFrame = CFrame.new(pos + Vector3.new(i * 2.5, 0.3, i % 2 * 2)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(70, 140, 60) }))
+		end
+	end
+end
+builders.volcano = function(m, pos, s)
+	local h = rng:NextNumber(3, 7) * s
+	addTo(m, part({ Size = Vector3.new(h * 1.2, h, h), CFrame = CFrame.new(pos + Vector3.new(0, h / 3, 0)) * CFrame.Angles(rng:NextNumber(0, 1), rng:NextNumber(0, 6), 0), Color = Color3.fromRGB(45, 35, 35), Material = Enum.Material.Basalt, CanCollide = true }))
+	if rng:NextNumber() < 0.4 then
+		local fire = addTo(m, part({ Size = Vector3.new(2, 0.4, 2), CFrame = CFrame.new(pos + Vector3.new(h, 0.2, 0)), Color = Color3.fromRGB(255, 100, 30), Material = Enum.Material.Neon }))
+		local f = Instance.new("Fire")
+		f.Size = 4
+		f.Heat = 6
+		f.Parent = fire
+	end
+end
+
+local function crystal(m, pos, s, color)
+	for i = 1, 3 do
+		local h = rng:NextNumber(4, 10) * s
+		addTo(m, part({ Size = Vector3.new(1.4, h, 1.4), CFrame = CFrame.new(pos + Vector3.new(i - 2, h / 2 - 0.5, (i % 2) * 1.5)) * CFrame.Angles(math.rad(rng:NextNumber(-25, 25)), rng:NextNumber(0, 3), math.rad(rng:NextNumber(-25, 25))),
+			Color = color, Material = Enum.Material.Glass, Transparency = 0.15 }))
+	end
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Range = 16
+	l.Parent = m:FindFirstChildWhichIsA("BasePart")
+end
+
+local function scatter(areaId, perBiome)
+	local area = Config.Areas[areaId]
+	local af = Instance.new("Folder")
+	af.Name = areaId
+	af.Parent = propsFolder
+	for bi, b in ipairs(area.biomes) do
+		local bf = Instance.new("Folder")
+		bf.Name = b.id
+		bf.Parent = af
+		local build = builders[b.id]
+		local placed, tries = 0, 0
+		while placed < perBiome and tries < perBiome * 4 do
+			tries += 1
+			local p = Config.randomInBiome(area, bi, 0.12, 0.9, rng)
+			local y = World.groundAt(p.X, p.Z)
+			if y and (areaId ~= "land" or y > 1 or b.id == "swamp") then
+				local pos = Vector3.new(p.X, y, p.Z)
+				local m = newProp(bf, b.id, pos)
+				build(m, pos, rng:NextNumber(0.8, 1.3))
+				placed += 1
+			end
+			if tries % 20 == 0 then
+				task.wait()
+			end
+		end
+		-- Crystals that only show up in the Crystal Age.
+		local cf = Instance.new("Folder")
+		cf.Name = "Crystals"
+		cf.Parent = bf
+		for _ = 1, math.floor(perBiome / 3) do
+			local p = Config.randomInBiome(area, bi, 0.15, 0.85, rng)
+			local y = World.groundAt(p.X, p.Z)
+			if y then
+				local pos = Vector3.new(p.X, y, p.Z)
+				local m = newProp(cf, "Crystal", pos)
+				crystal(m, pos, 1, plantColor(b.plant, 0.5))
+			end
+		end
+		cf.Parent = nil
+		World.crystals = World.crystals or {}
+		World.crystals[cf] = bf
+	end
+end
+
+------------------------------------------------------------------ boundaries and surfaces
+local function ringWall(center, radius, y, height)
+	local f = Instance.new("Folder")
+	f.Name = "Walls"
+	f.Parent = folder
+	local n = 48
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2
+		local p = center + Vector3.new(math.cos(a) * radius, y + height / 2, math.sin(a) * radius)
+		local w = part({ Size = Vector3.new(2 * math.pi * radius / n + 2, height, 4), CFrame = CFrame.lookAt(p, Vector3.new(center.X, p.Y, center.Z)),
+			Transparency = 1, CanCollide = true })
+		w.Name = "Wall"
+		w.Parent = f
+	end
+end
+
+------------------------------------------------------------------ food
+function World.spawnFood(areaId, kind, pos, value)
+	local area = Config.Areas[areaId]
+	local b = Config.biomeAt(areaId, pos)
+	local size = areaId == "cell" and 1.1 or 1.6
+	local color = kind == "meat" and Color3.fromRGB(200, 50, 50) or (b and b.plant or Color3.fromRGB(100, 220, 100))
+	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size, CFrame = CFrame.new(pos), Color = color,
+		Material = kind == "meat" and Enum.Material.SmoothPlastic or Enum.Material.Neon })
+	p.Name = kind == "meat" and "Meat" or "Plant"
+	if kind == "plant" and areaId == "land" then
+		p.Material = Enum.Material.SmoothPlastic
+		local leaf = part({ Size = Vector3.new(1.2, 0.2, 0.6), CFrame = CFrame.new(pos + Vector3.new(0, size / 2, 0)), Color = Color3.fromRGB(70, 150, 60) })
+		leaf.Parent = p
+	end
+	p.Parent = foodFolder
+	local item = { part = p, kind = kind, value = value, pos = pos, area = area.id }
+	table.insert(World.food[areaId], item)
+	if kind == "meat" then
+		task.delay(45, function()
+			World.removeFood(item)
+		end)
+	end
+	return item
+end
+
+function World.removeFood(item)
+	if item.gone then
+		return
+	end
+	item.gone = true
+	if item.part then
+		item.part:Destroy()
+	end
+	local t = World.food[item.area]
+	local i = table.find(t, item)
+	if i then
+		table.remove(t, i)
+	end
+end
+
+local plantTargets = { cell = 70, sea = 60, land = 70 }
+
+local function plantSpot(areaId)
+	local area = Config.Areas[areaId]
+	for _ = 1, 12 do
+		local p = Config.randomInBiome(area, rng:NextInteger(1, #area.biomes), 0.05, 0.85, rng)
+		local y = World.groundAt(p.X, p.Z)
+		if y then
+			if areaId == "cell" then
+				return Vector3.new(p.X, y + 1.2, p.Z)
+			elseif areaId == "sea" then
+				local top = area.surfaceY - 3
+				if y < top - 2 then
+					return Vector3.new(p.X, math.min(y + rng:NextNumber(1.5, 14), top), p.Z)
+				end
+			elseif y > 1.2 then
+				return Vector3.new(p.X, y + 1, p.Z)
+			end
+		end
+	end
+	return nil
+end
+
+function World.plantValue(areaId)
+	local age = World.age[areaId] or 1
+	local base = areaId == "cell" and 3 or 6
+	return base + (age - 1)
+end
+
+function World.refillPlants()
+	for areaId, target in pairs(plantTargets) do
+		local count = 0
+		for _, f in ipairs(World.food[areaId]) do
+			if f.kind == "plant" then
+				count += 1
+			end
+		end
+		for _ = count + 1, math.min(target, count + 8) do
+			local pos = plantSpot(areaId)
+			if pos then
+				World.spawnFood(areaId, "plant", pos, World.plantValue(areaId))
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------ ages
+function World.applyAge(areaId, age)
+	if not propsFolder then
+		return
+	end
+	local old = World.age[areaId]
+	World.age[areaId] = age
+	if old == age then
+		return
+	end
+	local af = propsFolder:FindFirstChild(areaId)
+	if not af then
+		return
+	end
+	local factor = 1 + 0.14 * (age - 1)
+	for _, bf in ipairs(af:GetChildren()) do
+		for _, m in ipairs(bf:GetChildren()) do
+			if m:IsA("Model") then
+				pcall(function()
+					m:ScaleTo(factor)
+					local base = m:GetAttribute("Base")
+					if base then
+						local pivot = m:GetPivot()
+						m:PivotTo(pivot + (base - pivot.Position) * Vector3.new(1, 0, 1))
+					end
+				end)
+				-- Plants become more colourful as the world ages.
+				for _, p in ipairs(m:GetDescendants()) do
+					if p:IsA("BasePart") then
+						local base = p:GetAttribute("BaseColor")
+						if not base then
+							p:SetAttribute("BaseColor", p.Color)
+							base = p.Color
+						end
+						local h, s, v = base:ToHSV()
+						p.Color = Color3.fromHSV(h, math.clamp(s * (1 + 0.12 * (age - 1)), 0, 1), math.clamp(v * (1 + 0.04 * (age - 1)), 0, 1))
+					end
+				end
+			end
+		end
+	end
+	for cf, bf in pairs(World.crystals or {}) do
+		if bf.Parent and bf.Parent.Name == areaId then
+			cf.Parent = (age >= #Config.Ages) and bf or nil
+		end
+	end
+end
+
+------------------------------------------------------------------ generate
+function World.generate()
+	folder = Instance.new("Folder")
+	folder.Name = "PrimordiaWorld"
+	folder.Parent = workspace
+	propsFolder = Instance.new("Folder")
+	propsFolder.Name = "Props"
+	propsFolder.Parent = folder
+	foodFolder = Instance.new("Folder")
+	foodFolder.Name = "Food"
+	foodFolder.Parent = folder
+
+	-- Find the volcano peak before carving the island.
+	do
+		local land = Config.Areas.land
+		for i, b in ipairs(land.biomes) do
+			if b.id == "volcano" then
+				local n = #land.biomes
+				local a = -math.pi + (i - 0.5) * (2 * math.pi / n)
+				volcanoPeak = land.center + Vector3.new(math.cos(a) * land.radius * 0.5, 0, math.sin(a) * land.radius * 0.5)
+			end
+		end
+	end
+
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(100, 160, 70))
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(60, 130, 55))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(60, 65, 95))
+	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(85, 90, 55))
+	terrain.WaterColor = Color3.fromRGB(30, 110, 140)
+	terrain.WaterTransparency = 0.6
+	terrain.WaterWaveSize = 0.15
+
+	local c = Config.Areas.cell
+	writeArea(c.center.X, c.center.Z, c.radius + 20, -16, 44, samplers.cell)
+	local s = Config.Areas.sea
+	writeArea(s.center.X, s.center.Z, s.radius + 16, -128, 20, samplers.sea)
+	local l = Config.Areas.land
+	writeArea(l.center.X, l.center.Z, l.radius + 70, -36, 100, samplers.land)
+
+	ringWall(c.center, c.radius - 4, -10, 70)
+	ringWall(s.center, s.radius - 10, -130, 170)
+	ringWall(l.center, l.radius + 40, -40, 200)
+
+	-- The pond's water ceiling, so the cell stage looks like it's under water.
+	local ceiling = part({ Size = Vector3.new(c.radius * 2.2, 1, c.radius * 2.2), CFrame = CFrame.new(c.center + Vector3.new(0, 34, 0)),
+		Color = Color3.fromRGB(90, 190, 210), Material = Enum.Material.Glass, Transparency = 0.55, CastShadow = false })
+	ceiling.Name = "WaterCeiling"
+	ceiling.Parent = folder
+	local bubbles = Instance.new("ParticleEmitter")
+	bubbles.Color = ColorSequence.new(Color3.fromRGB(220, 250, 255))
+	bubbles.Size = NumberSequence.new(0.3, 0.7)
+	bubbles.Transparency = NumberSequence.new(0.4, 1)
+	bubbles.Lifetime = NumberRange.new(6, 9)
+	bubbles.Rate = 40
+	bubbles.Speed = NumberRange.new(1, 3)
+	bubbles.EmissionDirection = Enum.NormalId.Top
+	bubbles.Acceleration = Vector3.new(0, 1.5, 0)
+	local emitterPart = part({ Size = Vector3.new(c.radius * 2, 1, c.radius * 2), CFrame = CFrame.new(c.center + Vector3.new(0, 1, 0)), Transparency = 1 })
+	emitterPart.Name = "Bubbles"
+	emitterPart.Parent = folder
+	bubbles.Parent = emitterPart
+
+	scatter("cell", 22)
+	scatter("sea", 28)
+	scatter("land", 34)
+
+	-- Sea ice on the Frozen Sea.
+	local sea = Config.Areas.sea
+	for i, b in ipairs(sea.biomes) do
+		if b.id == "frozen" then
+			for _ = 1, 14 do
+				local p = Config.randomInBiome(sea, i, 0.35, 0.9, rng)
+				local ice = part({ Size = Vector3.new(rng:NextNumber(14, 30), 2, rng:NextNumber(14, 30)), CFrame = CFrame.new(p.X, sea.surfaceY + 0.4, p.Z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0),
+					Color = Color3.fromRGB(230, 245, 255), Material = Enum.Material.Ice, CanCollide = true })
+				ice.Name = "SeaIce"
+				ice.Parent = folder
+			end
+		end
+	end
+
+	World.refillPlants()
+	World.refillPlants()
+	World.ready = true
+	ReplicatedStorage:SetAttribute("WorldReady", true)
+end
+
+-- Where a player arrives in an area.
+function World.spawnPoint(areaId)
+	local area = Config.Areas[areaId]
+	local ang = rng:NextNumber(0, math.pi * 2)
+	local d = rng:NextNumber(4, 18)
+	local x, z = area.center.X + math.cos(ang) * d, area.center.Z + math.sin(ang) * d
+	local y = World.groundAt(x, z) or 0
+	if areaId == "sea" then
+		return Vector3.new(x, math.min(y + 8, area.surfaceY - 6), z)
+	end
+	return Vector3.new(x, y + 2, z)
+end
+
+function World.areaOf(pos)
+	for id, area in pairs(Config.Areas) do
+		local d = Vector2.new(pos.X - area.center.X, pos.Z - area.center.Z).Magnitude
+		if d < area.radius + 120 then
+			return id
+		end
+	end
+	return nil
+end
+
+function World.inWater(pos)
+	local region = Region3.new(pos - Vector3.new(2, 2, 2), pos + Vector3.new(2, 2, 2)):ExpandToGrid(4)
+	local ok, mats = pcall(function()
+		return terrain:ReadVoxels(region, 4)
+	end)
+	if not ok or not mats then
+		return false
+	end
+	for _, plane in ipairs(mats) do
+		for _, row in ipairs(plane) do
+			for _, m in ipairs(row) do
+				if m == Enum.Material.Water then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+return World
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000001A"><Properties><string name="Name">StarterPlayer</string><float name="CameraMaxZoomDistance">90</float><float name="CameraMinZoomDistance">4</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000019"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000018"><Properties><string name="Name">PrimordiaClient</string></Properties><Item class="LocalScript" referent="RBX00000010"><Properties><string name="Name">ClientMain</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) client: ties the title screen, settings, HUD, editor and camera together.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local GuiService = game:GetService("GuiService")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Primordia")
+local remoteFolder = ReplicatedStorage:WaitForChild("PrimordiaRemotes")
+
+local App = {
+	player = player,
+	Config = require(Shared:WaitForChild("Config")),
+	Parts = require(Shared:WaitForChild("Parts")),
+	Ui = require(script.Parent:WaitForChild("Ui")),
+	Fx = require(script.Parent:WaitForChild("Fx")),
+	remotes = {},
+	state = nil,
+	init = nil,
+	mode = "title",
+	listeners = {},
+}
+App.settings = table.clone(App.Config.DefaultSettings)
+
+for _, name in ipairs({ "GetInit", "StartGame", "MainMenu", "State", "Notify", "Bite", "Hit", "ChoosePath", "BeginEdit", "EditPart", "FinishEdit", "SaveSettings" }) do
+	App.remotes[name] = remoteFolder:WaitForChild(name)
+end
+
+function App.on(event, fn)
+	App.listeners[event] = App.listeners[event] or {}
+	table.insert(App.listeners[event], fn)
+end
+
+function App.emit(event, ...)
+	for _, fn in ipairs(App.listeners[event] or {}) do
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			warn("Primordia UI:", err)
+		end
+	end
+end
+
+------------------------------------------------------------------ screen
+local gui = Instance.new("ScreenGui")
+gui.Name = "PrimordiaGui"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = player:WaitForChild("PlayerGui")
+App.gui = gui
+
+App.Ui.onClick = function()
+	App.Fx.play("Click", 0.45, 1)
+end
+
+local Title = require(script.Parent:WaitForChild("TitleScreen")).init(App)
+local Settings = require(script.Parent:WaitForChild("SettingsMenu")).init(App)
+local Hud = require(script.Parent:WaitForChild("Hud")).init(App)
+local Editor = require(script.Parent:WaitForChild("Editor")).init(App)
+local Choice = require(script.Parent:WaitForChild("EvolveChoice")).init(App)
+
+App.Fx.startAnimation()
+
+------------------------------------------------------------------ settings
+function App.applySettings()
+	App.Fx.applySettings(App.settings)
+	App.emit("settings", App.settings)
+end
+
+function App.openSettings(inGame)
+	Settings.open(inGame)
+end
+
+------------------------------------------------------------------ camera
+local camera = workspace.CurrentCamera
+local editorAngle = 0
+local editorPitch = 0.25
+local dragging = false
+
+local function titleCamera()
+	local land = App.Config.Areas.land
+	local t = os.clock() * 0.035
+	local center = land.center + Vector3.new(0, 24, 0)
+	local pos = center + Vector3.new(math.cos(t) * 230, 95, math.sin(t) * 230)
+	camera.CFrame = CFrame.lookAt(pos, center + Vector3.new(math.cos(t + 1.2) * 60, 0, math.sin(t + 1.2) * 60))
+end
+
+local function editorCamera(dt)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	if not dragging then
+		editorAngle += dt * 0.25
+	end
+	local size = root.Size.Magnitude
+	local dist = math.max(9, size * 2.1)
+	local focus = root.Position
+	local offset = Vector3.new(math.sin(editorAngle) * math.cos(editorPitch), math.sin(editorPitch), math.cos(editorAngle) * math.cos(editorPitch)) * dist
+	camera.CFrame = CFrame.lookAt(focus + offset, focus)
+end
+
+RunService:BindToRenderStep("PrimordiaCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if App.mode == "title" then
+		camera.CameraType = Enum.CameraType.Scriptable
+		titleCamera()
+	elseif App.mode == "editor" then
+		camera.CameraType = Enum.CameraType.Scriptable
+		editorCamera(dt)
+	end
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if App.mode == "editor" and not processed and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+		dragging = true
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and App.mode == "editor" and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		editorAngle -= input.Delta.X * 0.01
+		editorPitch = math.clamp(editorPitch + input.Delta.Y * 0.006, -0.3, 1.2)
+	end
+end)
+
+local function followCharacter()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	camera.CameraType = Enum.CameraType.Custom
+	if hum then
+		camera.CameraSubject = hum
+	end
+	camera.FieldOfView = App.settings.fov
+end
+
+------------------------------------------------------------------ modes
+local function setMode(mode)
+	App.mode = mode
+	Title.show(mode == "title")
+	Hud.show(mode == "game")
+	Editor.show(mode == "editor")
+	-- The thumbstick would cover the editor's buttons.
+	GuiService.TouchControlsEnabled = mode == "game"
+	if mode == "title" then
+		App.Fx.setLook("title")
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+		end)
+	elseif mode == "game" then
+		followCharacter()
+		if App.state then
+			App.Fx.setLook(App.state.area)
+		end
+	end
+end
+
+local starting = false
+function App.startGame(newGame)
+	if starting then
+		return
+	end
+	starting = true
+	Title.setBusy(ReplicatedStorage:GetAttribute("WorldReady") and "Starting..." or "Building the world, almost there...")
+	App.remotes.StartGame:FireServer(newGame)
+	-- Wait until the server has given us a creature.
+	task.spawn(function()
+		local t = 0
+		while t < 60 do
+			local char = player.Character
+			if char and char:FindFirstChildOfClass("Humanoid") and App.state and App.state.playing then
+				break
+			end
+			t += task.wait(0.1)
+		end
+		starting = false
+		if player.Character then
+			setMode("game")
+		else
+			Title.setBusy("Could not start. Try again.")
+		end
+	end)
+end
+
+function App.toTitle()
+	if App.mode == "editor" then
+		App.remotes.FinishEdit:FireServer()
+	end
+	App.remotes.MainMenu:FireServer()
+	setMode("title")
+	task.spawn(function()
+		local ok, init = pcall(function()
+			return App.remotes.GetInit:InvokeServer()
+		end)
+		if ok and init then
+			App.init = init
+			App.emit("init", init)
+		end
+	end)
+end
+
+function App.openEditor()
+	if App.mode ~= "game" or not App.state or not player.Character then
+		return
+	end
+	App.remotes.BeginEdit:FireServer()
+	local root = player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		local look = root.CFrame.LookVector
+		editorAngle = math.atan2(-look.X, -look.Z) + 0.7
+	end
+	setMode("editor")
+end
+
+function App.closeEditor()
+	if App.mode ~= "editor" then
+		return
+	end
+	App.remotes.FinishEdit:FireServer()
+	setMode("game")
+end
+
+function App.openChoice()
+	if App.state and App.state.canEvolve then
+		Choice.show(true)
+	end
+end
+
+function App.setState(st)
+	local oldArea = App.state and App.state.area
+	App.state = st
+	App.emit("state", st)
+	if App.mode == "game" and st.area ~= oldArea then
+		App.Fx.setLook(st.area)
+	end
+end
+
+local lastBite = 0
+function App.bite()
+	if App.mode ~= "game" then
+		return
+	end
+	local now = os.clock()
+	if now - lastBite < 0.5 then
+		return
+	end
+	lastBite = now
+	App.remotes.Bite:FireServer()
+	App.Fx.play("Bite", 0.5, 1.3)
+	-- Quick lunge of the camera to feel the bite.
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.CameraOffset = Vector3.new(0, 0, -0.6)
+		task.delay(0.12, function()
+			hum.CameraOffset = Vector3.zero
+		end)
+	end
+end
+
+------------------------------------------------------------------ input
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.F or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if App.mode == "game" and not Settings.isOpen() then
+			App.bite()
+		end
+	elseif input.KeyCode == Enum.KeyCode.E then
+		if App.mode == "game" then
+			App.openEditor()
+		elseif App.mode == "editor" then
+			App.closeEditor()
+		end
+	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.P then
+		if Settings.isOpen() then
+			Settings.close()
+		elseif App.mode == "game" and input.KeyCode == Enum.KeyCode.P then
+			App.openSettings(true)
+		end
+	end
+end)
+
+------------------------------------------------------------------ server messages
+App.remotes.State.OnClientEvent:Connect(function(st)
+	App.setState(st)
+end)
+
+App.remotes.Notify.OnClientEvent:Connect(function(text, kind)
+	if kind == "eat" then
+		App.Fx.play("Eat", 0.5, 1.2 + math.random() * 0.3)
+		Hud.gain(text)
+		return
+	end
+	Hud.toast(text, kind)
+	if kind == "unlock" or kind == "gen" or kind == "age" or kind == "evolve" then
+		App.Fx.play("Evolve", 0.7)
+	elseif kind == "die" then
+		App.Fx.play("Die", 0.8)
+		Hud.died()
+	end
+end)
+
+App.remotes.Hit.OnClientEvent:Connect(function(pos, amount, killed)
+	if App.settings.damageNumbers then
+		App.Fx.damageNumber(pos, amount, killed)
+	end
+end)
+
+------------------------------------------------------------------ character
+local function onCharacter(char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum then
+		return
+	end
+	Hud.watchHumanoid(hum)
+	if App.mode == "game" then
+		followCharacter()
+	end
+	local last = hum.Health
+	hum.HealthChanged:Connect(function(h)
+		if h < last - 0.5 then
+			App.Fx.play("Hurt", 0.6)
+			if App.settings.cameraShake and App.mode == "game" then
+				task.spawn(function()
+					for _ = 1, 6 do
+						hum.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * 0.6
+						task.wait(0.03)
+					end
+					hum.CameraOffset = Vector3.zero
+				end)
+			end
+		end
+		last = h
+	end)
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+------------------------------------------------------------------ start
+setMode("title")
+App.applySettings()
+task.spawn(function()
+	local ok, init = pcall(function()
+		return App.remotes.GetInit:InvokeServer()
+	end)
+	if ok and init then
+		App.init = init
+		for k, v in pairs(init.settings or {}) do
+			if App.settings[k] ~= nil and type(App.settings[k]) == type(v) then
+				App.settings[k] = v
+			end
+		end
+		App.applySettings()
+		App.emit("init", init)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Editor</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) creature editor: buy parts, remove parts, pick a color and a way of life.
+local Editor = {}
+
+local SWATCHES = {
+	{ 0.35, 0.75, 0.62 }, { 0.30, 0.60, 0.90 }, { 0.55, 0.40, 0.85 }, { 0.90, 0.45, 0.65 },
+	{ 0.90, 0.35, 0.30 }, { 0.95, 0.60, 0.25 }, { 0.95, 0.85, 0.35 }, { 0.55, 0.80, 0.35 },
+	{ 0.45, 0.35, 0.25 }, { 0.60, 0.60, 0.55 }, { 0.20, 0.25, 0.30 }, { 0.92, 0.92, 0.88 },
+}
+
+local STAT_NAMES = { hp = "Health", speed = "Speed", bite = "Bite", def = "Defense", regen = "Healing", poison = "Poison", swim = "Swim" }
+
+local function statText(stats)
+	local out = {}
+	for _, k in ipairs({ "hp", "speed", "bite", "def", "regen", "poison", "swim" }) do
+		local v = stats[k]
+		if v and v ~= 0 then
+			if k == "def" then
+				out[#out + 1] = "+" .. math.floor(v * 100) .. "% " .. STAT_NAMES[k]
+			else
+				out[#out + 1] = "+" .. v .. " " .. STAT_NAMES[k]
+			end
+		end
+	end
+	return table.concat(out, "  ")
+end
+
+function Editor.init(App)
+	local Ui = App.Ui
+	local C = Ui.C
+	local Parts = App.Parts
+	local Config = App.Config
+
+	local root = Ui.make("Frame", {
+		Name = "Editor",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 10,
+		Parent = App.gui,
+	})
+
+	------------------------------------------------------------------ right: shop
+	local shop = Ui.panel({
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -14, 0.5, 26),
+		Size = UDim2.fromOffset(420, 660),
+		Parent = root,
+	})
+	Ui.autoScale(shop, 1250, 790, 0.45, 1.1)
+	Ui.pad(shop, 16)
+	Ui.label("Creature Editor", 32, { Font = Ui.Head, Size = UDim2.new(1, 0, 0, 36), TextXAlignment = Enum.TextXAlignment.Left, Parent = shop })
+	local dnaLabel = Ui.label("", 22, {
+		Font = Ui.Head,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 4),
+		Size = UDim2.fromOffset(160, 28),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = C.dna,
+		Parent = shop,
+	})
+	local tabs = Ui.make("Frame", { Position = UDim2.fromOffset(0, 44), Size = UDim2.new(1, 0, 0, 72), BackgroundTransparency = 1, Parent = shop })
+	Ui.make("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 32), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabs })
+	local cards = Ui.make("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 124),
+		Size = UDim2.new(1, 0, 1, -124),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = shop,
+	})
+	Ui.list(cards, 8)
+	Ui.make("UIPadding", { PaddingRight = UDim.new(0, 10), Parent = cards })
+
+	------------------------------------------------------------------ left: your creature
+	local mine = Ui.panel({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 14, 0.5, 26),
+		Size = UDim2.fromOffset(320, 660),
+		Parent = root,
+	})
+	Ui.autoScale(mine, 1250, 790, 0.45, 1.1)
+	Ui.pad(mine, 16)
+	Ui.label("Your Creature", 28, { Font = Ui.Head, Size = UDim2.new(1, 0, 0, 32), TextXAlignment = Enum.TextXAlignment.Left, Parent = mine })
+	local statsLabel = Ui.label("", 15, {
+		Position = UDim2.fromOffset(0, 36),
+		Size = UDim2.new(1, 0, 0, 84),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		TextWrapped = true,
+		RichText = true,
+		Parent = mine,
+	})
+	local owned = Ui.make("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 124),
+		Size = UDim2.new(1, 0, 1, -124 - 250),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = mine,
+	})
+	Ui.list(owned, 5)
+	local lower = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 244),
+		BackgroundTransparency = 1,
+		Parent = mine,
+	})
+	Ui.label("Color", 15, { Font = Ui.Bold, Size = UDim2.new(1, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.accent, Parent = lower })
+	local swatches = Ui.make("Frame", { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, Parent = lower })
+	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(40, 28), CellPadding = UDim2.fromOffset(6, 6), Parent = swatches })
+	for i, c in ipairs(SWATCHES) do
+		local b = Ui.make("TextButton", {
+			Text = "",
+			AutoButtonColor = true,
+			BackgroundColor3 = Color3.new(c[1], c[2], c[3]),
+			LayoutOrder = i,
+			Parent = swatches,
+		})
+		Ui.corner(b, 8)
+		b.Activated:Connect(function()
+			App.Fx.play("Click", 0.5)
+			Editor.request("color", c)
+		end)
+	end
+	local lifeTitle = Ui.label("Way of life", 15, {
+		Font = Ui.Bold,
+		Position = UDim2.fromOffset(0, 92),
+		Size = UDim2.new(1, 0, 0, 18),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = C.accent,
+		Parent = lower,
+	})
+	local lifeRow = Ui.make("Frame", { Position = UDim2.fromOffset(0, 114), Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, Parent = lower })
+	Ui.list(lifeRow, 6, Enum.FillDirection.Horizontal)
+	local lifeButtons = {}
+	for i, key in ipairs({ "solo", "pack", "hive" }) do
+		lifeButtons[key] = Ui.button(Config.Life[key].name, { Size = UDim2.new(1 / 3, -4, 1, 0), TextSize = 18, LayoutOrder = i, Parent = lifeRow }, function()
+			Editor.request("life", key)
+		end, "ghost")
+	end
+	local doneBtn = Ui.button("Done", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 56),
+		TextSize = 28,
+		Parent = lower,
+	}, function()
+		App.closeEditor()
+	end, "primary")
+
+	local message = Ui.label("", 20, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -24),
+		Size = UDim2.fromOffset(500, 28),
+		Font = Ui.Bold,
+		TextColor3 = C.gold,
+		TextStrokeTransparency = 0.4,
+		Parent = root,
+	})
+	local msgToken = 0
+	local function say(text, color)
+		msgToken += 1
+		local my = msgToken
+		message.Text = text
+		message.TextColor3 = color or C.gold
+		task.delay(2.5, function()
+			if msgToken == my then
+				message.Text = ""
+			end
+		end)
+	end
+
+	------------------------------------------------------------------ drawing
+	local tab = "Mouth"
+	local tabButtons = {}
+	local busy = false
+
+	local function biomeName(id)
+		for _, area in pairs(Config.Areas) do
+			for _, b in ipairs(area.biomes) do
+				if b.id == id then
+					return b.name
+				end
+			end
+		end
+		return id
+	end
+
+	local function draw()
+		local st = App.state
+		if not st then
+			return
+		end
+		local stage = st.area
+		dnaLabel.Text = st.dna .. " DNA"
+		local unlocked = {}
+		for _, id in ipairs(st.unlocked) do
+			unlocked[id] = true
+		end
+		for name, b in pairs(tabButtons) do
+			Ui.setStyle(b, name == tab and "primary" or "ghost")
+		end
+
+		for _, c in ipairs(cards:GetChildren()) do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
+		end
+		local n = 0
+		for _, def in ipairs(Parts.list) do
+			if def.cat == tab and def.stages[stage] then
+				n += 1
+				local have = Parts.count(st.parts, def.id)
+				local locked = def.biome and not unlocked[def.id]
+				local card = Ui.make("Frame", {
+					Size = UDim2.new(1, 0, 0, 92),
+					BackgroundColor3 = C.panel2,
+					BackgroundTransparency = locked and 0.6 or 0.2,
+					BorderSizePixel = 0,
+					LayoutOrder = n,
+					Parent = cards,
+				})
+				Ui.corner(card, 12)
+				Ui.label(def.name, 20, {
+					Font = Ui.Head,
+					Position = UDim2.fromOffset(12, 6),
+					Size = UDim2.new(1, -140, 0, 24),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = locked and C.dim or C.text,
+					Parent = card,
+				})
+				local info = def.desc
+				local s = statText(def.stats)
+				Ui.label(info .. (s ~= "" and ("\n<font color=\"#78E6B4\">" .. s .. "</font>") or ""), 13, {
+					Position = UDim2.fromOffset(12, 32),
+					Size = UDim2.new(1, -140, 0, 54),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					TextWrapped = true,
+					RichText = true,
+					TextColor3 = C.dim,
+					Parent = card,
+				})
+				local btnText, style, enabled
+				if locked then
+					btnText, style, enabled = "Find in\n" .. biomeName(def.biome), "ghost", false
+				elseif have >= def.max then
+					btnText, style, enabled = def.cat == "Mouth" and "Equipped" or ("Owned " .. have .. "/" .. def.max), "ghost", false
+				else
+					local can = st.dna >= def.cost
+					btnText = (def.cost == 0 and "Free" or (def.cost .. " DNA")) .. (def.max > 1 and ("\n" .. have .. "/" .. def.max) or "")
+					style, enabled = can and "primary" or "ghost", can
+				end
+				local b = Ui.button(btnText, {
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -10, 0.5, 0),
+					Size = UDim2.fromOffset(118, 64),
+					TextSize = 17,
+					TextWrapped = true,
+					Parent = card,
+				}, function()
+					if enabled then
+						Editor.request("add", def.id)
+					elseif not locked and have < def.max then
+						say("Not enough DNA. Eat and hunt to earn more.", C.danger)
+					end
+				end, style)
+				b.TextColor3 = enabled and Ui.STYLES.primary.text or C.dim
+			end
+		end
+
+		-- Owned parts with remove buttons.
+		for _, c in ipairs(owned:GetChildren()) do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
+		end
+		local seen = {}
+		for i, id in ipairs(st.parts) do
+			local def = Parts.byId[id]
+			if def and not seen[id] then
+				seen[id] = true
+				local count = Parts.count(st.parts, id)
+				local rowF = Ui.make("Frame", {
+					Size = UDim2.new(1, -8, 0, 34),
+					BackgroundColor3 = C.panel2,
+					BackgroundTransparency = 0.35,
+					BorderSizePixel = 0,
+					LayoutOrder = i,
+					Parent = owned,
+				})
+				Ui.corner(rowF, 8)
+				Ui.label(def.name .. (count > 1 and ("  x" .. count) or ""), 15, {
+					Position = UDim2.fromOffset(10, 0),
+					Size = UDim2.new(1, -90, 1, 0),
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Parent = rowF,
+				})
+				if def.cat ~= "Mouth" then
+					Ui.button("Remove", {
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -4, 0.5, 0),
+						Size = UDim2.fromOffset(76, 26),
+						TextSize = 14,
+						Parent = rowF,
+					}, function()
+						Editor.request("remove", id)
+					end, "danger")
+				end
+			end
+		end
+
+		local stats = st.stats
+		statsLabel.Text = string.format(
+			"<b>Health</b> %d   <b>Speed</b> %d   <b>Bite</b> %d\n<b>Defense</b> %d%%   <b>Healing</b> %.1f\n<b>Diet</b> %s   <b>Parts</b> %d / %d",
+			stats.hp, stats.speed, stats.bite, math.floor(stats.def * 100), stats.regen,
+			stats.diet == "herb" and "plants" or (stats.diet == "carn" and "meat" or "plants and meat"),
+			#st.parts, Config.MaxParts
+		)
+		local creature = st.stage == "creature"
+		lifeTitle.Visible = creature
+		lifeRow.Visible = creature
+		for key, b in pairs(lifeButtons) do
+			Ui.setStyle(b, key == st.life and "primary" or "ghost")
+		end
+	end
+
+	for i, cat in ipairs(Parts.Categories) do
+		tabButtons[cat] = Ui.button(cat, { TextSize = 17, LayoutOrder = i, Parent = tabs }, function()
+			tab = cat
+			draw()
+		end, "ghost")
+	end
+
+	function Editor.request(action, arg)
+		if busy then
+			return
+		end
+		busy = true
+		local ok, result = pcall(function()
+			return { App.remotes.EditPart:InvokeServer(action, arg) }
+		end)
+		busy = false
+		if not ok then
+			say("Something went wrong. Try again.", C.danger)
+			return
+		end
+		local success, payload = result[1], result[2]
+		if success then
+			App.setState(payload)
+			if action == "add" then
+				App.Fx.play("Evolve", 0.5, 1.3)
+				say("Added " .. Parts.byId[arg].name .. "!", C.accent)
+			elseif action == "remove" then
+				say("Removed. Half the DNA comes back.", C.dim)
+			elseif action == "life" then
+				say("You are now a " .. Config.Life[arg].name .. " creature. " .. Config.Life[arg].desc, C.accent)
+			end
+		else
+			say(tostring(payload), C.danger)
+		end
+	end
+
+	App.on("state", function()
+		if root.Visible then
+			draw()
+		end
+	end)
+
+	function Editor.show(on)
+		root.Visible = on
+		if on then
+			tab = "Mouth"
+			draw()
+		end
+	end
+
+	return Editor
+end
+
+return Editor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">EvolveChoice</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) evolve screen: become a fish or a land animal, and pick solo, pack or hive.
+local EvolveChoice = {}
+
+function EvolveChoice.init(App)
+	local Ui = App.Ui
+	local C = Ui.C
+	local Config = App.Config
+
+	local dim = Ui.make("TextButton", {
+		Name = "EvolveChoice",
+		Text = "",
+		AutoButtonColor = false,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.4,
+		Visible = false,
+		ZIndex = 35,
+		Parent = App.gui,
+	})
+	local panel = Ui.panel({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(760, 600),
+		Parent = dim,
+	})
+	Ui.autoScale(panel, 880, 700, 0.42, 1.1)
+	Ui.pad(panel, 22)
+	Ui.list(panel, 10, nil, Enum.HorizontalAlignment.Center)
+	Ui.label("Time to leave the pond!", 36, { Font = Ui.Head, Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 1, Parent = panel })
+	Ui.label("What will your species become?", 17, { Size = UDim2.new(1, 0, 0, 22), TextColor3 = C.dim, LayoutOrder = 2, Parent = panel })
+
+	local choice = { path = "land", life = "pack" }
+	local pathCards, lifeCards = {}, {}
+
+	local function card(parent, title, desc, order, onPick)
+		local b = Ui.make("TextButton", {
+			Text = "",
+			AutoButtonColor = false,
+			BackgroundColor3 = C.panel2,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Parent = parent,
+		})
+		Ui.corner(b, 14)
+		local stroke = Ui.make("UIStroke", { Color = C.accent, Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+		Ui.label(title, 26, { Font = Ui.Head, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 30), TextXAlignment = Enum.TextXAlignment.Left, Parent = b })
+		Ui.label(desc, 15, {
+			Position = UDim2.fromOffset(14, 44),
+			Size = UDim2.new(1, -28, 1, -50),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+			TextColor3 = C.dim,
+			Parent = b,
+		})
+		b.Activated:Connect(function()
+			App.Fx.play("Click", 0.5)
+			onPick()
+		end)
+		return { button = b, stroke = stroke }
+	end
+
+	local pathRow = Ui.make("Frame", { Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1, LayoutOrder = 3, Parent = panel })
+	Ui.make("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 1, 0), CellPadding = UDim2.fromOffset(12, 0), Parent = pathRow })
+	local function drawChoice()
+		for k, c in pairs(pathCards) do
+			c.stroke.Transparency = k == choice.path and 0 or 1
+			c.button.BackgroundColor3 = k == choice.path and Color3.fromRGB(30, 80, 76) or C.panel2
+		end
+		for k, c in pairs(lifeCards) do
+			c.stroke.Transparency = k == choice.life and 0 or 1
+			c.button.BackgroundColor3 = k == choice.life and Color3.fromRGB(30, 80, 76) or C.panel2
+		end
+	end
+	for i, key in ipairs({ "sea", "land" }) do
+		local info = Config.FishLandInfo[key]
+		pathCards[key] = card(pathRow, (key == "sea" and "🐟  " or "🦎  ") .. info.name, info.desc, i, function()
+			choice.path = key
+			drawChoice()
+		end)
+	end
+
+	Ui.label("How will you live?", 17, { Font = Ui.Bold, Size = UDim2.new(1, 0, 0, 22), TextColor3 = C.accent, LayoutOrder = 4, Parent = panel })
+	local lifeRowF = Ui.make("Frame", { Size = UDim2.new(1, 0, 0, 150), BackgroundTransparency = 1, LayoutOrder = 5, Parent = panel })
+	Ui.make("UIGridLayout", { CellSize = UDim2.new(1 / 3, -8, 1, 0), CellPadding = UDim2.fromOffset(12, 0), Parent = lifeRowF })
+	for i, key in ipairs({ "solo", "pack", "hive" }) do
+		local L = Config.Life[key]
+		lifeCards[key] = card(lifeRowF, L.name, L.desc, i, function()
+			choice.life = key
+			drawChoice()
+		end)
+	end
+
+	local row = Ui.make("Frame", { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, LayoutOrder = 6, Parent = panel })
+	Ui.list(row, 12, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center)
+	Ui.button("Not yet", { Size = UDim2.new(0.3, 0, 1, 0), LayoutOrder = 1, Parent = row }, function()
+		EvolveChoice.show(false)
+	end)
+	Ui.button("Evolve!", { Size = UDim2.new(0.45, 0, 1, 0), TextSize = 30, LayoutOrder = 2, Parent = row }, function()
+		EvolveChoice.show(false)
+		App.Fx.play("Evolve", 0.9)
+		App.remotes.ChoosePath:FireServer(choice.path, choice.life)
+	end, "gold")
+
+	function EvolveChoice.show(on)
+		dim.Visible = on
+		App.Fx.setBlur(on)
+		if on then
+			drawChoice()
+		end
+	end
+
+	return EvolveChoice
+end
+
+return EvolveChoice
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">Fx</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) client effects: sounds, music, lighting per area, graphics quality,
+-- damage numbers and the swinging legs, fins and tails of every creature.
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Config"))
+
+local Fx = {}
+
+------------------------------------------------------------------ sound
+local sfxGroup = Instance.new("SoundGroup")
+sfxGroup.Name = "PrimordiaSFX"
+sfxGroup.Volume = 0.8
+sfxGroup.Parent = SoundService
+local musicGroup = Instance.new("SoundGroup")
+musicGroup.Name = "PrimordiaMusic"
+musicGroup.Volume = 0.5
+musicGroup.Parent = SoundService
+
+local cache = {}
+function Fx.play(name, volume, pitch)
+	local id = Config.Sounds[name]
+	if not id then
+		return
+	end
+	local base = cache[name]
+	if not base then
+		base = Instance.new("Sound")
+		base.SoundId = id
+		base.SoundGroup = sfxGroup
+		cache[name] = base
+	end
+	local s = base:Clone()
+	s.Volume = volume or 0.7
+	s.PlaybackSpeed = pitch or (0.92 + math.random() * 0.16)
+	s.Parent = SoundService
+	s:Play()
+	s.Ended:Connect(function()
+		s:Destroy()
+	end)
+	task.delay(6, function()
+		if s.Parent then
+			s:Destroy()
+		end
+	end)
+end
+
+local music
+function Fx.startMusic()
+	if music or #Config.MusicIds == 0 then
+		return
+	end
+	music = Instance.new("Sound")
+	music.Name = "PrimordiaMusicTrack"
+	music.SoundGroup = musicGroup
+	music.Volume = 0.6
+	music.Parent = SoundService
+	task.spawn(function()
+		local i = 0
+		while music do
+			i = i % #Config.MusicIds + 1
+			music.SoundId = Config.MusicIds[i]
+			music:Play()
+			music.Ended:Wait()
+		end
+	end)
+end
+
+------------------------------------------------------------------ lighting
+local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+atmosphere.Parent = Lighting
+local bloom = Instance.new("BloomEffect")
+bloom.Intensity = 0.6
+bloom.Size = 28
+bloom.Threshold = 1.6
+bloom.Parent = Lighting
+local rays = Instance.new("SunRaysEffect")
+rays.Intensity = 0.06
+rays.Spread = 0.8
+rays.Parent = Lighting
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Saturation = 0.12
+grade.Contrast = 0.05
+grade.Parent = Lighting
+local blur = Instance.new("BlurEffect")
+blur.Size = 0
+blur.Parent = Lighting
+
+local LOOKS = {
+	title = { density = 0.3, color = Color3.fromRGB(205, 220, 235), decay = Color3.fromRGB(110, 120, 140), haze = 0.6, glare = 0.3, tint = Color3.fromRGB(255, 250, 245) },
+	cell = { density = 0.52, color = Color3.fromRGB(110, 200, 210), decay = Color3.fromRGB(40, 110, 130), haze = 2.2, glare = 0, tint = Color3.fromRGB(215, 245, 255) },
+	sea = { density = 0.34, color = Color3.fromRGB(190, 222, 238), decay = Color3.fromRGB(90, 140, 170), haze = 1, glare = 0.1, tint = Color3.fromRGB(240, 250, 255) },
+	land = { density = 0.28, color = Color3.fromRGB(200, 216, 232), decay = Color3.fromRGB(106, 112, 125), haze = 0.4, glare = 0.25, tint = Color3.fromRGB(255, 252, 245) },
+}
+
+function Fx.setLook(name)
+	local l = LOOKS[name] or LOOKS.land
+	TweenService:Create(atmosphere, TweenInfo.new(1.2), { Density = l.density, Color = l.color, Decay = l.decay, Haze = l.haze, Glare = l.glare }):Play()
+	TweenService:Create(grade, TweenInfo.new(1.2), { TintColor = l.tint }):Play()
+end
+
+function Fx.setBlur(on)
+	TweenService:Create(blur, TweenInfo.new(0.3), { Size = on and 14 or 0 }):Play()
+end
+
+------------------------------------------------------------------ settings
+local quality = "High"
+local function applyQualityTo(inst)
+	if inst:IsA("ParticleEmitter") or inst:IsA("Fire") then
+		inst.Enabled = quality ~= "Low"
+	elseif inst:IsA("PointLight") then
+		inst.Enabled = quality == "High"
+	end
+end
+
+function Fx.applySettings(s)
+	sfxGroup.Volume = s.sfx
+	musicGroup.Volume = s.music
+	if s.music > 0 then
+		Fx.startMusic()
+	end
+	quality = s.graphics
+	Lighting.GlobalShadows = quality ~= "Low"
+	bloom.Enabled = quality ~= "Low"
+	rays.Enabled = quality == "High"
+	local world = workspace:FindFirstChild("PrimordiaWorld")
+	if world then
+		for _, d in ipairs(world:GetDescendants()) do
+			applyQualityTo(d)
+		end
+	end
+	workspace.CurrentCamera.FieldOfView = s.fov
+end
+
+workspace.DescendantAdded:Connect(function(d)
+	if quality ~= "High" and (d:IsA("ParticleEmitter") or d:IsA("Fire") or d:IsA("PointLight")) then
+		task.defer(applyQualityTo, d)
+	end
+end)
+
+------------------------------------------------------------------ damage numbers
+function Fx.damageNumber(pos, amount, killed, color)
+	local att = Instance.new("Attachment")
+	att.WorldPosition = pos
+	att.Parent = workspace.Terrain
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(120, 44)
+	bb.AlwaysOnTop = true
+	bb.Adornee = att
+	bb.StudsOffset = Vector3.new(0, 0, 0)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = killed and ("-" .. amount .. "!") or ("-" .. amount)
+	t.TextColor3 = color or (killed and Color3.fromRGB(255, 210, 80) or Color3.fromRGB(255, 255, 255))
+	t.TextStrokeTransparency = 0.3
+	t.Parent = bb
+	bb.Parent = att
+	TweenService:Create(bb, TweenInfo.new(0.9), { StudsOffset = Vector3.new(0, 3, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1, function()
+		att:Destroy()
+	end)
+end
+
+------------------------------------------------------------------ creature animation
+local rigs = {}
+
+local function scan(model)
+	local list = {}
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("Motor6D") and d:GetAttribute("SwingAmp") then
+			list[#list + 1] = {
+				m = d,
+				axis = d:GetAttribute("SwingAxis") or "X",
+				amp = d:GetAttribute("SwingAmp"),
+				speed = d:GetAttribute("SwingSpeed") or 3,
+				move = d:GetAttribute("SwingMode") == "move",
+				phase = d:GetAttribute("SwingPhase") or 0,
+			}
+		end
+	end
+	rigs[model] = { list = list, root = model:FindFirstChild("HumanoidRootPart"), body = model:FindFirstChild("Head"), seed = math.random() * 10 }
+end
+
+function Fx.startAnimation()
+	for _, m in ipairs(CollectionService:GetTagged("PrimordiaCreature")) do
+		scan(m)
+	end
+	CollectionService:GetInstanceAddedSignal("PrimordiaCreature"):Connect(function(m)
+		task.defer(scan, m)
+	end)
+	CollectionService:GetInstanceRemovedSignal("PrimordiaCreature"):Connect(function(m)
+		rigs[m] = nil
+	end)
+	RunService.Stepped:Connect(function()
+		local cam = workspace.CurrentCamera
+		local cp = cam.CFrame.Position
+		local t = os.clock()
+		for model, rec in pairs(rigs) do
+			local root = rec.root
+			if root and root.Parent then
+				if (root.Position - cp).Magnitude < 240 then
+					local v = root.AssemblyLinearVelocity
+					local moveF = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 8, 0.1, 1)
+					for _, j in ipairs(rec.list) do
+						local f = j.move and moveF or 1
+						local spd = j.move and j.speed * (0.5 + moveF * 0.7) or j.speed
+						local a = math.sin(t * spd + j.phase + rec.seed) * j.amp * f
+						if j.axis == "X" then
+							j.m.Transform = CFrame.Angles(a, 0, 0)
+						elseif j.axis == "Y" then
+							j.m.Transform = CFrame.Angles(0, a, 0)
+						else
+							j.m.Transform = CFrame.Angles(0, 0, a)
+						end
+					end
+					-- A gentle breathing bob for the body.
+					local rootJoint = rec.body and rec.body:FindFirstChild("Root")
+					if rootJoint then
+						rootJoint.Transform = CFrame.new(0, math.sin(t * 2 + rec.seed) * 0.08, 0) * CFrame.Angles(0, 0, math.sin(t * 1.3 + rec.seed) * 0.03)
+					end
+				end
+			elseif not model.Parent then
+				rigs[model] = nil
+			end
+		end
+	end)
+end
+
+return Fx
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">Hud</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) in-game screen: health, DNA, biome, evolve button, bite button and messages.
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Hud = {}
+
+function Hud.init(App)
+	local Ui = App.Ui
+	local C = Ui.C
+	local Config = App.Config
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local view = workspace.CurrentCamera.ViewportSize
+	local small = math.min(view.X, view.Y) <= 500
+
+	local root = Ui.make("Frame", {
+		Name = "Hud",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 5,
+		Parent = App.gui,
+	})
+
+	------------------------------------------------------------------ top center: biome
+	local top = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(440, 64),
+		BackgroundTransparency = 1,
+		Parent = root,
+	})
+	Ui.autoScale(top, 1100, 700, 0.55, 1.1)
+	local biomeLabel = Ui.label("", 30, {
+		Font = Ui.Head,
+		Size = UDim2.new(1, 0, 0, 34),
+		TextStrokeTransparency = 0.5,
+		Parent = top,
+	})
+	local ageLabel = Ui.label("", 15, {
+		Position = UDim2.fromOffset(0, 34),
+		Size = UDim2.new(1, 0, 0, 20),
+		TextColor3 = C.gold,
+		Font = Ui.Bold,
+		TextStrokeTransparency = 0.6,
+		Parent = top,
+	})
+
+	------------------------------------------------------------------ top right: DNA and buttons
+	local right = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 10),
+		Size = UDim2.fromOffset(230, 230),
+		BackgroundTransparency = 1,
+		Parent = root,
+	})
+	Ui.autoScale(right, 1100, 700, 0.55, 1.1)
+	Ui.list(right, 8, nil, Enum.HorizontalAlignment.Right)
+	local dnaPanel = Ui.panel({ Size = UDim2.fromOffset(230, 70), LayoutOrder = 1, Parent = right })
+	local dnaLabel = Ui.label("0 DNA", 30, {
+		Font = Ui.Head,
+		Position = UDim2.fromOffset(14, 6),
+		Size = UDim2.new(1, -28, 0, 34),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = C.dna,
+		Parent = dnaPanel,
+	})
+	local genLabel = Ui.label("", 14, {
+		Position = UDim2.fromOffset(14, 42),
+		Size = UDim2.new(1, -28, 0, 18),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = C.dim,
+		Parent = dnaPanel,
+	})
+	local editBtn = Ui.button(touch and "Edit Creature" or "Edit Creature  (E)", { Size = UDim2.fromOffset(230, 48), TextSize = 20, LayoutOrder = 2, Parent = right }, function()
+		App.openEditor()
+	end, "gold")
+	local menuBtn = Ui.button("Settings", { Size = UDim2.fromOffset(230, 42), TextSize = 18, LayoutOrder = 3, Parent = right }, function()
+		App.openSettings(true)
+	end)
+	local lifeLabel = Ui.label("", 15, {
+		Size = UDim2.fromOffset(230, 20),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Font = Ui.Bold,
+		TextColor3 = C.text,
+		TextStrokeTransparency = 0.6,
+		LayoutOrder = 4,
+		Parent = right,
+	})
+
+	------------------------------------------------------------------ bottom: health and evolve
+	local bottom = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(420, 150),
+		BackgroundTransparency = 1,
+		Parent = root,
+	})
+	Ui.autoScale(bottom, 1100, 700, 0.55, 1.1)
+	local evolveBtn = Ui.button("EVOLVE!", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 0),
+		Size = UDim2.fromOffset(260, 54),
+		TextSize = 32,
+		Visible = false,
+		Parent = bottom,
+	}, function()
+		App.openChoice()
+	end, "gold")
+	local hpBack = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -34),
+		Size = UDim2.new(1, 0, 0, 26),
+		BackgroundColor3 = Color3.fromRGB(20, 30, 30),
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		Parent = bottom,
+	})
+	Ui.corner(hpBack, 13)
+	Ui.stroke(hpBack, Color3.new(0, 0, 0), 2, 0.5)
+	local hpFill = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.hp, BorderSizePixel = 0, Parent = hpBack })
+	Ui.corner(hpFill, 13)
+	local hpText = Ui.label("", 16, { Size = UDim2.fromScale(1, 1), Font = Ui.Bold, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = hpBack })
+	local evoBack = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -4),
+		Size = UDim2.new(0.8, 0, 0, 22),
+		BackgroundColor3 = Color3.fromRGB(20, 30, 30),
+		BackgroundTransparency = 0.3,
+		BorderSizePixel = 0,
+		Parent = bottom,
+	})
+	Ui.corner(evoBack, 11)
+	local evoFill = Ui.make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, BorderSizePixel = 0, Parent = evoBack })
+	Ui.corner(evoFill, 11)
+	local evoText = Ui.label("", 14, { Size = UDim2.fromScale(1, 1), Font = Ui.Bold, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = evoBack })
+
+	------------------------------------------------------------------ bite button
+	local bite = Ui.button(touch and "BITE" or "BITE\n<font size=\"13\">Click or F</font>", {
+		AnchorPoint = Vector2.new(1, 1),
+		-- On touch screens it sits just above Roblox's jump button, which is bigger on tablets.
+		Position = touch and UDim2.new(1, -20, 1, small and -112 or -226) or UDim2.new(1, -24, 1, -24),
+		Size = touch and small and UDim2.fromOffset(78, 78) or UDim2.fromOffset(96, 96),
+		TextSize = 26,
+		RichText = true,
+		Parent = root,
+	}, function()
+		App.bite()
+	end, "danger")
+	bite:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	Ui.stroke(bite, Color3.fromRGB(255, 200, 190), 2, 0.4)
+
+	------------------------------------------------------------------ hints and fps
+	local hints = Ui.label("WASD move  ·  Space jump / swim up  ·  Click or F bite  ·  E edit", 14, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 14, 1, -10),
+		Size = UDim2.fromOffset(560, 18),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = C.dim,
+		TextStrokeTransparency = 0.7,
+		Visible = not touch,
+		Parent = root,
+	})
+	local fps = Ui.label("", 14, {
+		Position = UDim2.fromOffset(14, 60),
+		Size = UDim2.fromOffset(90, 18),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = Ui.Bold,
+		TextColor3 = C.gold,
+		TextStrokeTransparency = 0.5,
+		Visible = false,
+		Parent = App.gui,
+	})
+	local frames, since = 0, os.clock()
+	RunService.RenderStepped:Connect(function()
+		frames += 1
+		local now = os.clock()
+		if now - since >= 0.5 then
+			fps.Text = math.floor(frames / (now - since) + 0.5) .. " FPS"
+			frames, since = 0, now
+		end
+	end)
+
+	------------------------------------------------------------------ toasts
+	local toasts = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 86),
+		Size = UDim2.fromOffset(520, 300),
+		BackgroundTransparency = 1,
+		ZIndex = 50,
+		Parent = App.gui,
+	})
+	Ui.autoScale(toasts, 1100, 700, 0.55, 1.1)
+	Ui.list(toasts, 6, nil, Enum.HorizontalAlignment.Center)
+	local KIND = {
+		unlock = C.gold,
+		evolve = C.gold,
+		gen = C.accent,
+		age = Color3.fromRGB(200, 150, 255),
+		die = C.danger,
+		kill = C.dna,
+		tip = C.text,
+	}
+	local order = 0
+	function Hud.toast(text, kind)
+		order += 1
+		local t = Ui.panel({
+			Size = UDim2.fromOffset(0, 40),
+			AutomaticSize = Enum.AutomaticSize.X,
+			LayoutOrder = order,
+			BackgroundTransparency = 0.15,
+			Parent = toasts,
+		})
+		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), Parent = t })
+		local l = Ui.label(text, 18, {
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Font = Ui.Bold,
+			TextColor3 = KIND[kind] or C.text,
+			Parent = t,
+		})
+		local kids = toasts:GetChildren()
+		local count = 0
+		for _, k in ipairs(kids) do
+			if k:IsA("Frame") then
+				count += 1
+			end
+		end
+		if count > 4 then
+			for _, k in ipairs(kids) do
+				if k:IsA("Frame") and k ~= t then
+					k:Destroy()
+					break
+				end
+			end
+		end
+		task.delay(3.5, function()
+			if t.Parent then
+				Ui.tween(t, 0.4, { BackgroundTransparency = 1 })
+				Ui.tween(l, 0.4, { TextTransparency = 1 })
+				local line = t:FindFirstChildOfClass("UIStroke")
+				if line then
+					Ui.tween(line, 0.4, { Transparency = 1 })
+				end
+				task.wait(0.45)
+				t:Destroy()
+			end
+		end)
+	end
+
+	-- Small floating "+3" when eating.
+	function Hud.gain(text)
+		local l = Ui.label(text, 26, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, math.random(-40, 40), 0.55, 0),
+			Size = UDim2.fromOffset(120, 30),
+			Font = Ui.Head,
+			TextColor3 = C.dna,
+			TextStrokeTransparency = 0.4,
+			ZIndex = 60,
+			Parent = App.gui,
+		})
+		Ui.tween(l, 0.9, { Position = l.Position - UDim2.fromOffset(0, 70), TextTransparency = 1, TextStrokeTransparency = 1 })
+		task.delay(1, function()
+			l:Destroy()
+		end)
+	end
+
+	------------------------------------------------------------------ death overlay
+	local deathShade = Ui.make("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(60, 0, 0),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 45,
+		Parent = App.gui,
+	})
+	Ui.label("You were eaten!", 48, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromOffset(600, 60),
+		Font = Ui.Head,
+		TextStrokeTransparency = 0.3,
+		Parent = deathShade,
+	})
+	function Hud.died()
+		deathShade.Visible = true
+		deathShade.BackgroundTransparency = 1
+		Ui.tween(deathShade, 0.6, { BackgroundTransparency = 0.5 })
+		task.delay(3.4, function()
+			deathShade.Visible = false
+		end)
+	end
+
+	------------------------------------------------------------------ health
+	local humConn
+	local function watchHumanoid(hum)
+		if humConn then
+			humConn:Disconnect()
+		end
+		local function draw()
+			local frac = hum.MaxHealth > 0 and math.clamp(hum.Health / hum.MaxHealth, 0, 1) or 0
+			Ui.tween(hpFill, 0.15, { Size = UDim2.fromScale(frac, 1) })
+			hpFill.BackgroundColor3 = frac > 0.5 and C.hp or (frac > 0.25 and C.gold or C.danger)
+			hpText.Text = math.ceil(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
+		end
+		humConn = hum.HealthChanged:Connect(draw)
+		hum:GetPropertyChangedSignal("MaxHealth"):Connect(draw)
+		draw()
+	end
+	Hud.watchHumanoid = watchHumanoid
+
+	------------------------------------------------------------------ state
+	local pulse
+	App.on("state", function(st)
+		dnaLabel.Text = st.dna .. " DNA"
+		local stageName = st.stage == "cell" and "Cell" or Config.FishLandInfo[st.path].name
+		genLabel.Text = stageName .. "  ·  Generation " .. st.gens
+		local area = Config.Areas[st.area]
+		local biomeName = area and area.name or ""
+		if st.biome and area then
+			for _, b in ipairs(area.biomes) do
+				if b.id == st.biome then
+					biomeName = b.name
+				end
+			end
+		end
+		biomeLabel.Text = biomeName
+		ageLabel.Text = st.age .. "  ·  World level " .. st.level
+		if st.followersMax > 0 then
+			lifeLabel.Text = Config.Life[st.life].name .. ":  " .. st.followers .. " / " .. st.followersMax .. (st.life == "hive" and " workers" or " packmates")
+		elseif st.stage == "creature" then
+			lifeLabel.Text = "Solo hunter"
+		else
+			lifeLabel.Text = ""
+		end
+		local cell = st.stage == "cell"
+		evoBack.Visible = cell
+		if cell then
+			local frac = math.clamp(st.earned / st.evolveNeed, 0, 1)
+			evoFill.Size = UDim2.fromScale(frac, 1)
+			evoText.Text = st.canEvolve and "Ready to evolve!" or ("Evolve: " .. st.earned .. " / " .. st.evolveNeed .. " DNA earned")
+		end
+		evolveBtn.Visible = st.canEvolve
+		if st.canEvolve and not pulse then
+			pulse = true
+			task.spawn(function()
+				while pulse and evolveBtn.Parent do
+					Ui.tween(evolveBtn, 0.5, { Size = UDim2.fromOffset(280, 58) })
+					task.wait(0.5)
+					Ui.tween(evolveBtn, 0.5, { Size = UDim2.fromOffset(260, 54) })
+					task.wait(0.5)
+				end
+			end)
+		elseif not st.canEvolve then
+			pulse = false
+		end
+	end)
+
+	App.on("settings", function(s)
+		fps.Visible = s.showFps
+	end)
+
+	function Hud.show(on)
+		root.Visible = on
+	end
+
+	return Hud
+end
+
+return Hud
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">SettingsMenu</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) settings: sound, graphics, camera and interface options.
+local SettingsMenu = {}
+
+function SettingsMenu.init(App)
+	local Ui = App.Ui
+	local C = Ui.C
+
+	local dim = Ui.make("TextButton", {
+		Name = "SettingsDim",
+		Text = "",
+		AutoButtonColor = false,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.45,
+		Visible = false,
+		ZIndex = 40,
+		Parent = App.gui,
+	})
+	local panel = Ui.panel({
+		Name = "Settings",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(620, 640),
+		ZIndex = 41,
+		Parent = dim,
+	})
+	Ui.autoScale(panel, 760, 740, 0.45, 1.1)
+	Ui.pad(panel, 22)
+
+	Ui.label("Settings", 40, {
+		Font = Ui.Head,
+		Size = UDim2.new(1, 0, 0, 46),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	local list = Ui.make("ScrollingFrame", {
+		Position = UDim2.fromOffset(0, 56),
+		Size = UDim2.new(1, 0, 1, -128),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = panel,
+	})
+	Ui.list(list, 8)
+	Ui.make("UIPadding", { PaddingRight = UDim.new(0, 10), Parent = list })
+
+	local function section(text, order)
+		Ui.label(text, 15, {
+			Font = Ui.Bold,
+			TextColor3 = C.accent,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 24),
+			LayoutOrder = order,
+			Parent = list,
+		})
+	end
+
+	local s = App.settings
+	local function changed()
+		App.applySettings()
+	end
+	local pct = function(v)
+		return math.floor(v * 100 + 0.5) .. "%"
+	end
+
+	local controls = {}
+	section("SOUND", 1)
+	controls.music = Ui.slider(list, "Music", 0, 1, s.music, 0.05, pct, function(v)
+		App.settings.music = v
+		changed()
+	end, 2)
+	controls.sfx = Ui.slider(list, "Sound effects", 0, 1, s.sfx, 0.05, pct, function(v)
+		App.settings.sfx = v
+		changed()
+	end, 3)
+	section("GRAPHICS", 10)
+	controls.graphics = Ui.options(list, "Quality", { "Low", "Medium", "High" }, s.graphics, function(v)
+		App.settings.graphics = v
+		changed()
+	end, 11)
+	controls.fov = Ui.slider(list, "Field of view", 50, 100, s.fov, 1, function(v)
+		return tostring(v)
+	end, function(v)
+		App.settings.fov = v
+		changed()
+	end, 12)
+	section("GAMEPLAY", 20)
+	controls.damageNumbers = Ui.toggle(list, "Damage numbers", s.damageNumbers, function(v)
+		App.settings.damageNumbers = v
+		changed()
+	end, 21)
+	controls.cameraShake = Ui.toggle(list, "Camera shake when hurt", s.cameraShake, function(v)
+		App.settings.cameraShake = v
+		changed()
+	end, 22)
+	controls.showFps = Ui.toggle(list, "Show FPS", s.showFps, function(v)
+		App.settings.showFps = v
+		changed()
+	end, 23)
+	local note = Ui.label("", 14, {
+		TextColor3 = C.dim,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 30,
+		Parent = list,
+	})
+
+	local bottom = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 54),
+		BackgroundTransparency = 1,
+		Parent = panel,
+	})
+	Ui.list(bottom, 12, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right)
+	local menuBtn = Ui.button("Main Menu", { Size = UDim2.new(0.38, 0, 1, 0), LayoutOrder = 1, Parent = bottom }, function()
+		SettingsMenu.close()
+		App.toTitle()
+	end, "danger")
+	Ui.button("Done", { Size = UDim2.new(0.38, 0, 1, 0), LayoutOrder = 2, Parent = bottom }, function()
+		SettingsMenu.close()
+	end, "primary")
+
+	function SettingsMenu.open(inGame)
+		local st = App.settings
+		controls.music.set(st.music)
+		controls.sfx.set(st.sfx)
+		controls.graphics.set(st.graphics)
+		controls.fov.set(st.fov)
+		controls.damageNumbers.set(st.damageNumbers)
+		controls.cameraShake.set(st.cameraShake)
+		controls.showFps.set(st.showFps)
+		menuBtn.Visible = inGame
+		if #App.Config.MusicIds == 0 then
+			note.Text = "No music tracks are set up yet. Add your own music ids to Config.MusicIds."
+		else
+			note.Text = ""
+		end
+		dim.Visible = true
+		App.Fx.setBlur(true)
+	end
+
+	function SettingsMenu.close()
+		if not dim.Visible then
+			return
+		end
+		dim.Visible = false
+		App.Fx.setBlur(false)
+		App.remotes.SaveSettings:FireServer(App.settings)
+	end
+
+	function SettingsMenu.isOpen()
+		return dim.Visible
+	end
+
+	return SettingsMenu
+end
+
+return SettingsMenu
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">TitleScreen</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) title screen: Continue, New Game, Settings and How to Play.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local TitleScreen = {}
+
+function TitleScreen.init(App)
+	local Ui = App.Ui
+	local C = Ui.C
+
+	local root = Ui.make("Frame", {
+		Name = "Title",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 1,
+		Parent = App.gui,
+	})
+
+	-- Dark fade on the left so the menu reads well over the world.
+	local shade = Ui.make("Frame", {
+		Size = UDim2.fromScale(0.75, 1),
+		BackgroundColor3 = C.shade,
+		BorderSizePixel = 0,
+		Parent = root,
+	})
+	Ui.make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05),
+			NumberSequenceKeypoint.new(0.55, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = shade,
+	})
+
+	-- Floating cells drifting up the screen.
+	local bubbles = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
+	local cells = {}
+	for i = 1, 16 do
+		local d = math.random(14, 60)
+		local f = Ui.make("Frame", {
+			Size = UDim2.fromOffset(d, d),
+			Position = UDim2.fromScale(math.random(), math.random()),
+			BackgroundColor3 = Color3.fromHSV(0.4 + math.random() * 0.15, 0.5, 0.9),
+			BackgroundTransparency = 0.75,
+			BorderSizePixel = 0,
+			Parent = bubbles,
+		})
+		Ui.corner(f, d)
+		Ui.stroke(f, Color3.fromRGB(200, 255, 240), 1.5, 0.5)
+		local dot = Ui.make("Frame", {
+			Size = UDim2.fromScale(0.35, 0.35),
+			Position = UDim2.fromScale(0.35, 0.3),
+			BackgroundColor3 = Color3.fromRGB(30, 120, 100),
+			BackgroundTransparency = 0.4,
+			BorderSizePixel = 0,
+			Parent = f,
+		})
+		Ui.corner(dot, d)
+		cells[i] = { f = f, speed = 0.015 + math.random() * 0.03, sway = math.random() * 6, x = f.Position.X.Scale }
+	end
+	RunService.RenderStepped:Connect(function(dt)
+		if not root.Visible then
+			return
+		end
+		local t = os.clock()
+		for _, c in ipairs(cells) do
+			local y = c.f.Position.Y.Scale - c.speed * dt
+			if y < -0.1 then
+				y = 1.1
+				c.x = math.random()
+			end
+			c.f.Position = UDim2.fromScale(c.x + math.sin(t * 0.6 + c.sway) * 0.01, y)
+		end
+	end)
+
+	local column = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 70, 0.5, 0),
+		Size = UDim2.fromOffset(520, 620),
+		BackgroundTransparency = 1,
+		Parent = root,
+	})
+	Ui.autoScale(column, 1000, 680, 0.5, 1.2)
+	Ui.list(column, 12).VerticalAlignment = Enum.VerticalAlignment.Center
+
+	local title = Ui.label("PRIMORDIA", 86, {
+		Font = Ui.Head,
+		Size = UDim2.new(1, 0, 0, 104),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.new(1, 1, 1),
+		LayoutOrder = 1,
+		Parent = column,
+	})
+	Ui.make("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(110, 240, 200)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(170, 255, 120)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 220, 100)),
+		}),
+		Rotation = 10,
+		Parent = title,
+	})
+	Ui.make("UIStroke", { Color = Color3.fromRGB(8, 40, 34), Thickness = 4, Parent = title })
+
+	Ui.label("From a single cell to the top of the food chain", 20, {
+		Size = UDim2.new(1, 0, 0, 26),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = C.dim,
+		LayoutOrder = 2,
+		Parent = column,
+	})
+	Ui.make("Frame", { Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, LayoutOrder = 3, Parent = column })
+
+	local summary
+	local continueBtn = Ui.button("Continue", { Size = UDim2.new(0.85, 0, 0, 62), TextSize = 30, LayoutOrder = 4, Visible = false, Parent = column }, function()
+		App.startGame(false)
+	end, "primary")
+	summary = Ui.label("", 16, {
+		Size = UDim2.new(0.85, 0, 0, 18),
+		TextColor3 = C.dim,
+		LayoutOrder = 5,
+		Visible = false,
+		Parent = column,
+	})
+	local newBtn = Ui.button("Play", { Size = UDim2.new(0.85, 0, 0, 62), TextSize = 30, LayoutOrder = 6, Parent = column }, function()
+		if App.init and App.init.hasSave then
+			TitleScreen.confirm()
+		else
+			App.startGame(true)
+		end
+	end, "primary")
+	Ui.button("Settings", { Size = UDim2.new(0.85, 0, 0, 52), LayoutOrder = 7, Parent = column }, function()
+		App.openSettings(false)
+	end)
+	Ui.button("How to Play", { Size = UDim2.new(0.85, 0, 0, 52), LayoutOrder = 8, Parent = column }, function()
+		TitleScreen.howTo(true)
+	end)
+	local status = Ui.label("Connecting...", 15, {
+		Size = UDim2.new(0.85, 0, 0, 40),
+		TextColor3 = C.dim,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = 9,
+		Parent = column,
+	})
+
+	Ui.label("Primordia " .. App.Config.Version, 14, {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -10),
+		Size = UDim2.fromOffset(300, 18),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = C.dim,
+		Parent = root,
+	})
+
+	------------------------------------------------------------------ how to play
+	local howTo = Ui.panel({
+		Name = "HowTo",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(640, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Visible = false,
+		ZIndex = 20,
+		Parent = App.gui,
+	})
+	Ui.autoScale(howTo, 760, 660, 0.45, 1.1)
+	Ui.pad(howTo, 22)
+	Ui.list(howTo, 10)
+	Ui.label("How to Play", 38, { Font = Ui.Head, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 1, Parent = howTo })
+	local lines = {
+		"<b>Cell stage.</b> Swim around the pond and eat food that suits your mouth. A Filter Mouth eats glowing plant bits, a Jaw Mouth eats red meat.",
+		"<b>Earn DNA.</b> Eating and defeating creatures gives DNA. Spend it in the editor on new parts.",
+		"<b>Biomes.</b> Every biome has its own part. Visit it once to unlock it.",
+		"<b>Evolve.</b> After you earn " .. App.Config.EvolveDNA .. " DNA, press Evolve and choose to become a fish or a land animal, and to live solo, in a pack or in a hive.",
+		"<b>An evolving world.</b> Each time you change your creature, you reach a new generation and other creatures grow stronger. Every " .. App.Config.LevelsPerAge .. " generations the world enters a new age.",
+		"<b>Controls.</b> Move with WASD or the thumbstick. Bite with a click, F or the Bite button. Open the editor with E. Fish rise with Space and sink by looking down.",
+	}
+	for i, t in ipairs(lines) do
+		Ui.label(t, 17, {
+			RichText = true,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 1 + i,
+			Parent = howTo,
+		})
+	end
+	Ui.button("Got it", { Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 20, Parent = howTo }, function()
+		TitleScreen.howTo(false)
+	end, "primary")
+
+	function TitleScreen.howTo(on)
+		howTo.Visible = on
+	end
+
+	------------------------------------------------------------------ new game confirm
+	local confirm = Ui.panel({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(460, 230),
+		Visible = false,
+		ZIndex = 30,
+		Parent = App.gui,
+	})
+	Ui.autoScale(confirm, 700, 500, 0.5, 1.1)
+	Ui.pad(confirm, 22)
+	Ui.list(confirm, 12, nil, Enum.HorizontalAlignment.Center)
+	Ui.label("Start a new game?", 30, { Font = Ui.Head, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 1, Parent = confirm })
+	Ui.label("Your saved creature will be replaced by a brand new cell.", 17, {
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 44),
+		TextColor3 = C.dim,
+		LayoutOrder = 2,
+		Parent = confirm,
+	})
+	local row = Ui.make("Frame", { Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, LayoutOrder = 3, Parent = confirm })
+	Ui.list(row, 12, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center)
+	Ui.button("Cancel", { Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 1, Parent = row }, function()
+		confirm.Visible = false
+	end)
+	Ui.button("New Game", { Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 2, Parent = row }, function()
+		confirm.Visible = false
+		App.startGame(true)
+	end, "danger")
+	function TitleScreen.confirm()
+		confirm.Visible = true
+	end
+
+	------------------------------------------------------------------ state
+	local function refresh()
+		local init = App.init
+		local ready = ReplicatedStorage:GetAttribute("WorldReady")
+		if init and init.hasSave then
+			continueBtn.Visible = true
+			summary.Visible = true
+			summary.Text = init.summary
+			newBtn.Text = "New Game"
+			Ui.setStyle(newBtn, "secondary")
+		else
+			continueBtn.Visible = false
+			summary.Visible = false
+			newBtn.Text = "Play"
+			Ui.setStyle(newBtn, "primary")
+		end
+		local msg = ready and "Ready." or "Building the world..."
+		if init and not init.saving then
+			msg ..= " Saving is off: publish the game and turn on API access to keep progress."
+		end
+		status.Text = msg
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("WorldReady"):Connect(refresh)
+	App.on("init", refresh)
+
+	function TitleScreen.show(on)
+		root.Visible = on
+		if not on then
+			howTo.Visible = false
+			confirm.Visible = false
+		else
+			refresh()
+		end
+	end
+	function TitleScreen.setBusy(text)
+		status.Text = text
+	end
+
+	return TitleScreen
+end
+
+return TitleScreen
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">Ui</string><ProtectedString name="Source"><![CDATA[-- Primordia (Roblox) interface helpers: panels, buttons, sliders and switches.
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Ui = {}
+
+Ui.C = {
+	shade = Color3.fromRGB(8, 18, 24),
+	panel = Color3.fromRGB(16, 36, 46),
+	panel2 = Color3.fromRGB(26, 54, 66),
+	line = Color3.fromRGB(70, 130, 140),
+	accent = Color3.fromRGB(80, 220, 170),
+	accentDark = Color3.fromRGB(30, 120, 100),
+	gold = Color3.fromRGB(255, 200, 80),
+	text = Color3.fromRGB(236, 248, 244),
+	dim = Color3.fromRGB(150, 182, 182),
+	danger = Color3.fromRGB(235, 95, 85),
+	dna = Color3.fromRGB(120, 225, 255),
+	hp = Color3.fromRGB(110, 225, 110),
+}
+Ui.Head = Enum.Font.FredokaOne
+Ui.Body = Enum.Font.GothamMedium
+Ui.Bold = Enum.Font.GothamBold
+
+Ui.onClick = nil -- set by the client to play a click sound
+
+function Ui.make(class, props, children)
+	local o = Instance.new(class)
+	local parent
+	for k, v in pairs(props or {}) do
+		if k == "Parent" then
+			parent = v
+		else
+			o[k] = v
+		end
+	end
+	for _, c in ipairs(children or {}) do
+		c.Parent = o
+	end
+	if parent then
+		o.Parent = parent
+	end
+	return o
+end
+
+function Ui.corner(o, r)
+	Ui.make("UICorner", { CornerRadius = UDim.new(0, r or 12), Parent = o })
+	return o
+end
+
+function Ui.stroke(o, color, thickness, transp)
+	Ui.make("UIStroke", {
+		Color = color or Ui.C.line,
+		Thickness = thickness or 1.5,
+		Transparency = transp or 0.3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = o,
+	})
+	return o
+end
+
+function Ui.pad(o, n)
+	Ui.make("UIPadding", {
+		PaddingTop = UDim.new(0, n),
+		PaddingBottom = UDim.new(0, n),
+		PaddingLeft = UDim.new(0, n),
+		PaddingRight = UDim.new(0, n),
+		Parent = o,
+	})
+	return o
+end
+
+function Ui.list(o, gap, dir, halign)
+	return Ui.make("UIListLayout", {
+		Padding = UDim.new(0, gap or 8),
+		FillDirection = dir or Enum.FillDirection.Vertical,
+		HorizontalAlignment = halign or Enum.HorizontalAlignment.Left,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = o,
+	})
+end
+
+function Ui.tween(o, t, props, style)
+	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	tw:Play()
+	return tw
+end
+
+function Ui.panel(props)
+	local f = Ui.make("Frame", props)
+	if props.BackgroundColor3 == nil then
+		f.BackgroundColor3 = Ui.C.panel
+	end
+	if props.BackgroundTransparency == nil then
+		f.BackgroundTransparency = 0.08
+	end
+	f.BorderSizePixel = 0
+	Ui.corner(f, 16)
+	Ui.stroke(f, Ui.C.line, 1.5, 0.45)
+	return f
+end
+
+function Ui.label(text, size, props)
+	local l = Ui.make("TextLabel", props or {})
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.TextSize = size or 18
+	if not (props and props.Font) then
+		l.Font = Ui.Body
+	end
+	if not (props and props.TextColor3) then
+		l.TextColor3 = Ui.C.text
+	end
+	if not (props and props.Size) then
+		l.Size = UDim2.new(1, 0, 0, (size or 18) + 6)
+	end
+	return l
+end
+
+local STYLES = {
+	primary = { bg = Color3.fromRGB(60, 200, 150), hover = Color3.fromRGB(90, 230, 180), text = Color3.fromRGB(8, 30, 24) },
+	secondary = { bg = Color3.fromRGB(30, 62, 76), hover = Color3.fromRGB(44, 86, 102), text = Ui.C.text },
+	gold = { bg = Color3.fromRGB(255, 196, 70), hover = Color3.fromRGB(255, 215, 120), text = Color3.fromRGB(50, 30, 0) },
+	danger = { bg = Color3.fromRGB(150, 50, 45), hover = Color3.fromRGB(190, 70, 60), text = Ui.C.text },
+	ghost = { bg = Color3.fromRGB(20, 44, 54), hover = Color3.fromRGB(34, 70, 84), text = Ui.C.dim },
+}
+Ui.STYLES = STYLES
+
+function Ui.button(text, props, onClick, style)
+	local st = STYLES[style or "secondary"]
+	local b = Ui.make("TextButton", props or {})
+	b.AutoButtonColor = false
+	b.BackgroundColor3 = st.bg
+	b.BorderSizePixel = 0
+	b.Text = text
+	b.TextColor3 = st.text
+	if not (props and props.Font) then
+		b.Font = Ui.Head
+	end
+	if not (props and props.TextSize) then
+		b.TextSize = 22
+	end
+	Ui.corner(b, 12)
+	b:SetAttribute("Style", style or "secondary")
+	b.MouseEnter:Connect(function()
+		local s = STYLES[b:GetAttribute("Style")] or st
+		Ui.tween(b, 0.12, { BackgroundColor3 = s.hover })
+	end)
+	b.MouseLeave:Connect(function()
+		local s = STYLES[b:GetAttribute("Style")] or st
+		Ui.tween(b, 0.12, { BackgroundColor3 = s.bg })
+	end)
+	b.Activated:Connect(function()
+		if Ui.onClick then
+			Ui.onClick()
+		end
+		if onClick then
+			onClick(b)
+		end
+	end)
+	return b
+end
+
+function Ui.setStyle(b, style)
+	local st = STYLES[style]
+	b:SetAttribute("Style", style)
+	b.BackgroundColor3 = st.bg
+	b.TextColor3 = st.text
+end
+
+-- A settings row: label on the left, control on the right.
+local function row(parent, text, order)
+	local r = Ui.make("Frame", {
+		Size = UDim2.new(1, 0, 0, 46),
+		BackgroundColor3 = Ui.C.panel2,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		LayoutOrder = order or 0,
+		Parent = parent,
+	})
+	Ui.corner(r, 10)
+	Ui.label(text, 17, {
+		Size = UDim2.new(0.4, -12, 1, 0),
+		Position = UDim2.fromOffset(14, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = Ui.Bold,
+		Parent = r,
+	})
+	return r
+end
+Ui.row = row
+
+function Ui.slider(parent, text, min, max, value, step, fmt, onChange, order)
+	local r = row(parent, text, order)
+	local bar = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0.4, 0, 0.5, 0),
+		Size = UDim2.new(0.45, -10, 0, 8),
+		BackgroundColor3 = Color3.fromRGB(10, 24, 30),
+		BorderSizePixel = 0,
+		Parent = r,
+	})
+	Ui.corner(bar, 4)
+	local fill = Ui.make("Frame", { BackgroundColor3 = Ui.C.accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = bar })
+	Ui.corner(fill, 4)
+	local knob = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromOffset(22, 22),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = bar,
+	})
+	Ui.corner(knob, 11)
+	local valueLabel = Ui.label("", 16, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 0),
+		Size = UDim2.new(0.15, 0, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Ui.C.dim,
+		Parent = r,
+	})
+	local hit = Ui.make("TextButton", {
+		Text = "",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -10, 0.5, 0),
+		Size = UDim2.new(1, 20, 0, 36),
+		ZIndex = 4,
+		Parent = bar,
+	})
+	local current = value
+	local function set(v, fire)
+		v = math.clamp(math.floor((v - min) / step + 0.5) * step + min, min, max)
+		current = v
+		local rel = (v - min) / (max - min)
+		fill.Size = UDim2.fromScale(rel, 1)
+		knob.Position = UDim2.fromScale(rel, 0.5)
+		valueLabel.Text = fmt(v)
+		if fire and onChange then
+			onChange(v)
+		end
+	end
+	local dragging = false
+	local function fromX(x)
+		local w = bar.AbsoluteSize.X
+		if w <= 0 then
+			return
+		end
+		set(min + math.clamp((x - bar.AbsolutePosition.X) / w, 0, 1) * (max - min), true)
+	end
+	hit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			fromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			fromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+	set(value, false)
+	return {
+		frame = r,
+		set = function(v)
+			set(v, false)
+		end,
+		get = function()
+			return current
+		end,
+	}
+end
+
+function Ui.toggle(parent, text, value, onChange, order)
+	local r = row(parent, text, order)
+	local sw = Ui.make("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(58, 28),
+		BorderSizePixel = 0,
+		Parent = r,
+	})
+	Ui.corner(sw, 14)
+	local dot = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.fromOffset(22, 22),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = sw,
+	})
+	Ui.corner(dot, 11)
+	local state = value
+	local function draw()
+		sw.BackgroundColor3 = state and Ui.C.accent or Color3.fromRGB(60, 72, 78)
+		Ui.tween(dot, 0.12, { Position = state and UDim2.new(1, -25, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) })
+	end
+	sw.Activated:Connect(function()
+		state = not state
+		if Ui.onClick then
+			Ui.onClick()
+		end
+		draw()
+		if onChange then
+			onChange(state)
+		end
+	end)
+	draw()
+	return {
+		frame = r,
+		set = function(v)
+			state = v
+			draw()
+		end,
+	}
+end
+
+function Ui.options(parent, text, opts, value, onChange, order)
+	local r = row(parent, text, order)
+	local holder = Ui.make("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.new(0.58, 0, 0, 32),
+		BackgroundTransparency = 1,
+		Parent = r,
+	})
+	local layout = Ui.list(holder, 6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right)
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	local buttons = {}
+	local function draw(v)
+		for name, b in pairs(buttons) do
+			Ui.setStyle(b, name == v and "primary" or "ghost")
+		end
+	end
+	for i, name in ipairs(opts) do
+		local b = Ui.button(name, {
+			Size = UDim2.new(1 / #opts, -6, 1, 0),
+			TextSize = 16,
+			LayoutOrder = i,
+			Parent = holder,
+		}, function()
+			draw(name)
+			if onChange then
+				onChange(name)
+			end
+		end, "ghost")
+		buttons[name] = b
+	end
+	draw(value)
+	return { frame = r, set = draw }
+end
+
+-- Keeps a frame readable on any screen size.
+function Ui.autoScale(frame, designW, designH, minS, maxS)
+	local scale = Ui.make("UIScale", { Parent = frame })
+	local cam = workspace.CurrentCamera
+	local function update()
+		local vp = cam.ViewportSize
+		scale.Scale = math.clamp(math.min(vp.X / designW, vp.Y / designH), minS or 0.5, maxS or 1.2)
+	end
+	cam:GetPropertyChangedSignal("ViewportSize"):Connect(update)
+	update()
+	return scale
+end
+
+return Ui
+]]></ProtectedString></Properties></Item></Item></Item></Item></roblox>

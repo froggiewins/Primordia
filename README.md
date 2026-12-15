@@ -12,6 +12,8 @@ The editor has ten tools on keys 1 to 0: Stretch, Tilt, Paint, Eyedropper, Dupli
 
 **Play:** https://froggiewins.github.io/Primordia/
 
+**Roblox version:** [`roblox/`](roblox/README.md) has a separate, simpler Roblox Studio game with a title screen and settings. Open `roblox/Primordia.rbxlx` in Studio.
+
 ## Files
 - `primordia.html`: the playable game, with all models embedded.
 - `src/primordia.src.html`: the game source. Edit this one, not `primordia.html`.
