@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Primordia")
 local Config = require(Shared:WaitForChild("Config"))
 local Rig = require(Shared:WaitForChild("Rig"))
 local Genome = require(Shared:WaitForChild("Genome"))
+local Land = require(Shared:WaitForChild("Land"))
 local World = require(script.Parent:WaitForChild("World"))
 
 local Npc = {}
@@ -17,7 +18,10 @@ Npc.getPlayers = nil -- function(areaId) -> list of {player, root, humanoid, ses
 local rng = Random.new()
 local folder
 
-local COUNTS = { cell = 16, sea = 18, land = 20 }
+-- Wild creatures live around players: this many near each one, and no more hunters than this.
+local COUNTS = { cell = 12, sea = 13, land = 14 }
+local HUNTERS = 3
+local SPAWN_IN, SPAWN_OUT, FORGET = 80, 210, 320 -- studs from a player
 
 -- Every biome has its own species, designed at random by the web version's rules. They keep evolving
 -- while the server runs: each world level changes their bodies, parts and colors.
@@ -36,7 +40,7 @@ local function makeSpecies()
 						kind = kind,
 						biome = b,
 						scale = areaId == "cell" and rng:NextNumber(0.7, 1.05) or rng:NextNumber(0.75, 1.1),
-						temper = kind == "carn" or (kind == "omni" and rng:NextNumber() < 0.5),
+						temper = kind == "carn",
 					})
 				end
 			end
@@ -56,6 +60,7 @@ local function templateOf(sp, areaId)
 		speed = math.clamp(st.speed * 0.8, 5, areaId == "cell" and 10 or 15),
 		def = st.def * 0.5,
 		aggressive = sp.temper,
+		kind = sp.kind,
 		reward = (areaId == "cell" and 5 or 10) + Genome.complexity(sp.gen) * (areaId == "cell" and 0.6 or 0.9) + (sp.temper and 4 or 0),
 		scale = size,
 	}
@@ -110,7 +115,7 @@ end
 
 local function heightFor(npc, x, z, y)
 	local area = Config.Areas[npc.area]
-	local g = World.groundAt(x, z, (npc.area == "sea") and 10 or 160)
+	local g = World.groundAt(x, z)
 	if not g then
 		return nil
 	end
@@ -140,6 +145,9 @@ function Npc.spawn(opts)
 		ao = model.PrimaryPart:FindFirstChildOfClass("AlignOrientation"),
 		info = info,
 		R = info.R,
+		balls = info.balls,
+		pace = 0,
+		born = os.clock(),
 		area = opts.area,
 		tpl = tpl,
 		label = opts.label or (level > 0 and (tpl.name .. "  Lv " .. level) or tpl.name),
@@ -186,17 +194,38 @@ function Npc.spawn(opts)
 	return npc
 end
 
-local function spawnWild(areaId)
+local function flat(a, b)
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+
+-- One wild creature of a species that lives there, out of sight of the player at first.
+local function spawnWild(areaId, at, players, hunters)
 	local area = Config.Areas[areaId]
-	local sp = species[areaId][rng:NextInteger(1, #species[areaId])]
-	local tpl = templateOf(sp, areaId)
-	local bi = table.find(area.biomes, sp.biome)
 	for _ = 1, 10 do
-		local p = Config.randomInBiome(area, bi, 0.2, 0.85, rng)
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(SPAWN_IN, SPAWN_OUT)
+		local p = Vector3.new(at.X + math.cos(a) * d, 0, at.Z + math.sin(a) * d)
 		local g = World.groundAt(p.X, p.Z)
-		if g and (areaId ~= "land" or g > 1.5) then
-			local y = areaId == "sea" and rng:NextNumber(g + 4, area.surfaceY - 6) or g
-			return Npc.spawn({ area = areaId, tpl = tpl, level = Npc.level[areaId], pos = Vector3.new(p.X, y, p.Z) })
+		local free = g and flat(p, area.center) < area.radius - 80 and (areaId ~= "land" or g > 1.5) and (areaId ~= "cell" or g < 16) and (areaId ~= "sea" or g < -14)
+		for _, t in ipairs(players) do
+			free = free and flat(p, t.root.Position) > SPAWN_IN - 5
+		end
+		if free then
+			local b = Land.biomeAt(areaId, p.X, p.Z)
+			local pool = {}
+			for _, sp in ipairs(species[areaId]) do
+				if sp.biome == b and not (sp.temper and hunters >= HUNTERS) then
+					-- Plant eaters are the most common.
+					for _ = 1, sp.temper and 1 or 2 do
+						pool[#pool + 1] = sp
+					end
+				end
+			end
+			if #pool == 0 then
+				return nil
+			end
+			local sp = pool[rng:NextInteger(1, #pool)]
+			local y = areaId == "sea" and rng:NextNumber(g + 4, math.max(g + 5, area.surfaceY - 8)) or g
+			return Npc.spawn({ area = areaId, tpl = templateOf(sp, areaId), level = Npc.level[areaId], pos = Vector3.new(p.X, y, p.Z) })
 		end
 	end
 	return nil
@@ -204,11 +233,37 @@ end
 
 function Npc.populate()
 	makeSpecies()
-	for areaId, n in pairs(COUNTS) do
-		for _ = 1, n do
-			spawnWild(areaId)
+end
+
+-- Keep life around every player, and let go of what everyone has left behind.
+function Npc.refill()
+	for areaId, count in pairs(COUNTS) do
+		local players = Npc.getPlayers and Npc.getPlayers(areaId) or {}
+		for i = #Npc.all, 1, -1 do
+			local npc = Npc.all[i]
+			if npc and npc.area == areaId and not npc.owner then
+				local near = false
+				for _, t in ipairs(players) do
+					near = near or flat(npc.root.Position, t.root.Position) < FORGET
+				end
+				if not near then
+					Npc.remove(npc)
+				end
+			end
 		end
-		task.wait()
+		for _, t in ipairs(players) do
+			local have, hunters = 0, 0
+			for _, npc in ipairs(Npc.all) do
+				if npc.area == areaId and not npc.owner and flat(npc.root.Position, t.root.Position) < SPAWN_OUT + 30 then
+					have += 1
+					hunters += npc.aggressive and 1 or 0
+				end
+			end
+			for _ = have + 1, math.min(count, have + 3) do
+				local npc = spawnWild(areaId, t.root.Position, players, hunters)
+				hunters += npc and npc.aggressive and 1 or 0
+			end
+		end
 	end
 end
 
@@ -245,13 +300,11 @@ end
 function Npc.refreshArea(areaId)
 	for i = #Npc.all, 1, -1 do
 		local npc = Npc.all[i]
-		if npc.area == areaId and not npc.owner then
+		if npc and npc.area == areaId and not npc.owner then
 			Npc.remove(npc)
 		end
 	end
-	for _ = 1, COUNTS[areaId] do
-		spawnWild(areaId)
-	end
+	Npc.refill()
 end
 
 local function die(npc, killer)
@@ -276,18 +329,16 @@ local function die(npc, killer)
 		if Npc.onKill then
 			Npc.onKill(killer, npc)
 		end
-		local areaId = npc.area
-		task.delay(rng:NextNumber(10, 20), function()
-			spawnWild(areaId)
-		end)
 	end
 	Npc.remove(npc)
 end
 
-function Npc.damage(npc, amount, attacker, poisonDps)
+-- attacker: the player who bit it. by: the thing to run from or fight (a part), if it wasn't a player.
+function Npc.damage(npc, amount, attacker, poisonDps, by)
 	if npc.dead then
 		return false
 	end
+	npc.by = by
 	local dmg = amount * (1 - (npc.def or 0))
 	npc.hp -= dmg
 	npc.lastHurt = os.clock()
@@ -304,18 +355,18 @@ function Npc.damage(npc, amount, attacker, poisonDps)
 	return false, dmg
 end
 
--- The closest wild creature in front of a player, for biting.
-function Npc.findTarget(areaId, pos, look, reach)
+-- The closest wild creature in front of a player, for biting. Measured from skin to skin.
+function Npc.findTarget(areaId, cf, balls, reach)
 	local best, bestScore
 	for _, npc in ipairs(Npc.all) do
 		if npc.area == areaId and not npc.owner and not npc.dead then
-			local d = npc.root.Position - pos
-			local dist = d.Magnitude - math.max(npc.R.X, npc.R.Z)
-			if dist <= reach then
-				local facing = d.Magnitude > 0.01 and look:Dot(d.Unit) or 1
-				if facing > -0.2 then
+			local d = npc.root.Position - cf.Position
+			if d.Magnitude < reach + 40 then
+				local dist = Genome.gap(balls, cf, npc.balls, npc.root.CFrame)
+				if dist <= reach then
+					local facing = d.Magnitude > 0.01 and cf.LookVector:Dot(d.Unit) or 1
 					local score = dist - facing * 3
-					if not bestScore or score < bestScore then
+					if (facing > -0.2 or dist < 0.5) and (not bestScore or score < bestScore) then
 						best, bestScore = npc, score
 					end
 				end
@@ -325,8 +376,14 @@ function Npc.findTarget(areaId, pos, look, reach)
 	return best
 end
 
-local function moveToward(npc, goal, speed)
+local function moveToward(npc, goal, want)
 	local pos = npc.root.Position
+	-- Speed builds up and dies down instead of switching on and off.
+	local now = os.clock()
+	local dt = math.min(now - (npc.paced or now), 0.5)
+	npc.paced = now
+	npc.pace += math.clamp(want - npc.pace, -want * dt * 3 - dt * 4, want * dt * 1.6 + dt)
+	local speed = math.max(npc.pace, 0.5)
 	local d = goal - pos
 	if npc.area ~= "sea" then
 		d = Vector3.new(d.X, 0, d.Z)
@@ -338,10 +395,20 @@ local function moveToward(npc, goal, speed)
 	end
 	local area = Config.Areas[npc.area]
 	local fromC = Vector2.new(nextPos.X - area.center.X, nextPos.Z - area.center.Z)
-	local limit = area.radius - 20
+	local limit = area.radius - 80
 	if fromC.Magnitude > limit then
 		local f = fromC.Unit * limit
 		nextPos = Vector3.new(area.center.X + f.X, nextPos.Y, area.center.Z + f.Y)
+	end
+	-- Around trees and rocks, not through them.
+	local wide = math.min(npc.R.X, 3)
+	for _, s in ipairs(World.solidsAt(nextPos.X, nextPos.Z)) do
+		local dx, dz = nextPos.X - s.x, nextPos.Z - s.z
+		local r, q = s.r + wide, math.sqrt(dx * dx + dz * dz)
+		if q < r and pos.Y < s.top + 2 then
+			q = math.max(q, 0.1)
+			nextPos = Vector3.new(s.x + dx / q * r + dz / q * 1.5, nextPos.Y, s.z + dz / q * r - dx / q * 1.5)
+		end
 	end
 	local y, g = heightFor(npc, nextPos.X, nextPos.Z, nextPos.Y)
 	if not y or (npc.area == "land" and g < 0.5 and not npc.owner) then
@@ -352,9 +419,9 @@ local function moveToward(npc, goal, speed)
 	nextPos = Vector3.new(nextPos.X, y, nextPos.Z)
 	npc.ap.MaxVelocity = speed
 	npc.ap.Position = nextPos
-	local flat = Vector3.new(d.X, 0, d.Z)
-	if flat.Magnitude > 0.3 then
-		npc.ao.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit)
+	local dir = Vector3.new(d.X, 0, d.Z)
+	if dir.Magnitude > 0.3 then
+		npc.ao.CFrame = CFrame.lookAt(Vector3.zero, dir.Unit)
 	end
 	return true
 end
@@ -369,6 +436,141 @@ local function hitPlayer(npc, target)
 	if Npc.onPlayerHit then
 		Npc.onPlayerHit(target.player, npc.bite, npc)
 	end
+end
+
+local function nearHome(areaId, p)
+	return flat(p, Config.Areas[areaId].center) < 34
+end
+
+local function wander(npc, pos, now)
+	if now > npc.nextWander or (npc.goal - pos).Magnitude < 2 then
+		-- Walk, then stop and graze for a while.
+		npc.nextWander = now + rng:NextNumber(4, 10)
+		if rng:NextNumber() < 0.35 then
+			npc.goal = pos
+		else
+			local ang, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(10, 40)
+			local gy = npc.area == "sea" and npc.home.Y + rng:NextNumber(-8, 8) or npc.home.Y
+			npc.goal = Vector3.new(npc.home.X + math.cos(ang) * r, gy, npc.home.Z + math.sin(ang) * r)
+		end
+	end
+	moveToward(npc, npc.goal, (npc.goal - pos).Magnitude < 2 and 0 or npc.speed * 0.5)
+end
+
+local function runFrom(npc, pos, from)
+	local away = Vector3.new(pos.X - from.X, 0, pos.Z - from.Z)
+	away = away.Magnitude > 0.1 and away.Unit or Vector3.xAxis
+	moveToward(npc, pos + away * 20, npc.speed * 1.2)
+	npc.home = pos
+end
+
+-- What a wild creature does. Only one hunts a player at a time: the rest mind their own business,
+-- and after a chase the player is left alone for a while.
+function Npc.think(npc, players, pos, now, dt)
+	npc.chasing = nil
+	local hurt = now - npc.lastHurt < 8
+	local foe -- the player who bit it, if it can still see them
+	local target, tdist
+	for _, t in ipairs(players) do
+		local d = (t.root.Position - pos).Magnitude
+		if hurt and npc.attacker == t.player and d < 70 then
+			foe = t
+		end
+		if npc.aggressive and d < 38 * (1 - (t.stealth or 0)) and (not tdist or d < tdist) and not nearHome(npc.area, t.root.Position) then
+			local s = t.session
+			local other = s.hunter
+			if other and (other.dead or other.removed or other.hunting ~= s) then
+				other, s.hunter = nil, nil
+			end
+			if (other == nil and now > (s.huntAfter or 0) and now > (npc.restUntil or 0) and now - npc.born > 5) or other == npc then
+				target, tdist = t, d
+			end
+		end
+	end
+	local function giveUp(rest)
+		local s = npc.hunting
+		npc.hunting, npc.huntFrom = nil, nil
+		npc.restUntil = now + 25
+		if s and s.hunter == npc then
+			s.hunter = nil
+			s.huntAfter = now + rest
+		end
+	end
+	local function fight(t)
+		npc.chasing = t.player
+		local gap = Genome.gap(npc.balls, npc.root.CFrame, t.balls, t.root.CFrame)
+		if gap <= 2 then
+			if now - npc.lastAttack > 1.4 then
+				npc.lastAttack = now
+				npc.huntFrom = now
+				hitPlayer(npc, t)
+			end
+			moveToward(npc, t.root.Position, npc.speed * 0.25)
+		else
+			moveToward(npc, t.root.Position, npc.speed)
+		end
+	end
+
+	if foe and npc.tpl.kind ~= "herb" then
+		fight(foe) -- you started it
+		return
+	elseif foe or (hurt and npc.by and npc.by.Parent) then
+		runFrom(npc, pos, foe and foe.root.Position or npc.by.Position)
+		return
+	end
+	if target then
+		local s = target.session
+		if npc.hunting ~= s then
+			npc.hunting, s.hunter, npc.huntFrom = s, npc, now
+		end
+		if now - npc.huntFrom > 11 then
+			giveUp(rng:NextNumber(14, 22)) -- too fast for it
+		else
+			fight(target)
+			return
+		end
+	elseif npc.hunting then
+		giveUp(rng:NextNumber(10, 16))
+	end
+	-- Hungry hunters go after plant eaters.
+	if npc.aggressive and now > (npc.hungry or 0) then
+		local prey = npc.prey
+		if not prey or prey.dead or (prey.root.Position - pos).Magnitude > 80 then
+			prey = nil
+			local bd = 60
+			for _, o in ipairs(Npc.all) do
+				if o.area == npc.area and not o.owner and not o.dead and o.tpl.kind == "herb" then
+					local d = (o.root.Position - pos).Magnitude
+					if d < bd then
+						prey, bd = o, d
+					end
+				end
+			end
+			npc.prey = prey
+			npc.preySince = now
+		end
+		if prey and now - npc.preySince < 20 then
+			if Genome.gap(npc.balls, npc.root.CFrame, prey.balls, prey.root.CFrame) <= 2 then
+				if now - npc.lastAttack > 1.2 then
+					npc.lastAttack = now
+					Npc.chomp(npc.model)
+					if Npc.damage(prey, npc.bite, nil, 0, npc.root) then
+						npc.hungry = now + rng:NextNumber(40, 80)
+						npc.hp = npc.maxHp
+						updateBar(npc)
+					end
+				end
+				moveToward(npc, prey.root.Position, npc.speed * 0.3)
+			else
+				moveToward(npc, prey.root.Position, npc.speed * 1.05)
+			end
+			npc.home = pos
+			return
+		end
+		npc.prey = nil
+		npc.hungry = now + rng:NextNumber(10, 25)
+	end
+	wander(npc, pos, now)
 end
 
 -- One AI step for every creature. dt is the time since the last step.
@@ -393,7 +595,7 @@ function Npc.step(dt)
 			end
 			local players = playersByArea[npc.area]
 			local pos = npc.root.Position
-			local reach = math.max(npc.R.X, npc.R.Z) + 2.5
+			local reach = 2
 
 			if npc.owner then
 				-- A follower: stay near the leader and fight what the leader fights.
@@ -428,7 +630,7 @@ function Npc.step(dt)
 				end
 				if target then
 					local tp = target.root.Position
-					local dist = (tp - pos).Magnitude - math.max(target.R.X, target.R.Z)
+					local dist = Genome.gap(npc.balls, npc.root.CFrame, target.balls, target.root.CFrame)
 					-- Each follower comes in from its own side, so they don't stack up.
 					local side = npc.slot / math.max(1, s.followerSlots or 1) * math.pi * 2
 					tp += Vector3.new(math.cos(side), 0, math.sin(side)) * (math.max(target.R.X, target.R.Z) + 1)
@@ -464,49 +666,7 @@ function Npc.step(dt)
 				if #players == 0 then
 					continue
 				end
-				-- Look for something to chase or run from.
-				local target, tdist
-				for _, t in ipairs(players) do
-					local d = (t.root.Position - pos).Magnitude
-					-- Nobody hunts right at the nest, so there is always a safe place.
-					local c = Config.Areas[npc.area].center
-					local safe = (Vector3.new(t.root.Position.X - c.X, 0, t.root.Position.Z - c.Z)).Magnitude < 26
-					if not safe and d < 34 * (1 - (t.stealth or 0)) and (not tdist or d < tdist) then
-						target, tdist = t, d
-					end
-				end
-				npc.chasing = nil
-				local fleeing = not npc.aggressive and (now - npc.lastHurt) < 5 and npc.attacker
-				if npc.aggressive and target and (npc.home - pos).Magnitude < 90 then
-					npc.chasing = target.player
-					local tp = target.root.Position
-					local dist = tdist - math.max(target.R or 2, 2)
-					if dist <= reach then
-						if now - npc.lastAttack > 1.3 then
-							npc.lastAttack = now
-							hitPlayer(npc, target)
-						end
-						moveToward(npc, tp, npc.speed * 0.3)
-					else
-						moveToward(npc, tp, npc.speed)
-					end
-				elseif fleeing and target then
-					local away = pos - target.root.Position
-					away = Vector3.new(away.X, 0, away.Z)
-					if away.Magnitude < 0.1 then
-						away = Vector3.new(1, 0, 0)
-					end
-					moveToward(npc, pos + away.Unit * 20, npc.speed * 1.2)
-				else
-					if now > npc.nextWander or (npc.goal - pos).Magnitude < 2 then
-						npc.nextWander = now + rng:NextNumber(3, 8)
-						local ang = rng:NextNumber(0, math.pi * 2)
-						local r = rng:NextNumber(8, 30)
-						local gy = npc.area == "sea" and (npc.home.Y + rng:NextNumber(-8, 8)) or npc.home.Y
-						npc.goal = npc.home + Vector3.new(math.cos(ang) * r, gy - npc.home.Y, math.sin(ang) * r)
-					end
-					moveToward(npc, npc.goal, npc.speed * 0.5)
-				end
+				Npc.think(npc, players, pos, now, dt)
 			end
 		end
 	end

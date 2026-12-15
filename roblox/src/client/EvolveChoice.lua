@@ -100,14 +100,14 @@ function EvolveChoice.init(App)
 	end)
 	Ui.button("Evolve!", { Size = UDim2.new(0.45, 0, 1, 0), TextSize = 30, LayoutOrder = 2, Parent = row }, function()
 		EvolveChoice.show(false)
-		App.Fx.play("Evolve", 0.9)
-		App.remotes.ChoosePath:FireServer(choice.path, choice.life)
+		App.evolve(choice.path, choice.life)
 	end, "gold")
 
 	function EvolveChoice.show(on)
 		dim.Visible = on
 		App.Fx.setBlur(on)
 		if on then
+			Ui.enter(panel, 0, 70)
 			drawChoice()
 		end
 	end

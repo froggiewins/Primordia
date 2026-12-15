@@ -64,8 +64,12 @@ def scripts_in(folder):
 
 def main():
     tree = [
-        item("Workspace", "Workspace", [("bool", "StreamingEnabled", False)], [item("Terrain", "Terrain")]),
-        item("Lighting", "Lighting", [("token", "Technology", 3), ("bool", "GlobalShadows", True), ("float", "ClockTime", 14)]),
+        item("Workspace", "Workspace", [("bool", "StreamingEnabled", False)], [item("Terrain", "Terrain", [("bool", "Decoration", True)])]),
+        item("Lighting", "Lighting", [
+            ("token", "Technology", 4), ("token", "LightingStyle", 0), ("bool", "PrioritizeLightingQuality", True), ("bool", "GlobalShadows", True),
+            ("float", "ClockTime", 14.6), ("float", "EnvironmentDiffuseScale", 1), ("float", "EnvironmentSpecularScale", 1), ("float", "Brightness", 2.6),
+            ("float", "ShadowSoftness", 0.3), ("Color3uint8", "OutdoorAmbient", 4284900966),
+        ]),
         item("Players", "Players", [("bool", "CharacterAutoLoads", False)]),
         item("ReplicatedStorage", "ReplicatedStorage", children=[
             item("Folder", "Primordia", children=scripts_in(os.path.join(SRC, "shared"))),

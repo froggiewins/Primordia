@@ -142,6 +142,7 @@ function SettingsMenu.init(App)
 			note.Text = ""
 		end
 		dim.Visible = true
+		Ui.enter(panel, 0, 70)
 		App.Fx.setBlur(true)
 	end
 

@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Genome = require(Shared:WaitForChild("Genome"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Rig = require(Shared:WaitForChild("Rig"))
+local Land = require(Shared:WaitForChild("Land"))
 local World = require(script.Parent:WaitForChild("World"))
 local Npc = require(script.Parent:WaitForChild("Npc"))
 local Data = require(script.Parent:WaitForChild("Data"))
@@ -83,6 +84,8 @@ local function buildState(s)
 		life = d.life,
 		gen = d.gen,
 		unlocked = unlocked,
+		newParts = d.newParts,
+		meals = d.meals,
 		gens = d.gens,
 		stats = statsOf(s),
 		canEvolve = d.stage == "cell" and d.earned >= Config.EvolveDNA,
@@ -114,6 +117,58 @@ end
 local function save(s)
 	if s.loaded then
 		Data.save(s.player, s.data)
+	end
+end
+
+------------------------------------------------------------------ unlocking parts, by the web version's rules
+local function unlock(s, t, source, quiet)
+	local d = s.data
+	if d.unlocked[t] or not Catalog.Parts[t] then
+		return false
+	end
+	d.unlocked[t] = true
+	if not quiet then
+		d.newParts[t] = true
+		notify(s, "🔓 New part: " .. Catalog.Parts[t].n .. (source and " — " .. source or ""), "unlock")
+	end
+	s.dirty = true
+	return true
+end
+
+-- A crystal or fossil gives a part you don't have yet, from this biome if there is one left.
+local function unlockRandom(s, source, biome)
+	local key, all, here = stageKey(s.data), {}, {}
+	for t in pairs(Catalog.Parts) do
+		if Genome.usable(t, key) and not s.data.unlocked[t] then
+			all[#all + 1] = t
+			if biome and table.find(Catalog.Bio[biome.bio].parts, t) then
+				here[#here + 1] = t
+			end
+		end
+	end
+	if #here > 0 then
+		all = here
+		source ..= " in the " .. biome.name
+	end
+	if #all == 0 then
+		s.data.dna += 20
+		notify(s, "+20 DNA (every part already unlocked)", "unlock")
+		s.dirty = true
+		return
+	end
+	unlock(s, all[math.random(#all)], source)
+end
+
+-- Beating a species teaches you up to three of its parts.
+local function learnFrom(s, npc)
+	local list = {}
+	for _, p in ipairs(npc.tpl.gen.parts) do
+		if not s.data.unlocked[p.t] and not table.find(list, p.t) then
+			table.insert(list, math.random(#list + 1), p.t)
+		end
+	end
+	for i = 1, math.min(3, #list) do
+		unlock(s, list[i], "learned from the " .. npc.tpl.name)
 	end
 end
 
@@ -186,6 +241,7 @@ local function spawnCharacter(s, cf, healthFrac)
 	end
 	model:PivotTo(cf)
 	local old = s.character
+	s.huntAfter = math.max(s.huntAfter or 0, os.clock() + 12) -- time to look around first
 	s.character = model
 	s.root = model.PrimaryPart
 	s.humanoid = hum
@@ -310,7 +366,7 @@ R.GetInit.OnServerInvoke = function(player)
 	else
 		summary = string.format("%s  ·  %s  ·  Generation %d  ·  %d DNA", Config.FishLandInfo[d.path].name, Config.Life[d.life].name, d.gens, d.dna)
 	end
-	return { hasSave = hasSave, summary = summary, settings = d.settings, saving = Data.available }
+	return { hasSave = hasSave, summary = summary, settings = d.settings, saving = Data.available, area = stageKey(d) }
 end
 
 R.StartGame.OnServerEvent:Connect(function(player, newGame)
@@ -335,7 +391,7 @@ R.StartGame.OnServerEvent:Connect(function(player, newGame)
 	updateLevel(s.area)
 	sendState(s)
 	if s.data.stage == "cell" and s.data.earned == 0 then
-		notify(s, "You are a tiny cell. Eat glowing plant bits to earn DNA!", "tip")
+		notify(s, "You are a tiny cell. Eat plant bits to grow, and swim to the beams of light to find new parts!", "tip")
 	end
 end)
 
@@ -383,9 +439,7 @@ R.Bite.OnServerEvent:Connect(function(player)
 	end
 	s.lastBite = now
 	local st = s.stats or statsOf(s)
-	local R0 = s.info and s.info.R or Vector3.new(2, 2, 2)
-	local reach = math.max(R0.X, R0.Z) + 3.5
-	local target = Npc.findTarget(s.area, s.root.Position, s.root.CFrame.LookVector, reach)
+	local target = Npc.findTarget(s.area, s.root.CFrame, s.info.balls, 3.2)
 	if not target then
 		return
 	end
@@ -415,6 +469,7 @@ Npc.onKill = function(killer, npc)
 	s.data.dna += bonus
 	s.data.earned += bonus
 	notify(s, "+" .. bonus .. " DNA  ·  " .. npc.tpl.name .. " defeated", "kill")
+	learnFrom(s, npc)
 	sendState(s)
 end
 
@@ -439,7 +494,7 @@ Npc.getPlayers = function(areaId)
 	local out = {}
 	for _, s in pairs(sessions) do
 		if s.playing and not s.editing and s.area == areaId and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
-			out[#out + 1] = { player = s.player, root = s.root, R = s.info and math.max(s.info.R.X, s.info.R.Z) or 2, session = s, stealth = s.stats and s.stats.stealth or 0 }
+			out[#out + 1] = { player = s.player, root = s.root, balls = s.info.balls, session = s, stealth = s.stats and s.stats.stealth or 0 }
 		end
 	end
 	return out
@@ -465,6 +520,9 @@ R.ChoosePath.OnServerEvent:Connect(function(player, path, life)
 	d.path = path
 	d.life = life
 	d.gen = Genome.default(path, d.gen)
+	for _, t in ipairs(Genome.evolveParts(d.gen, path)) do
+		unlock(s, t, nil, true)
+	end
 	d.gens += 1
 	s.editing = false
 	s.biome = nil
@@ -513,7 +571,7 @@ R.EditPart.OnServerInvoke = function(player, action, arg)
 		end
 		for _, p in ipairs(gen.parts) do
 			if not had[p.t] and Genome.isLocked(p.t, d.unlocked) then
-				return false, "Find this part in its biome first."
+				return false, "That part is still locked."
 			end
 		end
 		local price = Genome.cost(gen) - Genome.cost(d.gen)
@@ -523,7 +581,7 @@ R.EditPart.OnServerInvoke = function(player, action, arg)
 		local before, after = Genome.clone(d.gen), Genome.clone(gen)
 		before.color, before.color2, before.skin, after.color, after.color2, after.skin = nil, nil, nil, nil, nil, nil
 		-- New colors or skin alone are not a new generation.
-		if Genome.encode(before) ~= Genome.encode(after) then
+		if not Genome.same(before, after) then
 			s.editChanged = true
 		end
 		d.dna -= price
@@ -549,6 +607,8 @@ R.FinishEdit.OnServerEvent:Connect(function(player)
 		return
 	end
 	s.editing = false
+	s.huntAfter = os.clock() + 8
+	table.clear(s.data.newParts)
 	if s.editChanged then
 		s.data.gens += 1
 		notify(s, "Generation " .. s.data.gens .. "! Other creatures evolve with you.", "gen")
@@ -572,11 +632,12 @@ RunService.Heartbeat:Connect(function()
 		if s.playing and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
 			local pos = s.root.Position
 			local st = s.stats or statsOf(s)
-			local reach = (s.info and math.max(s.info.R.X, s.info.R.Y, s.info.R.Z) or 2) + 1.6 + st.reach
+			local reach, far = 1.8 + st.reach, s.info.R.Magnitude + 2 + st.reach
+			local cf = s.root.CFrame
 			local list = World.food[s.area]
 			for i = #list, 1, -1 do
 				local f = list[i]
-				if not f.gone and (f.pos - pos).Magnitude < reach then
+				if not f.gone and (f.pos - pos).Magnitude < far and Genome.distance(s.info.balls, cf, f.pos) < reach then
 					local ok = st.diet == "omni" or (st.diet == "herb" and f.kind == "plant") or (st.diet == "carn" and f.kind == "meat")
 					if ok then
 						local v = f.value
@@ -586,6 +647,14 @@ RunService.Heartbeat:Connect(function()
 						v += math.floor(st.dna)
 						s.data.dna += v
 						s.data.earned += v
+						s.data.meals += 1
+						if s.data.stage == "cell" then
+							for _, q in ipairs(Config.Milestones) do
+								if s.data.meals == q[1] then
+									unlock(s, q[2], "your cell evolved")
+								end
+							end
+						end
 						s.humanoid.Health = math.min(s.humanoid.MaxHealth, s.humanoid.Health + v * 2)
 						World.removeFood(f)
 						notify(s, "+" .. v, "eat")
@@ -608,17 +677,28 @@ RunService.Heartbeat:Connect(function()
 			local pos = s.root.Position
 			local st = s.stats or statsOf(s)
 			-- Biome changes and unlocks.
-			local b = Config.biomeAt(s.area, pos)
+			for relic in pairs(World.relics[s.area]) do
+				if math.abs(relic.pos.Y - pos.Y) < 25 and Genome.distance(s.info.balls, s.root.CFrame, relic.pos + Vector3.new(0, 1.5, 0)) < 5 then
+					World.takeRelic(relic)
+					unlockRandom(s, s.area == "cell" and "found a glowing crystal" or "dug up a fossil", (Land.biomeAt(s.area, relic.pos.X, relic.pos.Z)))
+				end
+			end
+			local b = Land.biomeAt(s.area, pos.X, pos.Z)
 			if b and b.id ~= s.biome then
 				s.biome = b.id
 				if not s.data.visited[b.id] then
 					s.data.visited[b.id] = true
 					local names = {}
-					for _, id in ipairs(b.unlock) do
-						s.data.unlocked[id] = true
-						names[#names + 1] = Catalog.Parts[id].n
+					local left = 0
+					for _, id in ipairs(Catalog.Bio[b.bio].parts) do
+						if Genome.usable(id, s.area) and not s.data.unlocked[id] then
+							left += 1
+							if #names < 3 then
+								names[#names + 1] = Catalog.Parts[id].ic .. " " .. Catalog.Parts[id].n
+							end
+						end
 					end
-					notify(s, "Discovered " .. b.name .. "! New: " .. table.concat(names, ", "), "unlock")
+					notify(s, b.ic .. " " .. b.name .. (#names > 0 and ": find " .. table.concat(names, ", ") .. (left > 3 and " and more" or "") or ""), "biome")
 				end
 				s.dirty = true
 			end
@@ -628,7 +708,7 @@ RunService.Heartbeat:Connect(function()
 			end
 			-- Fish are slow out of water, land animals in it.
 			if not s.editing and s.area ~= "cell" then
-				local wet = World.inWater(pos)
+				local wet = World.inWater(s.area, pos)
 				local speed = st.speed
 				if s.area == "sea" and not wet then
 					speed = 5
@@ -676,8 +756,9 @@ end)
 
 -- Creature AI and plant regrowth.
 task.spawn(function()
-	World.generate()
 	Npc.populate()
+	World.generate()
+	task.spawn(World.stream, Npc.getPlayers)
 	local last = os.clock()
 	local plantTimer = 0
 	while true do
@@ -690,9 +771,10 @@ task.spawn(function()
 			warn("Primordia AI:", err)
 		end
 		plantTimer += dt
-		if plantTimer > 4 then
+		if plantTimer > 1.5 then
 			plantTimer = 0
-			World.refillPlants()
+			World.refillPlants(Npc.getPlayers)
+			Npc.refill()
 		end
 	end
 end)
@@ -703,7 +785,7 @@ task.spawn(function()
 		task.wait(0.5)
 		for _, s in pairs(sessions) do
 			local root = s.root
-			if s.playing and s.character and root and (not root:IsDescendantOf(workspace) or root.Position.Y < -200) then
+			if s.playing and s.character and root and (not root:IsDescendantOf(workspace) or root.Position.Y < -330) then
 				spawnCharacter(s, nil, 1)
 				spawnFollowers(s)
 				sendState(s)

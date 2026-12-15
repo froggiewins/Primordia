@@ -86,6 +86,18 @@ function Ui.tween(o, t, props, style)
 	return tw
 end
 
+-- Slide a frame in from the side.
+local resting = {}
+function Ui.enter(o, dx, dy)
+	local at = resting[o] or o.Position
+	resting[o] = at
+	o.Position = at + UDim2.fromOffset(dx, dy)
+	local tw = Ui.tween(o, 0.42, { Position = at }, Enum.EasingStyle.Back)
+	tw.Completed:Once(function()
+		resting[o] = nil
+	end)
+end
+
 function Ui.panel(props)
 	local f = Ui.make("Frame", props)
 	if props.BackgroundColor3 == nil then

@@ -17,6 +17,7 @@ local clamp, sin, cos, sqrt, abs = math.clamp, math.sin, math.cos, math.sqrt, ma
 local shade = Models.shade
 
 Body.BONES = 10
+Body.GLOSS = { smooth = 0.2, scales = 0.42, leather = 0.6, warty = 0.35, plated = 0.36, fur = 0.95 }
 Body.DETAIL = {
 	high = { sub = 10, ring = 40, cap = 9 },
 	mid = { sub = 4, ring = 22, cap = 4 },
@@ -268,7 +269,7 @@ function Body.loft(gen, sites, q)
 		idx[m + 4], idx[m + 5], idx[m + 6] = ta, base + k2 + 1, base + k + 1
 	end
 	local occ = sites and blendInto(pos, idx, cen, sites) or {}
-	return { pos = pos, col = col, idx = idx, occ = occ, ring = RING, rings = RN, along = along, around = math.max(2, math.floor(TAU * rsum / RN * 0.95 + 0.5)) }
+	return { pos = pos, col = col, idx = idx, occ = occ, cen = cen, ring = RING, rings = RN, along = along, around = math.max(2, math.floor(TAU * rsum / RN * 0.95 + 0.5)) }
 end
 
 -- A wobbly cell.
@@ -345,9 +346,8 @@ function Body.mesh(g, u, skin, swim, plain, soft)
 			if white then
 				CO[i] = white
 			else
-				-- 1.18 makes up for the skin pattern being a little darker than white.
-				local c, k = g.col[i], (1 - 0.6 * (g.occ[i] or 0)) * 1.18
-				CO[i] = em:AddColor(Color3.new(math.min(1, c.R * k), math.min(1, c.G * k), math.min(1, c.B * k)), 1)
+				-- Brighter, to make up for the skin pattern being darker than white.
+				CO[i] = em:AddColor(Models.lift(g.col[i], 1.12, 1 - 0.6 * (g.occ[i] or 0)), 1)
 			end
 			if bones then
 				local f = clamp((hi.X - v.X) / len, 0, 1) * (BONES - 1)
@@ -391,6 +391,7 @@ function Body.mesh(g, u, skin, swim, plain, soft)
 	mp.Name = "Body"
 	mp.DoubleSided = false
 	mp.Material = Enum.Material.SmoothPlastic
+	Models.gloss(mp, plain and 0.15 or Body.GLOSS[skin] or 0.5)
 	mp.TextureContent = Models.skin(skin, soft)
 	local list
 	if boneX then

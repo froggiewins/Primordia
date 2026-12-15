@@ -34,10 +34,10 @@ end
 ------------------------------------------------------------------ materials
 local M = Enum.Material
 local SURFACE = {
-	BONE = M.Limestone, IVORY = M.SmoothPlastic, FOSSIL = M.Limestone, SHELL = M.Marble, EGG = M.SmoothPlastic, HORN = M.Marble, BEAK = M.SmoothPlastic,
-	KERATIN = M.SmoothPlastic, HOOF = M.SmoothPlastic, ANTLER = M.Limestone, CHITIN = M.SmoothPlastic, MOUTH = M.SmoothPlastic, TONGUE = M.SmoothPlastic, MEAT = M.SmoothPlastic,
-	BODY = M.Leather, BODY_DARK = M.Leather, PATTERN = M.Leather, CORAL = M.Sandstone, SNOW = M.Snow, BASALT = M.Basalt, CACTUS = M.Leather,
-	BARK = M.Wood, TWIG = M.Wood, ROCK = M.Rock, STONE = M.Slate, ARMOR = M.Slate, ICE = M.Ice, MOSS = M.Plaster, WOOL = M.Plaster, FUR = M.Plaster, NEST_SOFT = M.Plaster,
+	BONE = M.SmoothPlastic, IVORY = M.SmoothPlastic, FOSSIL = M.SmoothPlastic, SHELL = M.SmoothPlastic, EGG = M.SmoothPlastic, HORN = M.SmoothPlastic, BEAK = M.SmoothPlastic,
+	KERATIN = M.SmoothPlastic, HOOF = M.SmoothPlastic, ANTLER = M.SmoothPlastic, CHITIN = M.SmoothPlastic, MOUTH = M.SmoothPlastic, TONGUE = M.SmoothPlastic, MEAT = M.SmoothPlastic,
+	BODY = M.SmoothPlastic, BODY_DARK = M.SmoothPlastic, PATTERN = M.SmoothPlastic, LEAF = M.SmoothPlastic, CORAL = M.Sandstone, SNOW = M.Snow, BASALT = M.Basalt, CACTUS = M.SmoothPlastic,
+	BARK = M.Wood, TWIG = M.Wood, ROCK = M.Rock, STONE = M.Slate, ARMOR = M.SmoothPlastic, ICE = M.Ice, MOSS = M.Plaster, WOOL = M.Plaster, FUR = M.Plaster, NEST_SOFT = M.Plaster,
 	GLOW = M.Neon, LANTERN = M.Neon, ELECTRIC = M.Neon, LAVA = M.Neon, SPIT = M.Neon, CRYSTAL = M.Glass,
 }
 -- The web version repaints these after loading.
@@ -48,6 +48,17 @@ for k, c in pairs(Index.Materials) do
 	COLOR[k] = COLOR[k] or Color3.new(c[1], c[2], c[3])
 end
 COLOR.CRYSTAL = Color3.fromRGB(128, 240, 224)
+-- How rough each surface is: 0 is wet and shiny, 1 is dry and dull.
+local ROUGH = {
+	BODY = 0.5, BODY_DARK = 0.5, PATTERN = 0.45, BONE = 0.72, FOSSIL = 0.8, ANTLER = 0.75, IVORY = 0.35, HORN = 0.42, HOOF = 0.4, KERATIN = 0.3, BEAK = 0.28,
+	LEAF = 0.75, CHITIN = 0.2, SHELL = 0.3, ARMOR = 0.55, MOUTH = 0.16, TONGUE = 0.14, MEAT = 0.25, SAC = 0.12, EGG = 0.5, CACTUS = 0.6, FRUIT = 0.2, EYE_WHITE = 0.08, PUPIL = 0.05, COMPOUND = 0.1, SOCKET = 0.3,
+}
+-- The fine grain drawn on each surface (see grains below). Skin surfaces use the creature's own skin.
+local GRAIN = {
+	BONE = "bone", FOSSIL = "bone", ANTLER = "bone", IVORY = "bone", HORN = "horn", HOOF = "horn", KERATIN = "horn", BEAK = "horn",
+	LEAF = "leaf", CHITIN = "chitin", SHELL = "horn", ARMOR = "chitin", MOUTH = "flesh", TONGUE = "flesh", MEAT = "flesh",
+	BODY = "skin", BODY_DARK = "skin", PATTERN = "skin", CACTUS = "skin",
+}
 local SHINE = { PUPIL = 0.25, EYE_WHITE = 0.1, COMPOUND = 0.2, CRYSTAL = 0.1, BEAK = 0.04, KERATIN = 0.04, CHITIN = 0.06, SAC = 0.05, TONGUE = 0.03 }
 
 function Models.shade(c, amt)
@@ -57,6 +68,12 @@ function Models.shade(c, amt)
 	return c:Lerp(Color3.new(1, 1, 1), amt)
 end
 local shade = Models.shade
+
+-- Brightens a color without changing its hue, then darkens it by k (for creases).
+function Models.lift(c, by, k)
+	by = math.min(by, 1 / math.max(c.R, c.G, c.B, 0.01)) * (k or 1)
+	return Color3.new(c.R * by, c.G * by, c.B * by)
+end
 
 local NOPAINT = { MOUTH = true, TONGUE = true, PUPIL = true, SOCKET = true, EYE_WHITE = true, GLOW = true, LANTERN = true, ELECTRIC = true, SPIT = true, REGEN = true, LAVA = true }
 -- Which color a surface gets: the same rules as the web version.
@@ -171,14 +188,19 @@ function Models.compact(count, fill)
 	return res
 end
 
+-- Surfaces that are thin shells, such as eyelids, so they are drawn from the inside too.
+local OPEN = { BODY = true, BODY_DARK = true, PATTERN = true, SHELL = true, BALEEN = true, EYESPOT = true, MEMBRANE = true, CAMO = true, LEAF = true, FROND = true, ALGAE = true, CORAL = true, MOSS = true }
+
 local keep = {} -- images vanish from the screen if these are collected
 Models.keep = keep
 
 -- Build one surface of one model. mirrored flips it sideways (Z).
-local function buildMesh(rec, mirrored)
+local grain, gloss -- below
+local function buildMesh(rec, mirrored, long)
 	local mat, ci, off, nv, nt = rec[1], rec[2], rec[3], rec[4], rec[5]
 	local sx, sy, sz = rec[6], rec[7], rec[8]
 	local b = chunk(ci)
+	local gaze, off0 = nil, 9
 	local em = Models.compact(nt, function(em)
 		local V, NO, CO, UV = table.create(nv), table.create(nv), table.create(nv), nil
 		local shades = {}
@@ -189,9 +211,27 @@ local function buildMesh(rec, mirrored)
 		if eye then
 			UV = table.create(nv)
 		end
+		-- Surfaces with a grain get it from the side they face. Limbs are stretched lengthwise, so theirs is too.
+		local boxed = GRAIN[mat] ~= nil
+		local side = long and 0.7 or (mat == "LEAF" and 4.5 or 2.4) / math.max(sx, sy, sz)
+		local tall = long and 2.6 or side
+		local P, axes = boxed and table.create(nv), { {}, {}, {} }
+		local function boxUV(i, ax)
+			local id = axes[ax][i]
+			if not id then
+				local p = P[i]
+				id = em:AddUV(ax == 1 and Vector2.new(p.Z * side, p.Y * tall) or ax == 2 and Vector2.new(p.X * side, p.Z * side) or Vector2.new(p.X * side, p.Y * tall))
+				axes[ax][i] = id
+			end
+			return id
+		end
 		for i = 0, nv - 1 do
 			local o = off + i * 6
-			V[i + 1] = em:AddVertex(Vector3.new((r16(b, o) / 65535 - 0.5) * sx, (r16(b, o + 2) / 65535 - 0.5) * sy, (r16(b, o + 4) / 65535 - 0.5) * sz * flip))
+			local at = Vector3.new((r16(b, o) / 65535 - 0.5) * sx, (r16(b, o + 2) / 65535 - 0.5) * sy, (r16(b, o + 4) / 65535 - 0.5) * sz * flip)
+			V[i + 1] = em:AddVertex(at)
+			if boxed then
+				P[i + 1] = at
+			end
 			local q = pn + i * 3
 			NO[i + 1] = em:AddNormal(Vector3.new(ri8(b, q) / 127, ri8(b, q + 1) / 127, ri8(b, q + 2) / 127 * flip))
 			local s = r8(b, pc + i)
@@ -203,7 +243,12 @@ local function buildMesh(rec, mirrored)
 			end
 			CO[i + 1] = c
 			if eye then
-				UV[i + 1] = em:AddUV(Vector2.new(r16(b, pu + i * 4) / 65535, r16(b, pu + i * 4 + 2) / 65535))
+				local uv = Vector2.new(r16(b, pu + i * 4) / 65535, r16(b, pu + i * 4 + 2) / 65535)
+				UV[i + 1] = em:AddUV(uv)
+				local d = (uv - Vector2.new(0.5, 0.5)).Magnitude -- the middle of the pupil
+				if d < off0 then
+					gaze, off0 = at, d
+				end
 			end
 			if i % 400 == 399 then
 				Models.breathe()
@@ -221,6 +266,11 @@ local function buildMesh(rec, mirrored)
 			em:SetFaceColors(f, { CO[a], CO[c], CO[d] })
 			if eye then
 				em:SetFaceUVs(f, { UV[a], UV[c], UV[d] })
+			elseif boxed then
+				local n = (P[c] - P[a]):Cross(P[d] - P[a])
+				local x, y, z = math.abs(n.X), math.abs(n.Y), math.abs(n.Z)
+				local ax = (x >= y and x >= z) and 1 or (y >= z) and 2 or 3
+				em:SetFaceUVs(f, { boxUV(a, ax), boxUV(c, ax), boxUV(d, ax) })
 			end
 			if i % 400 == 399 then
 				Models.breathe()
@@ -238,7 +288,14 @@ local function buildMesh(rec, mirrored)
 	mp.Transparency = 1 - alpha
 	mp.CastShadow = alpha == 1 or mat == "MEMBRANE"
 	mp.Name = mat
-	mp.DoubleSided = mat == "MEMBRANE" or mat == "LEAF" or mat == "FROND" or mat == "ALGAE" or mat == "CAMO" or math.min(sx, sy, sz) < 0.09 * math.max(sx, sy, sz)
+	mp:SetAttribute("Gaze", gaze and gaze.Magnitude > 0 and gaze.Unit or nil)
+	if GRAIN[mat] and GRAIN[mat] ~= "skin" then
+		mp.TextureContent = grain(GRAIN[mat])
+	end
+	if alpha == 1 then
+		gloss(mp, mat:sub(1, 7) == "EYEBALL" and 0.06 or ROUGH[mat])
+	end
+	mp.DoubleSided = OPEN[mat] or math.min(sx, sy, sz) < 0.09 * math.max(sx, sy, sz)
 	return mp, em
 end
 
@@ -278,6 +335,101 @@ local function hold(img)
 	p.Parent = workspace.CurrentCamera
 	return content
 end
+
+------------------------------------------------------------------ fine grain for bone, horn, shell and flesh
+local function wrapNoise(x, y, n, k)
+	-- Noise that repeats every n steps, so the picture tiles.
+	local a, b = x / n * math.pi * 2, y / n * math.pi * 2
+	return math.noise(math.cos(a) * n / 6.28 + k, math.sin(a) * n / 6.28 + math.cos(b) * n / 6.28, math.sin(b) * n / 6.28 - k) * 1.6
+end
+local HEIGHT = {
+	bone = function(u, v) -- tiny pits and long cracks
+		local pit = math.max(0, wrapNoise(u * 14, v * 14, 14, 3) - 0.35)
+		local crack = math.max(0, 1 - math.abs(wrapNoise(u * 5, v * 2, 5, 9) + wrapNoise(u * 12, v * 5, 12, 4) * 0.15) * 14)
+		return wrapNoise(u * 6, v * 3, 6, 1) * 0.3 - pit * 1.6 - crack * 0.5, 0.22
+	end,
+	horn = function(u, v) -- growth rings
+		local w = v * 6 + wrapNoise(u * 4, v * 4, 4, 2) * 0.35
+		return (1 - (w - math.floor(w))) * 0.8 + wrapNoise(u * 16, v * 3, 16, 5) * 0.35, 0.2
+	end,
+	chitin = function(u, v) -- small dimples on smooth plates
+		return -math.max(0, wrapNoise(u * 10, v * 10, 10, 6) - 0.1) * 1.3 + wrapNoise(u * 3, v * 3, 3, 7) * 0.4, 0.16
+	end,
+	leaf = function(u, v) -- overlapping little leaves
+		local best, near = 9, 9
+		local x, y = u * 7, v * 7
+		for i = -1, 1 do
+			for j = -1, 1 do
+				local a, b = math.floor(x) + i, math.floor(y) + j
+				local s = math.sin((a % 7) * 12.99 + (b % 7) * 78.23) * 43758.5
+				local s2 = math.sin((a % 7) * 39.3 + (b % 7) * 11.1) * 24634.6
+				local dx, dy = x - a - (s - math.floor(s)), y - b - (s2 - math.floor(s2))
+				local d = math.sqrt(dx * dx + dy * dy * 0.6)
+				if d < best then
+					best, near = d, best
+				elseif d < near then
+					near = d
+				end
+			end
+		end
+		return (near - best) * 1.1 - best * 0.8, 0.45
+	end,
+	flesh = function(u, v) -- wet folds
+		return math.abs(wrapNoise(u * 5, v * 8, 5, 8)) * 1.4 + wrapNoise(u * 14, v * 14, 14, 2) * 0.25, 0.22
+	end,
+}
+local grains = {}
+function grain(name)
+	if not grains[name] then
+		local N, f = 64, HEIGHT[name]
+		local h, power = {}, nil
+		for y = 0, N - 1 do
+			for x = 0, N - 1 do
+				h[y * N + x], power = f(x / N, y / N)
+			end
+			Models.breathe()
+		end
+		local buf = buffer.create(N * N * 4)
+		for y = 0, N - 1 do
+			for x = 0, N - 1 do
+				-- Light from the upper left, and darker in the pits.
+				local here = h[y * N + x]
+				local lit = here - h[(y - 1) % N * N + (x - 1) % N]
+				local v = math.clamp(0.9 + lit * power * 1.6 + here * power * 0.7, 0.35, 1)
+				buffer.writeu32(buf, (y * N + x) * 4, 0xFF000000 + math.floor(v * 255) * 65793)
+			end
+		end
+		local img = AssetService:CreateEditableImage({ Size = Vector2.new(N, N) })
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(N, N), buf)
+		grains[name] = hold(img)
+	end
+	return grains[name]
+end
+
+-- Makes a surface wet, polished or dull.
+local glosses = {}
+function gloss(part, rough)
+	if not rough then
+		return
+	end
+	local ok, look = pcall(function()
+		if not glosses[rough] then
+			local v = math.floor(rough * 255)
+			local buf = buffer.create(8 * 8 * 4)
+			for i = 0, 63 do
+				buffer.writeu32(buf, i * 4, 0xFF000000 + v * 65793)
+			end
+			local img = AssetService:CreateEditableImage({ Size = Vector2.new(8, 8) })
+			img:WritePixelsBuffer(Vector2.zero, Vector2.new(8, 8), buf)
+			glosses[rough] = AssetService:CreateSurfaceAppearanceAsync({ RoughnessMap = hold(img) })
+		end
+		return glosses[rough]:Clone()
+	end)
+	if ok and look then
+		look.Parent = part
+	end
+end
+Models.gloss = gloss
 
 ------------------------------------------------------------------ eyeballs: painted iris, pupil and veins
 local eyes = {}
@@ -345,7 +497,7 @@ function Models.skin(name, shrink)
 					sum += buffer.readu8(b, o + (y + dy) * S + x + dx)
 				end
 			end
-			buffer.writeu32(buf, i * 4, 0xFF000000 + math.floor(sum / shrink / shrink) * 65793)
+			buffer.writeu32(buf, i * 4, 0xFF000000 + math.min(255, math.floor(sum / shrink / shrink * 1.25)) * 65793)
 		end
 		local img = AssetService:CreateEditableImage({ Size = Vector2.new(N, N) })
 		img:WritePixelsBuffer(Vector2.zero, Vector2.new(N, N), buf)
@@ -390,7 +542,7 @@ function Models.get(name, tint, mirrored)
 		local base = made[key]
 		if not base and Models.available then
 			making[key] = true
-			local ok, part, mesh = pcall(buildMesh, rec, mirrored)
+			local ok, part, mesh = pcall(buildMesh, rec, mirrored, name == "limb" or name == "tentseg" or name == "bonelimb")
 			making[key] = nil
 			if not ok then
 				error(part)
@@ -418,8 +570,28 @@ function Models.get(name, tint, mirrored)
 			p.Reflectance = 0.03
 		else
 			p.Color = tintOf(mat, tint)
+			if base and GRAIN[mat] == "skin" then
+				p.TextureContent = Models.skin(tint.skin or "leather", 4)
+				p.Color = Models.lift(p.Color, 1.05)
+			elseif mat == "LEAF" then
+				p.Color = Models.lift(p.Color, 1.05)
+			end
 		end
-		out[i] = { part = p, size = Vector3.new(rec[6], rec[7], rec[8]), center = Vector3.new(rec[9], rec[10], mirrored and -rec[11] or rec[11]) }
+		out[i] = { part = p, mesh = base and base.mesh, size = Vector3.new(rec[6], rec[7], rec[8]), center = Vector3.new(rec[9], rec[10], mirrored and -rec[11] or rec[11]) }
+	end
+	-- An eye with lids sits in a socket of skin, so its back never shows below the lower lid.
+	local lid, ball
+	for i, rec in ipairs(recs) do
+		lid = lid or rec[1] == "BODY"
+		ball = rec[1]:sub(1, 7) == "EYEBALL" and out[i] or ball
+	end
+	local gaze = ball and ball.part:GetAttribute("Gaze")
+	if lid and gaze and math.min(ball.size.X, ball.size.Y, ball.size.Z) > 0.85 * math.max(ball.size.X, ball.size.Y, ball.size.Z) then
+		local d = math.max(ball.size.X, ball.size.Y, ball.size.Z)
+		local p = Instance.new("Part")
+		Models.dress(p)
+		p.Shape, p.Name, p.Material, p.Color = Enum.PartType.Ball, "BODY", M.SmoothPlastic, Models.lift(tintOf("BODY", tint), 0.9)
+		out[#out + 1] = { part = p, size = Vector3.one * d, center = ball.center - gaze * d * 0.075 }
 	end
 	return out
 end

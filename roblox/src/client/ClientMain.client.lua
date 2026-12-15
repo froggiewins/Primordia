@@ -23,7 +23,6 @@ local App = {
 }
 local Creature = require(script.Parent:WaitForChild("Creature"))
 local Scenery = require(script.Parent:WaitForChild("Scenery"))
-local Tools = require(script.Parent:WaitForChild("EditorTools"))
 App.settings = table.clone(App.Config.DefaultSettings)
 
 for _, name in ipairs({ "GetInit", "StartGame", "MainMenu", "State", "Notify", "Bite", "Hit", "ChoosePath", "BeginEdit", "EditPart", "FinishEdit", "SaveSettings" }) do
@@ -64,6 +63,7 @@ local Settings = require(script.Parent:WaitForChild("SettingsMenu")).init(App)
 local Hud = require(script.Parent:WaitForChild("Hud")).init(App)
 local Editor = require(script.Parent:WaitForChild("Editor")).init(App)
 local Choice = require(script.Parent:WaitForChild("EvolveChoice")).init(App)
+local Transition = require(script.Parent:WaitForChild("Transition")).init(App)
 
 Creature.start()
 Scenery.start()
@@ -80,17 +80,13 @@ end
 
 ------------------------------------------------------------------ camera
 local camera = workspace.CurrentCamera
-local editorAngle = 0
-local editorPitch = 0.25
-local editorZoom = 1
-local editorFocus, editorDist
 
 local function titleCamera()
 	local land = App.Config.Areas.land
 	local t = os.clock() * 0.035
-	local center = land.center + Vector3.new(0, 24, 0)
-	local pos = center + Vector3.new(math.cos(t) * 230, 95, math.sin(t) * 230)
-	camera.CFrame = CFrame.lookAt(pos, center + Vector3.new(math.cos(t + 1.2) * 60, 0, math.sin(t + 1.2) * 60))
+	local center = land.center + Vector3.new(0, 22, 0)
+	local pos = center + Vector3.new(math.cos(t) * 130, 46, math.sin(t) * 130)
+	camera.CFrame = CFrame.lookAt(pos, center + Vector3.new(math.cos(t + 1.8) * 60, 0, math.sin(t + 1.8) * 60))
 end
 
 -- Other creatures, their name tags and nearby trees are hidden on this screen only while editing.
@@ -113,49 +109,26 @@ local function hideCrowd(on)
 	end
 end
 
-Tools.orbit = function(dx, dy)
-	editorAngle -= dx * 0.01
-	editorPitch = math.clamp(editorPitch + dy * 0.008, -0.25, 1.35)
-end
-Tools.zoom = function(closer)
-	editorZoom = math.clamp(editorZoom * (closer and 1 / 1.1 or 1.1), 0.4, 2)
-end
-
-local function editorCamera(dt)
-	local mid, half = Tools.bounds()
-	if not mid then
-		return
-	end
-	-- Fit the whole creature between the two panels. Hold still while something is being dragged.
-	local tan = math.tan(math.rad(camera.FieldOfView / 2))
-	local middle, room = Editor.gap()
-	local want = math.max(8, half / math.min(tan * 0.62, tan * room * 0.9)) * editorZoom
-	if not editorFocus then
-		editorFocus, editorDist = mid, want
-	elseif not Tools.dragging() then
-		local blend = math.min(1, dt * 5)
-		editorFocus = editorFocus:Lerp(mid, blend)
-		editorDist += (want - editorDist) * blend
-	end
-	local dist = editorDist
-	local offset = Vector3.new(math.sin(editorAngle) * math.cos(editorPitch), math.sin(editorPitch), math.cos(editorAngle) * math.cos(editorPitch)) * dist
-	-- Slide sideways so the creature sits in the middle of the free space, a little above the tools.
-	camera.CFrame = CFrame.lookAt(editorFocus + offset, editorFocus) * CFrame.new(-middle * tan * dist, -0.12 * tan * dist, 0)
-end
-
 RunService:BindToRenderStep("PrimordiaCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if App.mode == "title" then
 		camera.CameraType = Enum.CameraType.Scriptable
 		titleCamera()
 	elseif App.mode == "editor" then
 		camera.CameraType = Enum.CameraType.Scriptable
-		editorCamera(dt)
+		Editor.camera(dt)
 	end
 end)
 
 local function followCharacter()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local base = char and char.PrimaryPart
+	if base and camera.CameraType == Enum.CameraType.Scriptable then
+		-- Back from the editor or the title: start just behind and above the creature.
+		local look = base.CFrame.LookVector * Vector3.new(1, 0, 1)
+		look = look.Magnitude > 0.1 and look.Unit or Vector3.zAxis
+		camera.CFrame = CFrame.lookAt(base.Position - look * 20 + Vector3.new(0, 8, 0), base.Position + Vector3.new(0, 2, 0))
+	end
 	camera.CameraType = Enum.CameraType.Custom
 	if hum then
 		camera.CameraSubject = hum
@@ -171,17 +144,96 @@ local function zoomOut()
 	end)
 end
 
+-- Setting off and stopping take a moment, like a real animal. Roblox's own controls say where to go,
+-- and this eases the creature there.
+local controls
+task.spawn(function()
+	local ok, m = pcall(function()
+		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+	end)
+	controls = ok and m or nil
+end)
+local going = Vector3.zero
+-- Roblox would turn a swimmer head up like a person. This keeps a fish nose first instead.
+local turn, heading = nil, nil
+local function steer(char, root, swimming)
+	if turn and (turn.Parent ~= root or not swimming) then
+		turn:Destroy()
+		turn, heading = nil, nil
+	end
+	if not swimming then
+		return
+	elseif not turn then
+		local att = Instance.new("Attachment")
+		att.Name = "Steer"
+		att.Parent = root
+		turn = Instance.new("AlignOrientation")
+		turn.Mode, turn.Attachment0, turn.RigidityEnabled = Enum.OrientationAlignmentMode.OneAttachment, att, true
+		turn.Parent = root
+		turn.Destroying:Once(function()
+			att:Destroy()
+		end)
+		local l = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		heading = l.Magnitude > 0.1 and l.Unit or Vector3.zAxis
+	end
+end
+RunService:BindToRenderStep("PrimordiaWalk", Enum.RenderPriority.Input.Value + 1, function(dt)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char.PrimaryPart
+	local swimming = hum and root and hum:GetState() == Enum.HumanoidStateType.Swimming
+	if root then
+		steer(char, root, swimming)
+	end
+	if not controls or not hum or App.mode ~= "game" then
+		going = Vector3.zero
+		return
+	end
+	local v = controls:GetMoveVector()
+	local cf = camera.CFrame
+	if swimming then
+		v = cf:VectorToWorldSpace(v)
+	else
+		local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+		look = look.Magnitude > 0.01 and look.Unit or Vector3.new(cf.UpVector.X, 0, cf.UpVector.Z).Unit
+		v = look * -v.Z + cf.RightVector * v.X
+	end
+	if v.Magnitude > 1 then
+		v = v.Unit
+	end
+	going = going:Lerp(v, 1 - math.exp(-dt * (v.Magnitude > 0.05 and 5 or 6.5)))
+	if going.Magnitude < 0.04 and v.Magnitude == 0 then
+		going = Vector3.zero
+	end
+	if swimming then
+		-- Turn towards where it swims, not too steeply, and level out when it stops.
+		local aim = going.Magnitude > 0.1 and going.Unit or heading * Vector3.new(1, 0, 1)
+		local flat = Vector3.new(aim.X, 0, aim.Z)
+		flat = flat.Magnitude > 0.2 and flat.Unit or (heading * Vector3.new(1, 0, 1)).Unit
+		aim = (flat + Vector3.yAxis * math.clamp(aim.Y, -0.75, 0.75)).Unit
+		heading = (heading + (aim - heading) * (1 - math.exp(-dt * 5)))
+		if heading.Magnitude < 0.2 then
+			heading = (aim + CFrame.lookAlong(Vector3.zero, aim).RightVector * 0.4).Unit
+		end
+		heading = heading.Unit
+		turn.CFrame = CFrame.lookAlong(Vector3.zero, heading)
+	end
+	player:Move(going, false)
+end)
+
 ------------------------------------------------------------------ modes
 local function setMode(mode)
 	App.mode = mode
 	Title.show(mode == "title")
 	Hud.show(mode == "game")
 	Editor.show(mode == "editor")
+	App.Fx.setWorkshop(mode == "editor")
 	hideCrowd(mode == "editor")
 	-- The thumbstick would cover the editor's buttons.
 	GuiService.TouchControlsEnabled = mode == "game"
 	if mode == "title" then
 		App.Fx.setLook("title")
+		camera.FieldOfView = App.settings.fov
 		pcall(function()
 			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
@@ -208,22 +260,22 @@ function App.startGame(newGame)
 		return
 	end
 	starting = true
-	Title.setBusy(ReplicatedStorage:GetAttribute("WorldReady") and "Starting..." or "Building the world, almost there...")
-	App.remotes.StartGame:FireServer(newGame)
-	-- Wait until the server has given us a creature.
-	task.spawn(function()
-		local t = 0
-		while t < 60 do
+	local area = not newGame and App.init and App.init.area or "cell"
+	starting = Transition.play(App.Config.Areas[area].name, newGame and "A new life begins" or "Your story continues", function()
+		App.remotes.StartGame:FireServer(newGame)
+		-- Wait until the server has given us a creature and this screen has drawn it.
+		local t, ready = 0, false
+		while t < 60 and not ready do
 			local char = player.Character
-			if char and char:FindFirstChildOfClass("Humanoid") and App.state and App.state.playing then
-				break
-			end
+			local rec = char and Creature.of(char)
+			ready = rec ~= nil and App.state ~= nil and App.state.playing and (rec.info ~= nil or t > 8)
 			t += task.wait(0.1)
 		end
 		starting = false
 		if player.Character then
 			setMode("game")
 			zoomOut()
+			task.wait(0.5)
 		else
 			Title.setBusy("Could not start. Try again.")
 		end
@@ -231,12 +283,12 @@ function App.startGame(newGame)
 end
 
 function App.toTitle()
-	if App.mode == "editor" then
-		App.remotes.FinishEdit:FireServer()
-	end
-	App.remotes.MainMenu:FireServer()
-	setMode("title")
-	task.spawn(function()
+	Transition.play(nil, nil, function()
+		if App.mode == "editor" then
+			App.remotes.FinishEdit:FireServer()
+		end
+		App.remotes.MainMenu:FireServer()
+		setMode("title")
 		local ok, init = pcall(function()
 			return App.remotes.GetInit:InvokeServer()
 		end)
@@ -248,26 +300,49 @@ function App.toTitle()
 end
 
 function App.openEditor()
-	if App.mode ~= "game" or not App.state or not player.Character then
+	if App.mode ~= "game" or not App.state or not player.Character or Transition.busy() then
 		return
 	end
-	App.remotes.BeginEdit:FireServer()
-	local root = player.Character:FindFirstChild("HumanoidRootPart")
-	if root then
-		local look = root.CFrame.LookVector
-		-- From the side, a little in front, so the spine is easy to bend.
-		editorAngle = math.atan2(-look.X, -look.Z) + math.pi / 2 + math.pi * 0.85
-	end
-	editorFocus, editorZoom, editorPitch = nil, 1, 0.2
-	setMode("editor")
+	Transition.play(nil, nil, function()
+		App.remotes.BeginEdit:FireServer()
+		setMode("editor")
+		task.wait(0.3)
+	end)
 end
 
 function App.closeEditor()
-	if App.mode ~= "editor" or not Editor.finish() or App.mode ~= "editor" then
+	if App.mode ~= "editor" or Transition.busy() or not Editor.finish() or App.mode ~= "editor" then
 		return
 	end
-	App.remotes.FinishEdit:FireServer()
-	setMode("game")
+	Transition.play(nil, nil, function()
+		App.remotes.FinishEdit:FireServer()
+		setMode("game")
+		zoomOut()
+		task.wait(0.45)
+	end)
+end
+
+-- Leaving the pond: the new world loads behind the cells, then you shape your first body.
+function App.evolve(path, life)
+	local sea = path == "sea"
+	Transition.play(sea and "Into the open sea" or "Onto dry land", "Life finds a new shape", function()
+		App.remotes.ChoosePath:FireServer(path, life)
+		local t = 0
+		while t < 12 do
+			local char = player.Character
+			local rec = char and Creature.of(char)
+			if App.state.area == path and char:GetAttribute("Stage") == path and rec and rec.info then
+				break
+			end
+			t += task.wait(0.1)
+		end
+		if App.state.area == path and player.Character then
+			App.remotes.BeginEdit:FireServer()
+			task.wait(0.3)
+			setMode("editor")
+			task.wait(0.6)
+		end
+	end)
 end
 
 function App.openChoice()

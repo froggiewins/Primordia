@@ -5,6 +5,10 @@
 local HttpService = game:GetService("HttpService")
 local Catalog = require(script.Parent:WaitForChild("Catalog"))
 local Config = require(script.Parent:WaitForChild("Config"))
+local Extras = require(script.Parent:WaitForChild("Extras"))
+if not Catalog.Parts.c_fronds then
+	Extras.add(Catalog)
+end
 
 local Genome = {}
 local PARTS, PLACE = Catalog.Parts, Catalog.Place
@@ -13,7 +17,7 @@ local TAU = math.pi * 2
 Genome.SCALE = 2 -- studs for one unit of the web version
 Genome.CAP = { cell = 14, sea = 36, land = 36 }
 Genome.SKINS = { "scales", "leather", "smooth", "warty", "plated", "fur" }
-Genome.SKIN_NAMES = { scales = "Scales", leather = "Leather", smooth = "Smooth", warty = "Warty", plated = "Plated", fur = "Fur" }
+Genome.SKIN_NAMES = { scales = "🐍 Scales", leather = "🐘 Leather", smooth = "🐸 Smooth, wet", warty = "🦎 Warty", plated = "🐊 Plated", fur = "🐻 Short fur" }
 
 local isSkin = {}
 for _, k in ipairs(Genome.SKINS) do
@@ -30,11 +34,23 @@ for _, d in pairs(PARTS) do
 	end
 end
 
-Genome.Categories = {
-	cell = { "Cell" },
-	sea = { "Mouths", "Eyes", "Fins", "Limbs", "Arms", "Bones", "Weapons", "Social", "Details", "Wild" },
-	land = { "Mouths", "Eyes", "Limbs", "Arms", "Bones", "Weapons", "Social", "Details", "Wild" },
-}
+function Genome.groupOf(t)
+	return Extras.CellGroups[t] or PARTS[t].cat
+end
+
+-- The tabs of the editor: every category with a part this stage can use, in the web version's order.
+function Genome.categories(stage)
+	if stage == "cell" then
+		return Extras.CellOrder
+	end
+	local out = {}
+	for _, t in ipairs(Catalog.Order) do
+		if Genome.usable(t, stage) and not table.find(out, PARTS[t].cat) then
+			out[#out + 1] = PARTS[t].cat
+		end
+	end
+	return out
+end
 
 function Genome.usable(t, stage)
 	local d = PARTS[t]
@@ -47,18 +63,72 @@ function Genome.usable(t, stage)
 	return d.cat ~= "Cell" and (not d.path or d.path == (stage == "sea" and "fish" or "land"))
 end
 
--- Parts you have to find: which biome gives each one.
-Genome.FoundIn = {}
-for _, area in pairs(Config.Areas) do
-	for _, b in ipairs(area.biomes) do
-		for _, t in ipairs(b.unlock) do
-			Genome.FoundIn[t] = b.id
-		end
-	end
+-- Every part has to be unlocked, as in the web version: by growing as a cell, finding glowing crystals
+-- and fossils, or beating a species that has it. These are the ones you start with.
+Genome.Starters = { "c_filter", "c_eye" }
+function Genome.isLocked(t, unlocked)
+	return not unlocked[t]
 end
 
-function Genome.isLocked(t, unlocked)
-	return Genome.FoundIn[t] ~= nil and not unlocked[t]
+-- The biomes where a part turns up.
+function Genome.homes(t, stage)
+	local out = {}
+	for _, b in ipairs(Config.Areas[stage].biomes) do
+		if table.find(Catalog.Bio[b.bio].parts, t) then
+			out[#out + 1] = b
+		end
+	end
+	return out
+end
+
+-- The parts you know how to make when you leave the pond.
+function Genome.evolveParts(gen, stage)
+	local out = { "eye", "sac" }
+	for _, p in ipairs(gen.parts) do
+		if not table.find(out, p.t) then
+			out[#out + 1] = p.t
+		end
+	end
+	return out
+end
+
+-- The body as a row of balls around its middle, in studs: { position, radius }. The hitbox, the
+-- colliders and eating all use these, so they match the creature you see.
+function Genome.balls(gen, stage, scale)
+	local u, L = Genome.SCALE * (scale or 1), Genome.layout(gen, stage)
+	local out, S = {}, gen.spine
+	local function add(x, y, r)
+		out[#out + 1] = { Vector3.new(0, (y - L.cy) * u, -(x - L.cx) * u), r * u }
+	end
+	for i, v in ipairs(S) do
+		add(v.x, v.y, v.r)
+		local w = S[i + 1]
+		if w and math.sqrt((v.x - w.x) ^ 2 + (v.y - w.y) ^ 2) > 0.7 * (v.r + w.r) then
+			add((v.x + w.x) / 2, (v.y + w.y) / 2, (v.r + w.r) / 2)
+		end
+	end
+	return out
+end
+
+-- How far a point is from a body's skin.
+function Genome.distance(balls, cf, point)
+	local p, best = cf:PointToObjectSpace(point), 1e9
+	for _, b in ipairs(balls) do
+		best = math.min(best, (p - b[1]).Magnitude - b[2])
+	end
+	return best
+end
+
+-- How far apart two bodies are.
+function Genome.gap(a, acf, b, bcf)
+	local rel, best = bcf:ToObjectSpace(acf), 1e9
+	for _, p in ipairs(a) do
+		local q = rel * p[1]
+		for _, r in ipairs(b) do
+			best = math.min(best, (q - r[1]).Magnitude - p[2] - r[2])
+		end
+	end
+	return best
 end
 
 ------------------------------------------------------------------ small helpers
@@ -91,6 +161,28 @@ function Genome.encode(gen)
 		end
 	end
 	return HttpService:JSONEncode(g)
+end
+
+-- True when two designs are the same shape. (Encoded texts can list the same things in another order.)
+function Genome.same(a, b)
+	if type(a) ~= type(b) then
+		return false
+	elseif type(a) == "number" then
+		return math.abs(a - b) < 0.003
+	elseif type(a) ~= "table" then
+		return a == b
+	end
+	for k, v in pairs(a) do
+		if not Genome.same(v, b[k]) then
+			return false
+		end
+	end
+	for k in pairs(b) do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
 end
 
 function Genome.decode(text)
@@ -180,7 +272,7 @@ function Genome.clean(gen, stage)
 	if type(gen) ~= "table" or type(gen.spine) ~= "table" or type(gen.parts) ~= "table" then
 		return nil
 	end
-	local g = { spine = {}, parts = {}, color = hex(gen.color, "#5fbf9e"), color2 = hex(gen.color2, "#f2e6a0"), skin = isSkin[gen.skin] and gen.skin or "scales", seed = num(gen.seed, 0, 99, 2) }
+	local g = { spine = {}, parts = {}, color = hex(gen.color, "#5fbf9e"), color2 = hex(gen.color2, "#f2e6a0"), skin = isSkin[gen.skin] and gen.skin or stage == "cell" and "smooth" or "scales", seed = num(gen.seed, 0, 99, 2) }
 	if stage == "cell" then
 		g.spine[1] = { x = 0, y = 0, r = 1 }
 	else
@@ -396,6 +488,7 @@ function Genome.put(gen, t, stage)
 		-- Around the rim, in the first free spot. Mouths go in front, tails behind.
 		local spots = (t == "c_filter" or t == "c_jaw" or t == "c_proboscis") and { { 1, 0, 0 } }
 			or (t == "c_flagella" or t == "c_jet") and { { -1, 0, 0 }, { -0.9, 0, 0.45, true }, { -0.7, 0.4, 0.6, true } }
+			or (t == "c_heat" or t == "c_fronds" or t == "c_scum" or t == "c_glow") and { { -0.2, 1, 0 }, { -0.7, 0.8, 0 }, { 0, 0.4, 0.9, true } }
 			or t == "c_eye" and { { 0.6, 0.55, 0.55, true }, { 0.6, 0.8, 0 }, { 0.3, 0.75, 0.6, true } }
 			or { { 0.1, 0.25, 0.95, true }, { 0, 1, 0 }, { -0.6, 0.2, 0.8, true }, { 0.6, 0.1, 0.8, true }, { -0.6, 0.8, 0 } }
 		for _, o in ipairs(spots) do

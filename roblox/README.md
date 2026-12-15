@@ -16,12 +16,16 @@ A Roblox version of Primordia, written in Luau. It has its own title screen and 
 ## What's in it
 - **Title screen:** Continue, New Game, Settings and How to Play, over a flying view of the island.
 - **Settings:** music and sound effects volume, graphics quality (Low, Medium, High), field of view, damage numbers, camera shake and an FPS counter. Settings are saved with your progress.
-- **Cell stage:** a pond with 4 biomes. Eat food that suits your mouth and earn DNA.
+- **Cell stage:** an underwater pond with 4 biomes. Eat food that suits your mouth and earn DNA.
+- **Big worlds:** hills, mountains, lakes and forests that load around you as you travel. The island and the sea are each over 5,000 studs wide.
+- **Fair fights:** only one hunter goes after you at a time, and it gives up if it can't catch you. Hunters also chase plant eaters.
 - **Evolve:** after earning 120 DNA, choose to be a **fish** (a sea with 5 biomes) or a **land animal** (an island with 6 biomes), and **solo**, **pack** or **hive**.
-- **Creature editor:** 115 parts, some of them found in biomes.
-  - Drag the body to bend it. Pull the yellow balls at the head and tail to stretch it (2 to 14 spine points).
-  - Drag parts along the skin. Make them bigger, longer, wider, turned, or on one side only.
-  - Use the mouse wheel on the body or a part to change its size, or over empty space to zoom. Drag empty space to look around.
+- **Unlocking parts:** you start with a few. Eating unlocks a cell's first parts. Glowing crystals (pond) and fossils (land and sea), marked by beams of light, unlock the parts of their biome, and beating a species teaches you some of its parts.
+- **Creature editor:** the same layout, tools and part categories as the web version.
+  - Drag a part from its card onto the body, and drag it off to remove it.
+  - Drag the body to bend it. Pull the yellow ◆ handles to stretch it.
+  - Use the mouse wheel on the body or a part to change its size. Q and R spin a part. Drag empty space to look around.
+  - Ten tools on keys 1 to 0: stretch, tilt, paint, pick color, copy, erase, smooth, symmetry, skin and x-ray.
   - Pick body, stripe and part colors, one of 6 skins and a way of life. Undo and redo.
 - **An evolving world:** each change to your creature is a new generation. Wild species change shape, colors and parts, and every 3 generations the world enters a new age, up to the Crystal Age.
 

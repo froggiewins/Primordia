@@ -456,13 +456,13 @@ def catalog(feet):
     src = open(os.path.join(ROOT, "src", "primordia.src.html"), encoding="utf-8").read()
     parts = re.search(r"const PARTS=\{\n(.*?)\n\};", src, re.S).group(1)
     L = ["-- Made by export_models.py from the web version. Change src/primordia.src.html instead of this file.", "local C = {}", "",
-         "-- Every body part: n name, c DNA cost, cat category, mouth {plants, meat, bite}, a abilities, p passives.", "C.Parts = {"]
+         "-- Every body part: n name, ic icon, c DNA cost, cat category, mouth {plants, meat, bite}, a abilities, p passives.", "C.Parts = {"]
     order = []
     for line in parts.split("\n"):
         m = re.match(r"\s*(\w+):\{(.*)\},?$", line)
         assert m, line
         order.append(m.group(1))
-        body = re.sub(r"ic='[^']*',", "", lua_obj(m.group(2)))
+        body = lua_obj(m.group(2))
         L.append("\t%s = {%s}," % (m.group(1), body))
     L += ["}", "C.Order = {%s}" % ",".join("'%s'" % o for o in order), ""]
     place = re.search(r"const PLACE=\{(.*?)\};\n", src, re.S).group(1)

@@ -1,219 +1,99 @@
--- Primordia (Roblox) world: terrain for the pond, the sea and the island, scenery, food and ages.
+-- Primordia (Roblox) world: builds the ground, scenery, food and fossils around players as they travel,
+-- and takes away what is far from everyone. The shape of the ground comes from shared/Land.
+local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CollectionService = game:GetService("CollectionService")
 local Shared = ReplicatedStorage:WaitForChild("Primordia")
 local Config = require(Shared:WaitForChild("Config"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Genome = require(Shared:WaitForChild("Genome"))
+local Land = require(Shared:WaitForChild("Land"))
+local ModelIndex = require(Shared:WaitForChild("Models"):WaitForChild("Index"))
 
 local World = {}
 World.ready = false
 World.food = { cell = {}, sea = {}, land = {} }
+World.relics = { cell = {}, sea = {}, land = {} }
 World.age = { cell = 1, sea = 1, land = 1 }
+World.reach = { cell = 400, sea = 470, land = 620 } -- how far from a player the world is built
 
 local terrain = workspace.Terrain
-local rng = Random.new(20261215)
-local SEED = 7.31
-
+local rng = Random.new()
 local folder, propsFolder, foodFolder
 
-local function smooth(t)
-	t = math.clamp(t, 0, 1)
-	return t * t * (3 - 2 * t)
+-- Creature bodies bump into each other, trees and rocks. Only a small core touches the ground,
+-- so long bodies don't catch on slopes.
+for _, g in ipairs({ "Solid", "PlayerBody", "WildBody" }) do
+	PhysicsService:RegisterCollisionGroup(g)
+end
+for _, q in ipairs({ { "PlayerBody", "Default" }, { "PlayerBody", "PlayerBody" }, { "WildBody", "Default" }, { "WildBody", "WildBody" }, { "WildBody", "Solid" } }) do
+	PhysicsService:CollisionGroupSetCollidable(q[1], q[2], false)
 end
 
-local function noise(x, z, f)
-	return math.noise(x * f + SEED, z * f - SEED, 0.5)
-end
+------------------------------------------------------------------ building the ground
+local CHUNK = 128
+local N = CHUNK / 4
 
--- A biome value blended with its neighbours near the slice edges.
-local function blended(area, x, z, key)
-	local i, f, d = Config.sector(area, x, z)
-	local n = #area.biomes
-	local cur = area.biomes[i][key] or 0
-	if f < 0.2 then
-		local other = area.biomes[(i - 2) % n + 1][key] or 0
-		local w = 0.5 - 0.5 * smooth(f / 0.2)
-		return cur * (1 - w) + other * w, i, d
-	elseif f > 0.8 then
-		local other = area.biomes[i % n + 1][key] or 0
-		local w = 0.5 - 0.5 * smooth((1 - f) / 0.2)
-		return cur * (1 - w) + other * w, i, d
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Include
+rayParams.FilterDescendantsInstances = { terrain }
+rayParams.IgnoreWater = true
+
+function World.groundAt(x, z, fromY)
+	local res = workspace:Raycast(Vector3.new(x, fromY or 330, z), Vector3.new(0, -700, 0), rayParams)
+	if res then
+		return res.Position.Y, res.Material
 	end
-	return cur, i, d
+	return nil
 end
 
------------------------------------------------------------------- height samplers
--- Each returns ground height, ground material and water height (or nil).
-local samplers = {}
+local H, I, K = {}, {}, {} -- heights, biomes and crater distances of one chunk, with a border of one
 
-samplers.cell = function(x, z)
-	local area = Config.Areas.cell
-	local h, i, d = blended(area, x, z, "height")
-	local rough = blended(area, x, z, "rough")
-	local g = h + noise(x, z, 0.03) * rough + noise(x, z, 0.11) * 0.6
-	local mat = area.biomes[i].mat
-	local r = area.radius
-	if d > r - 18 then
-		local t = smooth((d - (r - 18)) / 26)
-		g = g + t * 36 + noise(x, z, 0.08) * 4 * t
-		if t > 0.3 then
-			mat = Enum.Material.Rock
+local function writeChunk(areaId, sx, sz)
+	local area = Config.Areas[areaId]
+	local lo, hi = 1e9, -1e9
+	for ix = 0, N + 1 do
+		local h, b, k = H[ix] or {}, I[ix] or {}, K[ix] or {}
+		H[ix], I[ix], K[ix] = h, b, k
+		for iz = 0, N + 1 do
+			local g, i, c = Land.height(areaId, sx + (ix - 0.5) * 4, sz + (iz - 0.5) * 4)
+			h[iz], b[iz], k[iz] = g, i, c
+			lo, hi = math.min(lo, g), math.max(hi, g)
 		end
 	end
-	return g, mat, nil
-end
-
-samplers.sea = function(x, z)
-	local area = Config.Areas.sea
-	local depth, i, d = blended(area, x, z, "depth")
-	local rough = blended(area, x, z, "rough")
-	local b = area.biomes[i]
-	local g = -depth + noise(x, z, 0.02) * rough + noise(x, z, 0.09) * 2
-	if b.id == "abyss" then
-		g -= smooth((d - 80) / 120) * 12
-	end
-	local mat = b.mat
-	-- Shallow sandy middle where you arrive.
-	if d < 60 then
-		local t = smooth((60 - d) / 40)
-		g = g * (1 - t) + (-22 + noise(x, z, 0.05) * 3) * t
-		if t > 0.5 then
-			mat = Enum.Material.Sand
-		end
-	end
-	local r = area.radius
-	if d > r - 30 then
-		local t = smooth((d - (r - 30)) / 40)
-		g = g * (1 - t) + (8 + noise(x, z, 0.05) * 6) * t
-		if t > 0.4 then
-			mat = Enum.Material.Rock
-		end
-	end
-	if b.id == "firevents" and noise(x, z, 0.07) > 0.35 then
-		mat = Enum.Material.CrackedLava
-	end
-	return g, mat, area.surfaceY
-end
-
-local volcanoPeak
-samplers.land = function(x, z)
-	local area = Config.Areas.land
-	local h, i, d = blended(area, x, z, "height")
-	local rough = blended(area, x, z, "rough")
-	local b = area.biomes[i]
-	local g = 3 + h + noise(x, z, 0.012) * rough * 1.6 + noise(x, z, 0.05) * rough * 0.35
-	local mat = b.mat
-	if volcanoPeak then
-		local dv = Vector2.new(x - volcanoPeak.X, z - volcanoPeak.Z).Magnitude
-		if dv < 90 then
-			local cone = (1 - dv / 90) ^ 1.4 * 70
-			if dv < 14 then
-				cone -= (14 - dv) * 1.8
-			end
-			g += cone
-			if dv < 30 then
-				mat = Enum.Material.CrackedLava
-			end
-		end
-	end
-	if b.id == "desert" and noise(x, z, 0.03) > 0.3 then
-		mat = Enum.Material.Sandstone
-	elseif b.id == "tundra" and g > 30 then
-		mat = Enum.Material.Glacier
-	elseif b.id == "jungle" and noise(x, z, 0.06) > 0.35 then
-		mat = Enum.Material.Grass
-	elseif b.id == "meadow" and noise(x, z, 0.04) > 0.45 then
-		mat = Enum.Material.Rock
-	end
-	-- Fall away into the sea at the edge.
-	local r = area.radius
-	if d > r * 0.72 then
-		local t = smooth((d - r * 0.72) / (r * 0.4))
-		g = g * (1 - t) + (-16) * t
-	end
-	if d < 40 then
-		local t = smooth((40 - d) / 30)
-		g = g * (1 - t) + 9 * t
-		if t > 0.5 then
-			mat = Enum.Material.Grass
-		end
-	end
-	if g < 2 and b.id ~= "swamp" and mat ~= Enum.Material.CrackedLava then
-		mat = Enum.Material.Sand
-	end
-	return g, mat, 0
-end
-
------------------------------------------------------------------- terrain writing
-local function writeArea(cx, cz, half, y0, y1, sample)
-	local x0 = math.floor((cx - half) / 4) * 4
-	local z0 = math.floor((cz - half) / 4) * 4
-	local x1 = math.ceil((cx + half) / 4) * 4
-	local z1 = math.ceil((cz + half) / 4) * 4
-	y0 = math.floor(y0 / 4) * 4
-	y1 = math.ceil(y1 / 4) * 4
+	local water = area.surfaceY or (areaId == "land" and 0 or nil)
+	local y0 = math.floor((lo - 10) / 4) * 4
+	local y1 = math.ceil((math.max(hi, water and lo < water and water or hi) + 4) / 4) * 4
 	local ny = (y1 - y0) / 4
-	local CH = 64
-	local useChannels = true
-	for sx = x0, x1 - 1, CH do
-		for sz = z0, z1 - 1, CH do
-			local ex, ez = math.min(sx + CH, x1), math.min(sz + CH, z1)
-			local nx, nz = (ex - sx) / 4, (ez - sz) / 4
-			local mats, occ, liq = {}, {}, {}
-			for ix = 1, nx do
-				local mX, oX, lX = {}, {}, {}
-				mats[ix], occ[ix], liq[ix] = mX, oX, lX
-				for iy = 1, ny do
-					mX[iy], oX[iy], lX[iy] = {}, {}, {}
+	local mats, occ, liq = table.create(N), table.create(N), table.create(N)
+	local Air = Enum.Material.Air
+	for ix = 1, N do
+		local mX, oX, lX = table.create(ny), table.create(ny), table.create(ny)
+		mats[ix], occ[ix], liq[ix] = mX, oX, lX
+		for iy = 1, ny do
+			mX[iy], oX[iy], lX[iy] = table.create(N, Air), table.create(N, 0), table.create(N, 0)
+		end
+		for iz = 1, N do
+			local g = H[ix][iz]
+			local slope = math.max(math.abs(H[ix + 1][iz] - H[ix - 1][iz]), math.abs(H[ix][iz + 1] - H[ix][iz - 1])) / 8
+			local mat = Land.material(areaId, I[ix][iz], sx + (ix - 0.5) * 4 - area.center.X, sz + (iz - 0.5) * 4 - area.center.Z, g, slope, K[ix][iz])
+			for iy = 1, ny do
+				local yb = y0 + (iy - 1) * 4
+				if g >= yb + 4 then
+					mX[iy][iz], oX[iy][iz] = mat, 1
+				elseif g > yb then
+					mX[iy][iz], oX[iy][iz] = mat, math.max((g - yb) / 4, 0.1)
 				end
-				for iz = 1, nz do
-					local wx = sx + (ix - 0.5) * 4
-					local wz = sz + (iz - 0.5) * 4
-					local g, mat, water = sample(wx, wz)
-					for iy = 1, ny do
-						local yb = y0 + (iy - 1) * 4
-						local m, o, l = Enum.Material.Air, 0, 0
-						if g >= yb + 4 then
-							m, o = (g - (yb + 4) > 10) and Enum.Material.Rock or mat, 1
-						elseif g > yb then
-							m, o = mat, math.max((g - yb) / 4, 0.12)
-						end
-						if water and water > yb and o < 1 then
-							l = math.clamp((water - yb) / 4, 0, 1)
-						end
-						mX[iy][iz], oX[iy][iz], lX[iy][iz] = m, o, l
-					end
+				if water and water > yb and g < yb + 4 then
+					lX[iy][iz] = math.clamp((water - yb) / 4, 0, 1)
 				end
 			end
-			local region = Region3.new(Vector3.new(sx, y0, sz), Vector3.new(ex, y1, ez))
-			local done = false
-			if useChannels then
-				done = pcall(function()
-					terrain:WriteVoxelChannels(region, 4, { SolidMaterial = mats, SolidOccupancy = occ, LiquidOccupancy = liq })
-				end)
-				if not done then
-					useChannels = false
-				end
-			end
-			if not done then
-				-- Older API: one material per cell, water only where there is no ground.
-				for ix = 1, nx do
-					for iy = 1, ny do
-						for iz = 1, nz do
-							if occ[ix][iy][iz] <= 0 and liq[ix][iy][iz] > 0 then
-								mats[ix][iy][iz] = Enum.Material.Water
-								occ[ix][iy][iz] = liq[ix][iy][iz]
-							end
-						end
-					end
-				end
-				terrain:WriteVoxels(region, 4, mats, occ)
-			end
-			task.wait()
 		end
 	end
+	local region = Region3.new(Vector3.new(sx, y0, sz), Vector3.new(sx + CHUNK, y1, sz + CHUNK))
+	terrain:WriteVoxelChannels(region, 4, { SolidMaterial = mats, SolidOccupancy = occ, LiquidOccupancy = liq })
+	return region
 end
 
 ------------------------------------------------------------------ scenery
@@ -227,60 +107,65 @@ local function part(props)
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = Enum.Material.SmoothPlastic
 	for k, v in pairs(props) do
-		if k ~= "mesh" then
-			p[k] = v
-		end
-	end
-	if props.mesh then
-		local m = Instance.new("SpecialMesh")
-		m.MeshType = Enum.MeshType.Sphere
-		m.Parent = p
+		p[k] = v
 	end
 	return p
 end
 
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Include
-rayParams.FilterDescendantsInstances = { terrain }
-rayParams.IgnoreWater = true
+-- A piece of scenery. The server keeps an invisible marker, plus a round solid for trunks and rocks;
+-- each player's screen draws the web version's model on the marker (client/Scenery).
+local UNIT = 2.2 -- studs per web unit for scenery
+local TRUNK = { tree_a = 0.28, tree_b = 0.28, tree_c = 0.25, pine = 0.28, deadtree = 0.3, cactus = 0.33 }
+local ROUND = { rock_a = 0.8, rock_b = 0.8, lavarock = 0.78, smoker = 0.5, fumarole = 0.75, iceshard = 0.55 } -- share of the model's width
 
-function World.groundAt(x, z, fromY)
-	local res = workspace:Raycast(Vector3.new(x, fromY or 160, z), Vector3.new(0, -400, 0), rayParams)
-	if res then
-		return res.Position.Y, res.Material
+local extent = {}
+local function sizeOf(model)
+	local e = extent[model]
+	if not e then
+		local w, top = 0, 0
+		for _, r in ipairs(ModelIndex.Models[model] or {}) do
+			w, top = math.max(w, (r[6] + r[8]) / 2), math.max(top, r[10] + r[7] / 2)
+		end
+		e = { w, top }
+		extent[model] = e
 	end
-	return nil
+	return e[1], e[2]
 end
 
--- A piece of scenery. The server keeps an invisible marker (solid for trunks and rocks); each player's
--- screen draws the web version's model on it (client/Scenery).
-local UNIT = 2.2 -- studs per web unit for scenery
-local SOLID = { tree_a = 0.28, tree_b = 0.28, tree_c = 0.25, pine = 0.28, deadtree = 0.3, cactus = 0.35, rock_a = 0.6, rock_b = 0.6, lavarock = 0.6, smoker = 0.6, fumarole = 0.8 }
+local function grown(age)
+	return 1 + 0.12 * (age - 1)
+end
 
-local function prop(parentFolder, model, pos, scale, color, flip)
-	local w = (SOLID[model] or 0) * scale * UNIT * 2
-	local h = w > 0 and (w < 2 and 12 or w) or 1
-	local p = part({ Size = Vector3.new(math.max(w, 1), h, math.max(w, 1)), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0),
-		Transparency = 1, CastShadow = false, CanCollide = w > 0 })
+local function prop(c, model, pos, scale, color, flip)
+	scale *= UNIT
+	local p = part({ Size = Vector3.one, CFrame = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), Transparency = 1, CastShadow = false })
 	p.Name = model
 	p:SetAttribute("Model", model)
-	p:SetAttribute("Scale", scale * UNIT)
-	p:SetAttribute("First", scale * UNIT)
-	p:SetAttribute("Sink", h / 2)
+	p:SetAttribute("Scale", scale * grown(World.age[c.area]))
+	p:SetAttribute("First", scale)
 	if color then
 		p:SetAttribute("Tint", color)
-		p:SetAttribute("FirstTint", color)
 	end
 	if flip then
 		p:SetAttribute("Flip", true)
 	end
-	p.Parent = parentFolder
+	local w, top = sizeOf(model)
+	local r = TRUNK[model] or (ROUND[model] and w / 2 * ROUND[model])
+	if r and not flip then
+		r *= scale
+		local h = top * scale * (TRUNK[model] and 0.7 or 0.82)
+		local s = part({ Name = "Solid", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, r * 2, r * 2), CFrame = CFrame.new(pos + Vector3.new(0, h / 2 - 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Transparency = 1, CastShadow = false, CanCollide = true, CollisionGroup = "Solid" })
+		s.Parent = p
+		c.solids[#c.solids + 1] = { x = pos.X, z = pos.Z, r = r, top = pos.Y + h }
+	end
+	p.Parent = c.folder
 	CollectionService:AddTag(p, "PrimordiaProp")
 	return p
 end
 
-local DENSITY = { meadow = 1, jungle = 2.2, desert = 0.7, tundra = 1.2, swamp = 1.1, volcano = 0.7, reef = 1.5, kelp = 1.9, abyss = 1, ice = 0.9, vents = 1 }
-local TALL = { kelp = 2.2, seagrass = 1.4, coral_fan = 1.3, coral_a = 1.3, coral_b = 1.3 }
+local DENSITY = { meadow = 0.8, jungle = 2.3, desert = 0.4, tundra = 1.1, swamp = 1.2, volcano = 0.6, reef = 1.7, kelp = 2, abyss = 0.8, ice = 0.8, vents = 0.9 }
+local TALL = { kelp = 2.6, seagrass = 1.4, coral_fan = 1.5, coral_a = 1.5, coral_b = 1.5, tree_a = 1.45, tree_b = 1.45, tree_c = 1.4, pine = 1.6, deadtree = 1.3, cactus = 1.3, smoker = 1.5, fumarole = 1.4 }
 
 -- One entry from a biome's list: { model, smallest, largest, hue from, hue to, saturation, lightness }.
 local function fromList(list)
@@ -289,97 +174,200 @@ local function fromList(list)
 	return d[1], rng:NextNumber(d[2], d[3]), color
 end
 
-local function scatter(areaId)
-	local area = Config.Areas[areaId]
-	local af = Instance.new("Folder")
-	af.Name = areaId
-	af.Parent = propsFolder
-	for bi, b in ipairs(area.biomes) do
-		local bf = Instance.new("Folder")
-		bf.Name = b.id
-		bf.Parent = af
-		local bio = Catalog.Bio[b.bio]
-		local function some(n, get, near)
-			for i = 1, n do
-				for _ = 1, 5 do
-					local p = Config.randomInBiome(area, bi, near or 0.1, 0.9, rng)
-					local y = World.groundAt(p.X, p.Z)
-					if y and (areaId ~= "land" or y > 1 or b.id == "swamp") then
-						local model, scale, color = get()
-						if model == "berg" then
-							prop(bf, "iceshard", Vector3.new(p.X, area.surfaceY + 1, p.Z), scale, nil, true)
-						else
-							prop(bf, model, Vector3.new(p.X, y - 0.3, p.Z), scale * (areaId == "sea" and TALL[model] or 1), color)
-						end
-						break
-					end
-				end
-				if i % 20 == 0 then
-					task.wait()
-				end
-			end
-		end
-		if areaId == "cell" then
-			local t = bio.tint
-			some(20, function()
-				local m = bio.props[rng:NextInteger(1, #bio.props)]
-				local small = m == "crystals" or m == "fungus"
-				return m, (small and 4 or m == "smoker" and 0.7 or 1.1) * rng:NextNumber(0.8, 1.7), Genome.hsl(rng:NextNumber(t[1], t[2]), t[3], t[4] * 1.15)
-			end)
-			some(4, function()
-				return rng:NextNumber() < 0.5 and "rock_a" or "rock_b", rng:NextNumber(1.2, 3)
-			end, 0.3)
-		else
-			some(math.floor(15 * DENSITY[b.bio]), function()
-				return fromList(bio.trees)
-			end, 0.13)
-			some(14, function()
-				return fromList(bio.bush)
-			end)
-			some(8, function()
-				return fromList(bio.extra)
-			end)
-			some(6, function()
-				return bio.rock[rng:NextInteger(1, #bio.rock)], rng:NextNumber(0.8, 2.6)
-			end, 0.13)
-		end
-		-- Crystals that only show up in the Crystal Age.
-		local cf = Instance.new("Folder")
-		cf.Name = "Crystals"
-		for _ = 1, 8 do
-			local p = Config.randomInBiome(area, bi, 0.15, 0.85, rng)
-			local y = World.groundAt(p.X, p.Z)
-			if y then
-				prop(cf, "crystals", Vector3.new(p.X, y - 0.2, p.Z), rng:NextNumber(5, 9))
-			end
-		end
-		World.crystals = World.crystals or {}
-		World.crystals[cf] = bf
+local taken = {} -- [chunk] = when its crystal or fossil was found
+
+-- A glowing crystal (cell stage) or a fossil, under a beam of light.
+local function addRelic(c, pos)
+	local cell = c.area == "cell"
+	local color = cell and Color3.fromRGB(127, 240, 224) or Color3.fromRGB(180, 140, 255)
+	local p = prop(c, cell and "crystals" or c.area == "sea" and "relic_sea" or "relic_land", pos, cell and 3.2 or 1.3)
+	local h = cell and 26 or 90
+	local beam = part({ Name = "Beam", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2.4, 2.4), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = color, Material = Enum.Material.Neon, Transparency = 0.72, CastShadow = false })
+	beam.Parent = p
+	local relic = { pos = pos, marker = p, key = c.key, area = c.area }
+	c.relic = relic
+	World.relics[c.area][relic] = true
+end
+
+function World.takeRelic(relic)
+	taken[relic.key] = os.clock()
+	World.relics[relic.area][relic] = nil
+	relic.marker:Destroy()
+end
+
+local function scatter(c)
+	local areaId, area = c.area, Config.Areas[c.area]
+	local water = area.surfaceY
+	local function fromHome(x, z)
+		return Vector2.new(x - area.center.X, z - area.center.Z).Magnitude
 	end
-	-- Your kind's nest, with eggs, where you start.
-	local c = area.center
-	if areaId ~= "cell" then
-		local y = World.groundAt(c.X, c.Z) or 0
-		local nest = prop(af, "nest", Vector3.new(c.X, y - 0.1, c.Z), 1.2)
-		nest.Name = "Nest"
-		for i = 1, 3 do
-			local a = i / 3 * math.pi * 2
-			prop(af, "egg", Vector3.new(c.X + math.cos(a) * 0.8, y + 0.35, c.Z + math.sin(a) * 0.8), 0.75)
+	-- Try n spots. get() picks what grows there; steep: the steepest ground it stands on; clump: follow the forests.
+	local function some(n, get, steep, clump)
+		for _ = 1, n do
+			local x, z = c.x + rng:NextNumber(0, CHUNK), c.z + rng:NextNumber(0, CHUNK)
+			local y = World.groundAt(x, z)
+			local home = fromHome(x, z)
+			if not y or home < 30 or home > area.radius - 20 or (clump and rng:NextNumber(0, 1.5) > Land.growth(x, z)) then
+				continue
+			end
+			local b = Land.biomeAt(areaId, x, z)
+			if (areaId == "land" and y < (b.id == "swamp" and -2.5 or 1.2)) or (water and y > water - 4) or (areaId == "cell" and y > 18) then
+				continue
+			end
+			local y2, y3 = World.groundAt(x + 3, z) or y, World.groundAt(x, z + 3) or y
+			if steep and math.max(math.abs(y2 - y), math.abs(y3 - y)) > steep * 3 then
+				continue
+			end
+			local model, scale, color = get(Catalog.Bio[b.bio], b)
+			if model == "berg" then
+				prop(c, "iceshard", Vector3.new(x, water + 1, z), scale, nil, true)
+			elseif model then
+				prop(c, model, Vector3.new(x, math.min(y, y2, y3) - 0.35, z), scale * (areaId ~= "cell" and TALL[model] or 1), color)
+			end
+		end
+	end
+	if areaId == "cell" then
+		some(15, function(bio)
+			local t = bio.tint
+			local m = bio.props[rng:NextInteger(1, #bio.props)]
+			local small = m == "crystals" or m == "fungus"
+			return m, (small and 4 or m == "smoker" and 0.7 or 1.1) * rng:NextNumber(0.7, 1.9), Genome.hsl(rng:NextNumber(t[1], t[2]), t[3], t[4] * 1.15)
+		end, nil, true)
+		some(2, function()
+			return rng:NextNumber() < 0.5 and "rock_a" or "rock_b", rng:NextNumber(1, 3.4)
+		end)
+	else
+		some(16, function(bio, b)
+			if rng:NextNumber(0, 2.3) > DENSITY[b.bio] then
+				return nil
+			end
+			return fromList(bio.trees)
+		end, 1.1, true)
+		some(7, function(bio)
+			return fromList(bio.bush)
+		end, 1.4, true)
+		some(3, function(bio)
+			return fromList(bio.extra)
+		end, 1)
+		some(2, function(bio)
+			return bio.rock[rng:NextInteger(1, #bio.rock)], rng:NextNumber(0.7, 2) * (rng:NextNumber() < 0.2 and 2.2 or 1)
+		end)
+		if World.age[areaId] >= #Config.Ages then
+			some(2, function()
+				return "crystals", rng:NextNumber(5, 9)
+			end)
+		end
+	end
+	if rng:NextNumber() < (areaId == "cell" and 0.25 or 0.11) and (not taken[c.key] or os.clock() - taken[c.key] > 600) then
+		for _ = 1, 8 do
+			local x, z = c.x + rng:NextNumber(8, CHUNK - 8), c.z + rng:NextNumber(8, CHUNK - 8)
+			local y, home = World.groundAt(x, z), fromHome(x, z)
+			if y and home > 60 and home < area.radius - 120 and (areaId ~= "land" or y > 1.5) and (not water or y < water - 8) and (areaId ~= "cell" or y < 16) then
+				addRelic(c, Vector3.new(x, y - 0.1, z))
+				break
+			end
 		end
 	end
 end
 
------------------------------------------------------------------- boundaries and surfaces
+------------------------------------------------------------------ keeping the world built around players
+local chunks = {} -- [key] = { area, x, z, folder, region, solids, relic }
+
+-- Adds every chunk within reach of a point that isn't built yet.
+local function missing(areaId, p, reach, list)
+	local area = Config.Areas[areaId]
+	local ci, cj, n = math.floor(p.X / CHUNK), math.floor(p.Z / CHUNK), math.ceil(reach / CHUNK)
+	for i = ci - n, ci + n do
+		for j = cj - n, cj + n do
+			local key = i .. "," .. j
+			if not chunks[key] then
+				local x, z = (i + 0.5) * CHUNK, (j + 0.5) * CHUNK
+				local d = Vector2.new(x - p.X, z - p.Z).Magnitude
+				if d < reach and Vector2.new(x - area.center.X, z - area.center.Z).Magnitude < area.radius + 170 then
+					list[#list + 1] = { key = key, area = areaId, x = i * CHUNK, z = j * CHUNK, d = d }
+				end
+			end
+		end
+	end
+end
+
+local function buildChunk(q)
+	local c = { key = q.key, area = q.area, x = q.x, z = q.z, solids = {} }
+	chunks[q.key] = c
+	c.region = writeChunk(q.area, q.x, q.z)
+	c.folder = Instance.new("Folder")
+	c.folder.Name = q.key
+	scatter(c)
+	c.folder.Parent = propsFolder[q.area]
+end
+
+local function dropChunk(c)
+	chunks[c.key] = nil
+	if c.relic then
+		World.relics[c.area][c.relic] = nil
+	end
+	c.folder:Destroy()
+	terrain:FillRegion(c.region, 4, Enum.Material.Air)
+end
+
+-- Trees and rocks near a point, so wild creatures walk around them.
+function World.solidsAt(x, z)
+	local c = chunks[math.floor(x / CHUNK) .. "," .. math.floor(z / CHUNK)]
+	return c and c.solids or {}
+end
+
+-- players: function(areaId) -> list with .root. Runs for as long as the server does.
+function World.stream(players)
+	while true do
+		local focus, list = {}, {}
+		for areaId, area in pairs(Config.Areas) do
+			focus[areaId] = { { area.center, areaId == "land" and 520 or 320 } } -- home is always there
+			for _, t in ipairs(players(areaId)) do
+				table.insert(focus[areaId], { t.root.Position, World.reach[areaId] })
+			end
+			for _, q in ipairs(focus[areaId]) do
+				missing(areaId, q[1], q[2], list)
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(#list, 12) do
+			if not chunks[list[i].key] then
+				buildChunk(list[i])
+				task.wait()
+			end
+		end
+		if #list == 0 then
+			for _, c in pairs(table.clone(chunks)) do
+				local keep = false
+				for _, q in ipairs(focus[c.area]) do
+					if Vector2.new(c.x + CHUNK / 2 - q[1].X, c.z + CHUNK / 2 - q[1].Z).Magnitude < q[2] + 220 then
+						keep = true
+						break
+					end
+				end
+				if not keep then
+					dropChunk(c)
+					task.wait()
+				end
+			end
+			task.wait(0.4)
+		end
+	end
+end
+
+------------------------------------------------------------------ boundaries
 local function ringWall(center, radius, y, height)
 	local f = Instance.new("Folder")
 	f.Name = "Walls"
 	f.Parent = folder
-	local n = 48
+	local n = 64
 	for i = 1, n do
 		local a = (i / n) * math.pi * 2
 		local p = center + Vector3.new(math.cos(a) * radius, y + height / 2, math.sin(a) * radius)
-		local w = part({ Size = Vector3.new(2 * math.pi * radius / n + 2, height, 4), CFrame = CFrame.lookAt(p, Vector3.new(center.X, p.Y, center.Z)),
-			Transparency = 1, CanCollide = true })
+		local w = part({ Size = Vector3.new(2 * math.pi * radius / n + 4, height, 6), CFrame = CFrame.lookAt(p, Vector3.new(center.X, p.Y, center.Z)), Transparency = 1, CanCollide = true })
 		w.Name = "Wall"
 		w.Parent = f
 	end
@@ -388,7 +376,7 @@ end
 ------------------------------------------------------------------ food
 function World.spawnFood(areaId, kind, pos, value)
 	local area = Config.Areas[areaId]
-	local b = Config.biomeAt(areaId, pos)
+	local b = Land.biomeAt(areaId, pos.X, pos.Z)
 	local model = kind == "meat" and (areaId == "land" and "meat" or "meatbit") or (areaId == "land" and "fruit" or "plant")
 	local size = (areaId == "cell" and 1.5 or 2) * (kind == "meat" and 1.15 or 1)
 	local p = part({ Size = Vector3.one * size, CFrame = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), Transparency = 1, CastShadow = false })
@@ -423,23 +411,28 @@ function World.removeFood(item)
 	end
 end
 
-local plantTargets = { cell = 70, sea = 60, land = 70 }
+local PLANTS, NEAR = 46, 140 -- how many plants grow around each player, and how far out
 
-local function plantSpot(areaId)
+local function plantSpot(areaId, at)
 	local area = Config.Areas[areaId]
-	for _ = 1, 12 do
-		local p = Config.randomInBiome(area, rng:NextInteger(1, #area.biomes), 0.05, 0.85, rng)
-		local y = World.groundAt(p.X, p.Z)
-		if y then
+	for _ = 1, 8 do
+		local a, d = rng:NextNumber(0, math.pi * 2), NEAR * math.sqrt(rng:NextNumber(0.02, 1))
+		local x, z = at.X + math.cos(a) * d, at.Z + math.sin(a) * d
+		local y = World.groundAt(x, z)
+		if y and Vector2.new(x - area.center.X, z - area.center.Z).Magnitude < area.radius - 70 then
 			if areaId == "cell" then
-				return Vector3.new(p.X, y + 1.2, p.Z)
+				if y < 16 then
+					return Vector3.new(x, y + 1.2, z)
+				end
 			elseif areaId == "sea" then
 				local top = area.surfaceY - 3
 				if y < top - 2 then
-					return Vector3.new(p.X, math.min(y + rng:NextNumber(1.5, 14), top), p.Z)
+					-- Some near the floor, some at the swimmer's own depth.
+					local h = rng:NextNumber() < 0.5 and y + rng:NextNumber(1.5, 12) or at.Y + rng:NextNumber(-12, 12)
+					return Vector3.new(x, math.clamp(h, y + 1.5, top), z)
 				end
 			elseif y > 1.2 then
-				return Vector3.new(p.X, y + 1, p.Z)
+				return Vector3.new(x, y + 1, z)
 			end
 		end
 	end
@@ -452,139 +445,117 @@ function World.plantValue(areaId)
 	return base + (age - 1)
 end
 
-function World.refillPlants()
-	for areaId, target in pairs(plantTargets) do
-		local count = 0
-		for _, f in ipairs(World.food[areaId]) do
-			if f.kind == "plant" then
-				count += 1
+function World.refillPlants(players)
+	for areaId, list in pairs(World.food) do
+		local ps = players(areaId)
+		local near = table.create(#ps, 0)
+		for i = #list, 1, -1 do
+			local f = list[i]
+			local best = 1e9
+			for k, t in ipairs(ps) do
+				local d = Vector2.new(f.pos.X - t.root.Position.X, f.pos.Z - t.root.Position.Z).Magnitude
+				best = math.min(best, d)
+				if d < NEAR and f.kind == "plant" then
+					near[k] += 1
+				end
+			end
+			if best > 300 then
+				World.removeFood(f)
 			end
 		end
-		for _ = count + 1, math.min(target, count + 8) do
-			local pos = plantSpot(areaId)
-			if pos then
-				World.spawnFood(areaId, "plant", pos, World.plantValue(areaId))
+		for k, t in ipairs(ps) do
+			for _ = near[k] + 1, math.min(PLANTS, near[k] + 12) do
+				local pos = plantSpot(areaId, t.root.Position)
+				if pos then
+					World.spawnFood(areaId, "plant", pos, World.plantValue(areaId))
+				end
 			end
 		end
 	end
 end
 
 ------------------------------------------------------------------ ages
+-- Plants grow and become more colorful as the world ages. Ground built later starts out that way.
 function World.applyAge(areaId, age)
-	if not propsFolder then
-		return
-	end
 	local old = World.age[areaId]
 	World.age[areaId] = age
-	if old == age then
+	if old == age or not propsFolder then
 		return
 	end
-	local af = propsFolder:FindFirstChild(areaId)
-	if not af then
-		return
-	end
-	-- Plants grow and become more colorful as the world ages.
-	local factor = 1 + 0.12 * (age - 1)
-	for _, p in ipairs(af:GetDescendants()) do
+	for _, p in ipairs(propsFolder[areaId]:GetDescendants()) do
 		local first = p:GetAttribute("First")
-		if first and p.Name ~= "Nest" and p.Name ~= "egg" then
-			p:SetAttribute("Scale", first * factor)
-			local tint = p:GetAttribute("FirstTint")
+		if first and p.Name ~= "nest" and p.Name ~= "egg" and not p:FindFirstChild("Beam") then
+			p:SetAttribute("Scale", first * grown(age))
+			local tint = p:GetAttribute("Tint")
 			if tint then
 				local h, s, v = tint:ToHSV()
-				p:SetAttribute("Tint", Color3.fromHSV((h + (age >= 4 and rng:NextNumber(-0.15, 0.15) or 0)) % 1, math.clamp(s * (1 + 0.1 * (age - 1)), 0, 1), math.clamp(v * (1 + 0.05 * (age - 1)), 0, 1)))
+				p:SetAttribute("Tint", Color3.fromHSV((h + (age >= 4 and rng:NextNumber(-0.1, 0.1) or 0)) % 1, math.clamp(s * 1.06, 0, 1), math.clamp(v * 1.04, 0, 1)))
 			end
-		end
-	end
-	for cf, bf in pairs(World.crystals or {}) do
-		if bf.Parent and bf.Parent.Name == areaId then
-			cf.Parent = (age >= #Config.Ages) and bf or nil
 		end
 	end
 end
 
------------------------------------------------------------------- generate
+------------------------------------------------------------------ the first ground, around each nest
 function World.generate()
 	folder = Instance.new("Folder")
 	folder.Name = "PrimordiaWorld"
-	folder.Parent = workspace
 	propsFolder = Instance.new("Folder")
 	propsFolder.Name = "Props"
 	propsFolder.Parent = folder
+	for areaId in pairs(Config.Areas) do
+		local f = Instance.new("Folder")
+		f.Name = areaId
+		f.Parent = propsFolder
+	end
 	foodFolder = Instance.new("Folder")
 	foodFolder.Name = "Food"
 	foodFolder.Parent = folder
+	folder.Parent = workspace
 
-	-- Find the volcano peak before carving the island.
-	do
-		local land = Config.Areas.land
-		for i, b in ipairs(land.biomes) do
-			if b.id == "volcano" then
-				local n = #land.biomes
-				local a = -math.pi + (i - 0.5) * (2 * math.pi / n)
-				volcanoPeak = land.center + Vector3.new(math.cos(a) * land.radius * 0.5, 0, math.sin(a) * land.radius * 0.5)
-			end
-		end
+	for m, c in pairs({
+		Grass = { 98, 128, 62 }, LeafyGrass = { 70, 104, 50 }, Slate = { 60, 65, 95 }, Mud = { 85, 80, 55 },
+		Ground = { 104, 86, 62 }, Sand = { 196, 178, 138 }, Rock = { 104, 102, 98 },
+	}) do
+		terrain:SetMaterialColor(Enum.Material[m], Color3.fromRGB(c[1], c[2], c[3]))
 	end
-
-	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(100, 160, 70))
-	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(60, 130, 55))
-	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(60, 65, 95))
-	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(85, 90, 55))
 	terrain.WaterColor = Color3.fromRGB(30, 110, 140)
 	terrain.WaterTransparency = 0.6
 	terrain.WaterWaveSize = 0.15
+	local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Cover, clouds.Density, clouds.Color = 0.58, 0.55, Color3.fromRGB(250, 250, 255)
+	clouds.Parent = terrain
 
-	local c = Config.Areas.cell
-	writeArea(c.center.X, c.center.Z, c.radius + 20, -16, 44, samplers.cell)
-	local s = Config.Areas.sea
-	writeArea(s.center.X, s.center.Z, s.radius + 16, -128, 20, samplers.sea)
-	local l = Config.Areas.land
-	writeArea(l.center.X, l.center.Z, l.radius + 70, -36, 100, samplers.land)
-
-	ringWall(c.center, c.radius - 4, -10, 70)
-	ringWall(s.center, s.radius - 10, -130, 170)
-	ringWall(l.center, l.radius + 40, -40, 200)
+	local c, s, l = Config.Areas.cell, Config.Areas.sea, Config.Areas.land
+	ringWall(c.center, c.radius - 45, -30, 120)
+	ringWall(s.center, s.radius - 60, -220, 300)
+	ringWall(l.center, l.radius + 60, -60, 460)
 
 	-- The pond's water ceiling, so the cell stage looks like it's under water.
-	local ceiling = part({ Size = Vector3.new(c.radius * 2.2, 1, c.radius * 2.2), CFrame = CFrame.new(c.center + Vector3.new(0, 34, 0)),
+	local ceiling = part({ Size = Vector3.new(c.radius * 2.2, 1, c.radius * 2.2), CFrame = CFrame.new(c.center + Vector3.new(0, 46, 0)),
 		Color = Color3.fromRGB(90, 190, 210), Material = Enum.Material.Glass, Transparency = 0.55, CastShadow = false })
 	ceiling.Name = "WaterCeiling"
 	ceiling.Parent = folder
-	local bubbles = Instance.new("ParticleEmitter")
-	bubbles.Color = ColorSequence.new(Color3.fromRGB(220, 250, 255))
-	bubbles.Size = NumberSequence.new(0.3, 0.7)
-	bubbles.Transparency = NumberSequence.new(0.4, 1)
-	bubbles.Lifetime = NumberRange.new(6, 9)
-	bubbles.Rate = 40
-	bubbles.Speed = NumberRange.new(1, 3)
-	bubbles.EmissionDirection = Enum.NormalId.Top
-	bubbles.Acceleration = Vector3.new(0, 1.5, 0)
-	local emitterPart = part({ Size = Vector3.new(c.radius * 2, 1, c.radius * 2), CFrame = CFrame.new(c.center + Vector3.new(0, 1, 0)), Transparency = 1 })
-	emitterPart.Name = "Bubbles"
-	emitterPart.Parent = folder
-	bubbles.Parent = emitterPart
 
-	scatter("cell")
-	scatter("sea")
-	scatter("land")
-
-	-- Sea ice on the Frozen Sea.
-	local sea = Config.Areas.sea
-	for i, b in ipairs(sea.biomes) do
-		if b.id == "frozen" then
-			for _ = 1, 14 do
-				local p = Config.randomInBiome(sea, i, 0.35, 0.9, rng)
-				local ice = part({ Size = Vector3.new(rng:NextNumber(14, 30), 2, rng:NextNumber(14, 30)), CFrame = CFrame.new(p.X, sea.surfaceY + 0.4, p.Z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0),
-					Color = Color3.fromRGB(230, 245, 255), Material = Enum.Material.Ice, CanCollide = true })
-				ice.Name = "SeaIce"
-				ice.Parent = folder
+	for _, areaId in ipairs({ "cell", "sea", "land" }) do
+		local area = Config.Areas[areaId]
+		local list = {}
+		missing(areaId, area.center, 220, list)
+		for _, q in ipairs(list) do
+			buildChunk(q)
+			task.wait()
+		end
+		-- Your kind's nest, with eggs, where you start.
+		if areaId ~= "cell" then
+			local o = area.center
+			local y = World.groundAt(o.X, o.Z) or 0
+			local home = { area = areaId, folder = propsFolder[areaId], solids = {} }
+			prop(home, "nest", Vector3.new(o.X, y - 0.5, o.Z), 1.2)
+			for i = 1, 3 do
+				local a = i / 3 * math.pi * 2
+				prop(home, "egg", Vector3.new(o.X + math.cos(a) * 0.8, y + 0.35, o.Z + math.sin(a) * 0.8), 0.75)
 			end
 		end
 	end
-
-	World.refillPlants()
-	World.refillPlants()
 	World.ready = true
 	ReplicatedStorage:SetAttribute("WorldReady", true)
 end
@@ -595,41 +566,18 @@ function World.spawnPoint(areaId)
 	local ang = rng:NextNumber(0, math.pi * 2)
 	local d = rng:NextNumber(4, 18)
 	local x, z = area.center.X + math.cos(ang) * d, area.center.Z + math.sin(ang) * d
-	local y = World.groundAt(x, z) or 0
+	local y = World.groundAt(x, z) or Land.height(areaId, x, z)
 	if areaId == "sea" then
 		return Vector3.new(x, math.min(y + 8, area.surfaceY - 6), z)
 	end
 	return Vector3.new(x, y + 2, z)
 end
 
-function World.areaOf(pos)
-	for id, area in pairs(Config.Areas) do
-		local d = Vector2.new(pos.X - area.center.X, pos.Z - area.center.Z).Magnitude
-		if d < area.radius + 120 then
-			return id
-		end
+function World.inWater(areaId, pos)
+	if areaId == "sea" then
+		return pos.Y < Config.Areas.sea.surfaceY + 0.5
 	end
-	return nil
-end
-
-function World.inWater(pos)
-	local region = Region3.new(pos - Vector3.new(2, 2, 2), pos + Vector3.new(2, 2, 2)):ExpandToGrid(4)
-	local ok, mats = pcall(function()
-		return terrain:ReadVoxels(region, 4)
-	end)
-	if not ok or not mats then
-		return false
-	end
-	for _, plane in ipairs(mats) do
-		for _, row in ipairs(plane) do
-			for _, m in ipairs(row) do
-				if m == Enum.Material.Water then
-					return true
-				end
-			end
-		end
-	end
-	return false
+	return areaId == "land" and pos.Y < 0.8
 end
 
 return World

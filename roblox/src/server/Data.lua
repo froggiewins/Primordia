@@ -25,14 +25,16 @@ end
 
 function Data.default()
 	return {
-		v = 2,
+		v = 3,
 		dna = 0,
 		earned = 0,
 		stage = "cell",
 		path = nil,
 		life = "pack",
 		gen = Genome.default("cell"),
-		unlocked = {},
+		unlocked = { c_filter = true, c_eye = true },
+		newParts = {},
+		meals = 0,
 		visited = {},
 		gens = 0,
 		settings = table.clone(Config.DefaultSettings),
@@ -65,7 +67,14 @@ function Data.clean(d)
 	local stageKey = d.stage == "cell" and "cell" or d.path
 	-- Old saves had a plain list of parts; those creatures start from the basic body.
 	d.gen = Genome.clean(d.gen, stageKey) or Genome.default(stageKey)
-	d.parts, d.color, d.v = nil, nil, 2
+	d.parts, d.color, d.v = nil, nil, 3
+	-- You always know the parts you start with and the ones you are wearing.
+	for _, t in ipairs(Genome.Starters) do
+		d.unlocked[t] = true
+	end
+	for _, p in ipairs(d.gen.parts) do
+		d.unlocked[p.t] = true
+	end
 	for k, v in pairs(Config.DefaultSettings) do
 		if type(d.settings[k]) ~= type(v) then
 			d.settings[k] = v

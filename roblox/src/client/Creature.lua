@@ -27,7 +27,7 @@ folder.Parent = workspace
 ------------------------------------------------------------------ building a whole creature
 -- gen: the design, stage: cell/sea/land, u: studs per web unit, detail: high/mid/draft
 -- soft: how much to blur the skin pattern (1, 2 or 4)
-function Creature.build(gen, stage, u, detail, soft)
+function Creature.build(gen, stage, u, detail, soft, xray)
 	local cell, swim = stage == "cell", stage == "sea"
 	local L = Genome.layout(gen, stage)
 	local dir = Instance.new("Folder")
@@ -41,13 +41,19 @@ function Creature.build(gen, stage, u, detail, soft)
 	local function tints(p)
 		if p.col then
 			local c = Color3.fromHex(p.col)
-			return { body = c, pattern = shade(c, 0.25), paint = c }
+			return { body = c, pattern = shade(c, 0.25), paint = c, leaf = c, skin = gen.skin }
 		end
-		return { body = A, pattern = B }
+		local own = PARTS[p.t].tint
+		if own then
+			local c = Color3.fromHex(own)
+			return { body = c, pattern = shade(c, 0.25), paint = c, leaf = c, skin = gen.skin }
+		end
+		return { body = A, pattern = B, skin = gen.skin }
 	end
+	local side = 1
 	local function own(it, idx)
 		it.part.Parent = dir
-		it.idx = idx
+		it.idx, it.sg = idx, side
 		info.pieces[#info.pieces + 1] = it
 	end
 	local function static(it, frame, sc, idx)
@@ -92,6 +98,37 @@ function Creature.build(gen, stage, u, detail, soft)
 			end
 		end
 	end
+	if xray then
+		-- Clear skin over a skeleton along the real spine curve.
+		for _, it in ipairs(info.statics) do
+			it.part.Transparency = 0.8
+			it.part.CastShadow = false
+		end
+		if not cell then
+			local function bone(name, x, y, a, s)
+				for _, it in ipairs(Models.get(name)) do
+					static(it, CFrame.new(x * u, y * u, 0) * CFrame.Angles(0, 0, a), s * u, 0)
+				end
+			end
+			local cen, acc = info.mesh.cen, 9
+			for i = 2, #cen do
+				local c, b = cen[i], cen[i - 1]
+				local s = clamp(c.r * 1.5, 0.3, 1.1)
+				acc += sqrt((c.x - b.x) ^ 2 + (c.y - b.y) ^ 2)
+				if acc >= 0.21 * s then
+					acc = 0
+					local a, f = math.atan2(-c.ty, -c.tx), i / #cen
+					local ux, uy = -sin(a), cos(a)
+					bone("vertebra", c.x + ux * c.r * 0.42, c.y + uy * c.r * 0.42, a, s)
+					if f > 0.16 and f < 0.72 then
+						bone("ribpair", c.x - ux * c.r * 0.08, c.y - uy * c.r * 0.08, a, c.r * 0.74)
+					end
+				end
+			end
+			local h = cen[1]
+			bone("skullmask", h.x, h.y + h.r * 0.12, math.atan2(-h.ty, -h.tx), h.r * 1.45)
+		end
+	end
 	if cell then
 		for _, it in ipairs(Models.get("nucleus", { pattern = B })) do
 			static(it, CFrame.new(-0.25 * u, 0, 0), 0.36 * u, 0)
@@ -121,6 +158,9 @@ function Creature.build(gen, stage, u, detail, soft)
 		local list = Models.get(name, t)
 		for _, it in ipairs(list) do
 			own(it, idx)
+			if xray and (name == "limb" or name == "tentseg") then
+				it.part.Transparency = 0.8
+			end
 		end
 		return list
 	end
@@ -130,17 +170,19 @@ function Creature.build(gen, stage, u, detail, soft)
 		local d, t, T = PARTS[p.t], tints(p), p.t
 		local s, w = p.s or 1, (p.s or 1) * (p.sw or 1)
 		for _, sg in ipairs(p.m and { 1, -1 } or { 1 }) do
+			side = sg
 			local pos, n = Genome.pose(gen, p, sg)
 			local st = sites and sites[idx * sg]
 			if d.leg or d.arm then
 				local q = d.leg or d.arm
 				local at = st and st.S - st.N * 0.13 * s * q.th * 0.4 or pos
-				local lt = { body = shade(t.body, -0.1), pattern = t.pattern, paint = t.paint }
+				local lt = { body = shade(t.body, -0.1), pattern = t.pattern, paint = t.paint, skin = gen.skin }
 				local side, ph, seg = at.Z >= 0 and 1 or -1, sg < 0 and math.pi or 0, q.seg or "limb"
 				if d.leg then
 					local rest = Vector3.new(at.X + 0.15, 0, at.Z + side * math.max(0.25, at.Y * 0.3))
 					info.legs[#info.legs + 1] = {
 						hip = at, rest = rest, L = math.max(0.4, (at - rest).Magnitude * 1.12) / 2, th = 0.13 * w * q.th, side = side, ph = ph + p.v * 1.7,
+						bones = xray and seg == "limb" and { limb("bonelimb", nil, idx), limb("bonelimb", nil, idx) },
 						upper = limb(seg, lt, idx), lower = limb(seg, lt, idx), foot = limb(q.foot, t, idx), fs = s * (q.th > 1.2 and 1.2 or 1),
 					}
 				else
@@ -152,6 +194,7 @@ function Creature.build(gen, stage, u, detail, soft)
 							arm.segs[k] = limb("tentseg", lt, idx)
 						end
 					else
+						arm.bones = xray and seg == "limb" and { limb("bonelimb", nil, idx), limb("bonelimb", nil, idx) }
 						arm.upper, arm.lower, arm.hand = limb(seg, lt, idx), limb(seg, lt, idx), limb(q.hand, t, idx)
 					end
 					info.arms[#info.arms + 1] = arm
@@ -197,8 +240,15 @@ function Creature.build(gen, stage, u, detail, soft)
 				elseif T == "c_spike" then
 					name, k = "spike", 1.3
 				end
+				if d.model then
+					name, k = d.model, d.k or 1
+				end
+				local size = sc * k
+				if name == "limb" then
+					size *= Vector3.new(0.14, 1, 0.14) -- a long thin tail
+				end
 				for _, it in ipairs(Models.get(name, t, mir)) do
-					static(it, frame, sc * k, idx)
+					static(it, frame, size, idx)
 				end
 			end
 		end
@@ -362,6 +412,10 @@ function Creature.pose(info, rootCF, t, phase, moving, atk)
 		local half = dist / 2
 		local hint = Vector3.new(0.5, 0.9, L.side * 0.6)
 		local knee = L.hip + d * half + (hint - d * hint:Dot(d)).Unit * sqrt(math.max(0, L.L * L.L - half * half))
+		if L.bones then
+			segment(F, u, L.bones[1], L.hip, knee, L.th * 0.5)
+			segment(F, u, L.bones[2], knee, foot, L.th * 0.4)
+		end
 		segment(F, u, L.upper, L.hip, knee, L.th)
 		segment(F, u, L.lower, knee, foot, L.th * 0.8)
 		tip(L.foot, F * CFrame.new(foot * u), L.fs * u)
@@ -391,6 +445,10 @@ function Creature.pose(info, rootCF, t, phase, moving, atk)
 				hand = Vector3.new(hand.X, info.gy, hand.Z)
 				d2 = (hand - elbow).Unit
 			end
+			if A.bones then
+				segment(F, u, A.bones[1], A.sh, elbow, A.th * 0.5)
+				segment(F, u, A.bones[2], elbow, hand, A.th * 0.42)
+			end
 			segment(F, u, A.upper, A.sh, elbow, A.th)
 			segment(F, u, A.lower, elbow, hand, A.th * 0.85)
 			tip(A.hand, F * CFrame.new(hand * u) * alignUp(d2), A.s * u)
@@ -400,12 +458,13 @@ end
 
 ------------------------------------------------------------------ pointing at a creature (used by the editor)
 -- A ray in world space. Returns what it hits first: the part's number (0 for the body), then the
--- hit point and skin direction in web units.
+-- hit point and skin direction in web units, the piece, and a corner of the body where it was hit.
 function Creature.pick(info, rootCF, origin, direction, bodyOnly)
 	local F, u = rootCF * info.offset, info.u
 	local O, D = F:PointToObjectSpace(origin) / u, F:VectorToObjectSpace(direction).Unit
 	local pos, idx = info.mesh.pos, info.mesh.idx
-	local best, point, normal, which = 1e9, nil, nil, nil
+	local best, point, normal, which, piece, vert = 1e9, nil, nil, nil, nil, nil
+	local near -- a part whose box is hit but not its surface: good enough when nothing else is
 	for i = 1, #idx, 3 do
 		local a = pos[idx[i]]
 		local e1, e2 = pos[idx[i + 1]] - a, pos[idx[i + 2]] - a
@@ -420,7 +479,7 @@ function Creature.pick(info, rootCF, origin, direction, bodyOnly)
 				if v >= 0 and uu + v <= 1 then
 					local t = e2:Dot(qv) / det
 					if t > 0 and t < best then
-						best, point, which = t, O + D * t, 0
+						best, point, which, vert = t, O + D * t, 0, idx[i]
 						normal = e1:Cross(e2).Unit
 					end
 				end
@@ -447,14 +506,30 @@ function Creature.pick(info, rootCF, origin, direction, bodyOnly)
 						t0, t1 = math.max(t0, math.min(a, b)), math.min(t1, math.max(a, b))
 					end
 				end
-				local t = math.max(t0, 0) / u
-				if t1 >= t0 and t1 > 0 and t < best + 0.02 then
-					best, which, point = t, it.idx, O + D * t
+				if t1 >= t0 and t1 > 0 then
+					local t = math.max(t0, 0) / u
+					local real = it.mesh and pcall(function()
+						-- Then the real surface, in the mesh's own size.
+						local k = it.size / it.part.Size
+						local _, hit = it.mesh:RaycastLocal((o + d * (t0 - 1)) * k, d * k * (t1 - t0 + 2))
+						t = hit and (hit / k - o):Dot(d) / u or nil
+					end)
+					if t and real and t < best + 0.02 then
+						best, which, point, piece = t, it.idx, O + D * t, it
+					elseif not t or not real then
+						local tb = math.max(t0, 0) / u
+						if not near or tb < near[1] then
+							near = { tb, it }
+						end
+					end
 				end
 			end
 		end
 	end
-	return which, point, normal
+	if not which and near then
+		which, point, piece = near[2].idx, O + D * near[1], near[2]
+	end
+	return which, point, normal, piece, vert
 end
 
 ------------------------------------------------------------------ every creature in the world
@@ -503,10 +578,11 @@ end
 -- The editor shows its own copy of a design. With gen nil the server's design is used again.
 -- anchor: the web-space point that stays at the root, so the body doesn't slide while it is shaped.
 -- stand: where to show it instead of where the creature is.
-function Creature.preview(model, gen, detail, anchor, stand)
+-- xray, walking: the editor's X-ray tool and test walk.
+function Creature.preview(model, gen, detail, anchor, stand, xray, walking)
 	local rec = live[model]
 	if rec then
-		rec.stand = stand
+		rec.stand, rec.xray, rec.walking = stand, xray, walking
 		rec.override, rec.detail, rec.anchor, rec.dirty = gen, detail, anchor, true
 	end
 end
@@ -520,7 +596,7 @@ local function make(rec)
 	end
 	rec.dirty = false
 	local mine = model == Players.LocalPlayer.Character
-	local ok, info = pcall(Creature.build, gen, model:GetAttribute("Stage") or "cell", Genome.SCALE * (model:GetAttribute("Scale") or 1), rec.detail or (mine and "high" or "mid"), mine and 2 or 4)
+	local ok, info = pcall(Creature.build, gen, model:GetAttribute("Stage") or "cell", Genome.SCALE * (model:GetAttribute("Scale") or 1), rec.detail or (mine and "high" or "mid"), mine and 2 or 4, rec.xray)
 	if not ok then
 		rec.failed += 1
 		rec.dirty = true
@@ -535,7 +611,7 @@ local function make(rec)
 	if old then
 		info.seed, info.still = old.seed, old.still
 	end
-	info.still = rec.override ~= nil
+	info.still = rec.override ~= nil and not rec.walking
 	if rec.anchor then
 		info.offset = TURN * CFrame.new(-rec.anchor * info.u)
 	end
@@ -621,11 +697,29 @@ function Creature.start()
 						v = Vector3.zero
 					end
 					local speed = Vector3.new(v.X, 0, v.Z).Magnitude / info.u
-					rec.moving += (clamp(speed / 4, 0, 1) - rec.moving) * math.min(1, step * 8)
+					-- Steps grow when setting off and shrink when stopping, instead of switching on and off.
+					local want = clamp(speed / 4, 0, 1)
+					rec.moving += (want - rec.moving) * (1 - math.exp(-step * (want > rec.moving and 4.5 or 3.2)))
 					rec.phase += step * (info.stage == "sea" and 1 + speed * 0.9 or speed * 1.7)
+					if rec.stand then -- in the editor
+						info.still = not rec.walking
+						if rec.walking then
+							rec.moving += (1 - rec.moving) * math.min(1, step * 4)
+							rec.phase += step * 6
+						end
+					end
 					if info.stage == "sea" then
 						rec.pitch += (clamp(math.atan2(v.Y, math.max(8, speed * info.u)) * 0.8, -0.9, 0.9) - rec.pitch) * math.min(1, step * 5)
 						cf *= CFrame.Angles(rec.pitch, 0, 0)
+					elseif info.stage == "land" then
+						-- The body bobs with each step, and leans when it speeds up, slows down or turns.
+						local flat = cf:VectorToObjectSpace(Vector3.new(v.X, 0, v.Z))
+						local old = rec.flat or flat
+						rec.flat = old:Lerp(flat, 1 - math.exp(-step * 5))
+						local push = clamp((flat.Z - rec.flat.Z) * 0.02, -0.12, 0.12)
+						rec.lean = (rec.lean or 0) + (push - (rec.lean or 0)) * math.min(1, step * 8)
+						local m = rec.moving
+						cf *= CFrame.new(0, sin(rec.phase * 2) * 0.035 * info.u * m, 0) * CFrame.Angles(rec.lean + sin(rec.phase * 2 + 1) * 0.018 * m, 0, sin(rec.phase) * 0.03 * m)
 					end
 					Creature.pose(info, cf, t, rec.phase, rec.moving, t - rec.atkAt)
 				end

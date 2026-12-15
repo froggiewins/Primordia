@@ -23,19 +23,18 @@ local function ghost(name, size, parent)
 	return p
 end
 
--- Half size of a creature in studs, and how high its middle sits above the ground.
+-- Half size of a creature in studs, how high its middle sits above the ground, and the body as balls.
 function Rig.measure(stage, gen, scale)
 	local u = Genome.SCALE * (scale or 1)
 	local L = Genome.layout(gen, stage)
 	local R = Vector3.new(L.hz, L.hy, L.hx) * u
 	local height = (L.cy - L.ground) * u
-	local size = Vector3.new(math.clamp(R.X * 1.7, 1, 6), math.clamp(R.Y * 1.7, 1, 10), math.clamp(R.Z * 1.5, 1.5, 12))
-	if stage == "cell" then
-		size = Vector3.new(R.X, R.Y, R.Z) * 1.8
-	end
+	-- The core that stands on the ground is narrow, so a long body doesn't snag on slopes.
+	local core = math.clamp(R.X * 1.5, 1, 4)
+	local size = Vector3.new(core, math.clamp(R.Y * 1.6, 1, 10), math.min(core * 1.2, R.Z * 1.6))
 	local rootHalf = math.min(size.Y / 2, height - 0.2)
 	size = Vector3.new(size.X, rootHalf * 2, size.Z)
-	return { R = R, hip = height - rootHalf, rootHalf = rootHalf, size = size }
+	return { R = R, hip = height - rootHalf, rootHalf = rootHalf, size = size, balls = Genome.balls(gen, stage, scale) }
 end
 
 -- opts: scale (number), npc (bool), name (string). Returns the model and the result of Rig.measure.
@@ -65,6 +64,19 @@ function Rig.build(stage, gen, opts)
 	joint.Part1 = head
 	joint.Parent = head
 
+	-- Solid balls along the body. They bump into trees, rocks and other creatures, not the ground.
+	for _, b in ipairs(info.balls) do
+		local ball = ghost("Shape", Vector3.one * b[2] * 1.85, model)
+		ball.Shape = Enum.PartType.Ball
+		ball.Massless = true
+		ball.CanCollide = true
+		ball.CollisionGroup = opts.npc and "WildBody" or "PlayerBody"
+		ball.CFrame = root.CFrame * CFrame.new(b[1])
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = root, ball
+		w.Parent = ball
+	end
+
 	if opts.npc then
 		local att = Instance.new("Attachment")
 		att.Name = "Align"
@@ -74,13 +86,13 @@ function Rig.build(stage, gen, opts)
 		ap.Attachment0 = att
 		ap.MaxForce = 1e7
 		ap.MaxVelocity = 12
-		ap.Responsiveness = 20
+		ap.Responsiveness = 14
 		ap.Parent = root
 		local ao = Instance.new("AlignOrientation")
 		ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
 		ao.Attachment0 = att
 		ao.MaxTorque = 1e7
-		ao.Responsiveness = 10
+		ao.Responsiveness = 6
 		ao.Parent = root
 	else
 		local hum = Instance.new("Humanoid")

@@ -92,15 +92,71 @@ blur.Parent = Lighting
 
 local LOOKS = {
 	title = { density = 0.3, color = Color3.fromRGB(205, 220, 235), decay = Color3.fromRGB(110, 120, 140), haze = 0.6, glare = 0.3, tint = Color3.fromRGB(255, 250, 245) },
-	cell = { density = 0.52, color = Color3.fromRGB(110, 200, 210), decay = Color3.fromRGB(40, 110, 130), haze = 2.2, glare = 0, tint = Color3.fromRGB(215, 245, 255) },
+	cell = { density = 0.62, color = Color3.fromRGB(84, 170, 180), decay = Color3.fromRGB(30, 100, 120), haze = 10, glare = 0, tint = Color3.fromRGB(215, 245, 255) },
 	sea = { density = 0.34, color = Color3.fromRGB(190, 222, 238), decay = Color3.fromRGB(90, 140, 170), haze = 1, glare = 0.1, tint = Color3.fromRGB(240, 250, 255) },
 	land = { density = 0.28, color = Color3.fromRGB(200, 216, 232), decay = Color3.fromRGB(106, 112, 125), haze = 0.4, glare = 0.25, tint = Color3.fromRGB(255, 252, 245) },
 }
 
+local current = "title"
+
+-- The pond and the sea are under water all around: blue fog, and walls of it where the sky would show.
+local murk = Instance.new("Model")
+murk.Name = "PrimordiaMurk"
+for i = 0, 3 do
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Parent = murk
+end
+murk.WorldPivot = CFrame.new()
+game:GetService("RunService").RenderStepped:Connect(function()
+	if murk.Parent then
+		murk:PivotTo(CFrame.new(workspace.CurrentCamera.CFrame.Position))
+	end
+end)
+local WATER = { cell = { Color3.fromRGB(58, 150, 165), 330 }, sea = { Color3.fromRGB(8, 88, 140), 620 } }
+local function setMurk(name)
+	local w = WATER[name]
+	atmosphere.Parent = not w and Lighting or nil
+	murk.Parent = w and workspace or nil
+	local terrain = workspace.Terrain
+	terrain.WaterTransparency, terrain.WaterReflectance = name == "sea" and 0.08 or 0.6, name == "sea" and 0 or 0.6
+	terrain.WaterColor = name == "sea" and Color3.fromRGB(24, 96, 130) or Color3.fromRGB(30, 110, 140)
+	Lighting.FogStart, Lighting.FogEnd = w and 15 or 0, w and w[2] or 100000
+	if w then
+		Lighting.FogColor = w[1]
+		murk.WorldPivot = CFrame.new()
+		for i, p in ipairs(murk:GetChildren()) do
+			local d = w[2] * 1.35
+			p.Size, p.Color = Vector3.new(d * 2 + 8, d * 2, 2), w[1]
+			p.CFrame = CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0, -d)
+		end
+		murk.WorldPivot = CFrame.new()
+	end
+end
+
 function Fx.setLook(name)
+	current = name
+	setMurk(name)
 	local l = LOOKS[name] or LOOKS.land
 	TweenService:Create(atmosphere, TweenInfo.new(1.2), { Density = l.density, Color = l.color, Decay = l.decay, Haze = l.haze, Glare = l.glare }):Play()
 	TweenService:Create(grade, TweenInfo.new(1.2), { TintColor = l.tint }):Play()
+end
+
+-- The editor has clear air, so its background is one plain color.
+function Fx.setWorkshop(on)
+	if on then
+		setMurk(nil)
+		TweenService:Create(atmosphere, TweenInfo.new(0), { Density = 0, Haze = 0, Glare = 0 }):Play()
+		TweenService:Create(grade, TweenInfo.new(0), { TintColor = Color3.new(1, 1, 1) }):Play()
+	else
+		Fx.setLook(current)
+	end
+	grade.Saturation, grade.Contrast = on and 0 or 0.12, on and 0 or 0.05
+	local soft = on and Color3.fromRGB(135, 134, 132) or Color3.fromRGB(112, 112, 114)
+	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.ExposureCompensation = soft, soft, on and 0.5 or 0.3
+	bloom.Intensity = on and 0 or 0.6
+	rays.Intensity = on and 0 or 0.06
 end
 
 function Fx.setBlur(on)

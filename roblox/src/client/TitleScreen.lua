@@ -171,8 +171,8 @@ function TitleScreen.init(App)
 	Ui.label("How to Play", 38, { Font = Ui.Head, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 1, Parent = howTo })
 	local lines = {
 		"<b>Cell stage.</b> Swim around the pond and eat food that suits your mouth. A Filter Mouth eats glowing plant bits, a Jaw Mouth eats red meat.",
-		"<b>Earn DNA.</b> Eating and defeating creatures gives DNA. Spend it in the editor on new parts. Drag the body to bend it and pull the yellow balls to stretch it.",
-		"<b>Biomes.</b> Every biome has its own parts. Visit it once to unlock them.",
+		"<b>Earn DNA.</b> Eating and defeating creatures gives DNA. In the editor, drag parts from their cards onto your body, drag the body to bend it, and pull the yellow ◆ handles to stretch it.",
+		"<b>Unlock parts.</b> A growing cell unlocks its first parts by eating. Find the rest under beams of light: glowing crystals in the pond, fossils on land and in the sea. Each biome hides its own parts, and beating a species teaches you some of its parts.",
 		"<b>Evolve.</b> After you earn " .. App.Config.EvolveDNA .. " DNA, press Evolve and choose to become a fish or a land animal, and to live solo, in a pack or in a hive.",
 		"<b>An evolving world.</b> Each time you change your creature, you reach a new generation and other creatures grow stronger. Every " .. App.Config.LevelsPerAge .. " generations the world enters a new age.",
 		"<b>Controls.</b> Move with WASD or the thumbstick. Bite with a click, F or the Bite button. Open the editor with E. Fish rise with Space and sink by looking down.",
@@ -195,6 +195,9 @@ function TitleScreen.init(App)
 
 	function TitleScreen.howTo(on)
 		howTo.Visible = on
+		if on then
+			Ui.enter(howTo, 0, 70)
+		end
 	end
 
 	------------------------------------------------------------------ new game confirm
@@ -228,6 +231,7 @@ function TitleScreen.init(App)
 	end, "danger")
 	function TitleScreen.confirm()
 		confirm.Visible = true
+		Ui.enter(confirm, 0, 70)
 	end
 
 	------------------------------------------------------------------ state
