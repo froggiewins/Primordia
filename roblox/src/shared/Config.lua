@@ -21,7 +21,6 @@ Config.Sounds = {
 
 -- DNA you must earn in the cell stage before you can evolve.
 Config.EvolveDNA = 120
-Config.MaxParts = 14
 
 Config.DefaultSettings = {
 	music = 0.5,
@@ -48,13 +47,13 @@ Config.Areas = {
 		radius = 140,
 		spawnHeight = 4,
 		biomes = {
-			{ id = "tide", name = "Tide Pool", mat = Enum.Material.Sand, part = "tide_fronds", height = 0, rough = 1.5,
+			{ id = "tide", name = "Tide Pool", mat = Enum.Material.Sand, bio = "pool", unlock = { "c_tendril" }, height = 0, rough = 1.5,
 				plant = Color3.fromRGB(110, 220, 120) },
-			{ id = "glow", name = "Glow Garden", mat = Enum.Material.Slate, part = "glow_spots", height = 0, rough = 2,
+			{ id = "glow", name = "Glow Garden", mat = Enum.Material.Slate, bio = "glow", unlock = { "c_electric", "c_jet" }, height = 0, rough = 2,
 				plant = Color3.fromRGB(90, 230, 255) },
-			{ id = "murk", name = "Toxic Murk", mat = Enum.Material.Mud, part = "toxin_sac", height = -1, rough = 2.5,
+			{ id = "murk", name = "Toxic Murk", mat = Enum.Material.Mud, bio = "murk", unlock = { "c_toxin" }, height = -1, rough = 2.5,
 				plant = Color3.fromRGB(170, 230, 60) },
-			{ id = "vents", name = "Warm Vents", mat = Enum.Material.Basalt, part = "heat_plates", height = 1, rough = 3,
+			{ id = "vents", name = "Warm Vents", mat = Enum.Material.Basalt, bio = "warm", unlock = { "c_shell" }, height = 1, rough = 3,
 				plant = Color3.fromRGB(255, 170, 80) },
 		},
 	},
@@ -65,15 +64,15 @@ Config.Areas = {
 		radius = 320,
 		surfaceY = 0,
 		biomes = {
-			{ id = "reef", name = "Coral Reef", mat = Enum.Material.Sand, part = "coral_crown", depth = 28, rough = 6,
+			{ id = "reef", name = "Coral Reef", mat = Enum.Material.Sand, bio = "reef", unlock = { "coralcrown", "lionspines" }, depth = 28, rough = 6,
 				plant = Color3.fromRGB(255, 120, 170) },
-			{ id = "kelp", name = "Kelp Forest", mat = Enum.Material.Ground, part = "kelp_frills", depth = 48, rough = 6,
+			{ id = "kelp", name = "Kelp Forest", mat = Enum.Material.Ground, bio = "kelp", unlock = { "kelpfronds", "ribbontail" }, depth = 48, rough = 6,
 				plant = Color3.fromRGB(120, 200, 70) },
-			{ id = "frozen", name = "Frozen Sea", mat = Enum.Material.Glacier, part = "frost_fins", depth = 34, rough = 8,
+			{ id = "frozen", name = "Frozen Sea", mat = Enum.Material.Glacier, bio = "ice", unlock = { "narwhal", "blubber" }, depth = 34, rough = 8,
 				plant = Color3.fromRGB(170, 230, 255) },
-			{ id = "firevents", name = "Fire Vents", mat = Enum.Material.Basalt, part = "lava_scales", depth = 62, rough = 10,
+			{ id = "firevents", name = "Fire Vents", mat = Enum.Material.Basalt, bio = "vents", unlock = { "tubeworms", "siphon" }, depth = 62, rough = 10,
 				plant = Color3.fromRGB(255, 150, 60) },
-			{ id = "abyss", name = "The Abyss", mat = Enum.Material.Slate, part = "angler_lure", depth = 105, rough = 8,
+			{ id = "abyss", name = "The Abyss", mat = Enum.Material.Slate, bio = "abyss", unlock = { "anglerlure", "needlejaw" }, depth = 105, rough = 8,
 				plant = Color3.fromRGB(120, 120, 255) },
 		},
 	},
@@ -83,17 +82,17 @@ Config.Areas = {
 		center = Vector3.new(-25000, 0, 0),
 		radius = 360,
 		biomes = {
-			{ id = "meadow", name = "Meadow", mat = Enum.Material.Grass, part = "mane", height = 10, rough = 6,
+			{ id = "meadow", name = "Meadow", mat = Enum.Material.Grass, bio = "meadow", unlock = { "antlers", "petals" }, height = 10, rough = 6,
 				plant = Color3.fromRGB(230, 60, 90) },
-			{ id = "jungle", name = "Jungle", mat = Enum.Material.LeafyGrass, part = "vine_tail", height = 13, rough = 9,
+			{ id = "jungle", name = "Jungle", mat = Enum.Material.LeafyGrass, bio = "jungle", unlock = { "orchid", "hornbill" }, height = 13, rough = 9,
 				plant = Color3.fromRGB(255, 200, 40) },
-			{ id = "desert", name = "Desert", mat = Enum.Material.Sand, part = "sand_frill", height = 8, rough = 7,
+			{ id = "desert", name = "Desert", mat = Enum.Material.Sand, bio = "desert", unlock = { "hump", "cactusback" }, height = 8, rough = 7,
 				plant = Color3.fromRGB(120, 200, 90) },
-			{ id = "tundra", name = "Tundra", mat = Enum.Material.Snow, part = "wool_coat", height = 18, rough = 13,
+			{ id = "tundra", name = "Tundra", mat = Enum.Material.Snow, bio = "tundra", unlock = { "icespikes", "woolcoat" }, height = 18, rough = 13,
 				plant = Color3.fromRGB(90, 140, 255) },
-			{ id = "swamp", name = "Swamp", mat = Enum.Material.Mud, part = "swamp_gills", height = 2, rough = 3,
+			{ id = "swamp", name = "Swamp", mat = Enum.Material.Mud, bio = "swamp", unlock = { "mossback", "croaker" }, height = 2, rough = 3,
 				plant = Color3.fromRGB(200, 120, 255) },
-			{ id = "volcano", name = "Volcano", mat = Enum.Material.Basalt, part = "magma_plates", height = 14, rough = 8,
+			{ id = "volcano", name = "Volcano", mat = Enum.Material.Basalt, bio = "volcano", unlock = { "magmaplates", "firegland" }, height = 14, rough = 8,
 				plant = Color3.fromRGB(255, 110, 40) },
 		},
 	},
@@ -131,15 +130,9 @@ end
 
 -- Base stats for each kind of creature before parts.
 Config.Base = {
-	cell = { hp = 30, speed = 9, bite = 5, def = 0, regen = 0.6, poison = 0, swim = 0 },
-	sea = { hp = 80, speed = 10, bite = 8, def = 0, regen = 1.2, poison = 0, swim = 0 },
-	land = { hp = 100, speed = 7, bite = 10, def = 0, regen = 1.5, poison = 0, swim = 0 },
-}
-
-Config.Defaults = {
-	cell = { "filter_mouth", "eyes" },
-	sea = { "gill_filter", "tail_fin", "eyes" },
-	land = { "grazer_muzzle", "legs", "eyes" },
+	cell = { hp = 30, speed = 9, bite = 4, regen = 0.6 },
+	sea = { hp = 40, speed = 8, bite = 5, regen = 1.2 },
+	land = { hp = 50, speed = 5, bite = 6, regen = 1.5 },
 }
 
 Config.Life = {

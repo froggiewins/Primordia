@@ -1,13 +1,13 @@
--- Primordia (Roblox) client effects: sounds, music, lighting per area, graphics quality,
--- damage numbers and the swinging legs, fins and tails of every creature.
-local CollectionService = game:GetService("CollectionService")
+-- Primordia (Roblox) client effects: sounds, music, lighting per area, graphics quality and damage numbers.
 local Lighting = game:GetService("Lighting")
-local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Config"))
+
+local Scenery = require(script.Parent:WaitForChild("Scenery"))
+local Creature = require(script.Parent:WaitForChild("Creature"))
 
 local Fx = {}
 
@@ -124,6 +124,8 @@ function Fx.applySettings(s)
 		Fx.startMusic()
 	end
 	quality = s.graphics
+	Scenery.range = quality == "High" and 280 or quality == "Medium" and 190 or 120
+	Creature.range = quality == "High" and 230 or quality == "Medium" and 160 or 100
 	Lighting.GlobalShadows = quality ~= "Low"
 	bloom.Enabled = quality ~= "Low"
 	rays.Enabled = quality == "High"
@@ -166,71 +168,6 @@ function Fx.damageNumber(pos, amount, killed, color)
 	TweenService:Create(t, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	task.delay(1, function()
 		att:Destroy()
-	end)
-end
-
------------------------------------------------------------------- creature animation
-local rigs = {}
-
-local function scan(model)
-	local list = {}
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("Motor6D") and d:GetAttribute("SwingAmp") then
-			list[#list + 1] = {
-				m = d,
-				axis = d:GetAttribute("SwingAxis") or "X",
-				amp = d:GetAttribute("SwingAmp"),
-				speed = d:GetAttribute("SwingSpeed") or 3,
-				move = d:GetAttribute("SwingMode") == "move",
-				phase = d:GetAttribute("SwingPhase") or 0,
-			}
-		end
-	end
-	rigs[model] = { list = list, root = model:FindFirstChild("HumanoidRootPart"), body = model:FindFirstChild("Head"), seed = math.random() * 10 }
-end
-
-function Fx.startAnimation()
-	for _, m in ipairs(CollectionService:GetTagged("PrimordiaCreature")) do
-		scan(m)
-	end
-	CollectionService:GetInstanceAddedSignal("PrimordiaCreature"):Connect(function(m)
-		task.defer(scan, m)
-	end)
-	CollectionService:GetInstanceRemovedSignal("PrimordiaCreature"):Connect(function(m)
-		rigs[m] = nil
-	end)
-	RunService.Stepped:Connect(function()
-		local cam = workspace.CurrentCamera
-		local cp = cam.CFrame.Position
-		local t = os.clock()
-		for model, rec in pairs(rigs) do
-			local root = rec.root
-			if root and root.Parent then
-				if (root.Position - cp).Magnitude < 240 then
-					local v = root.AssemblyLinearVelocity
-					local moveF = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 8, 0.1, 1)
-					for _, j in ipairs(rec.list) do
-						local f = j.move and moveF or 1
-						local spd = j.move and j.speed * (0.5 + moveF * 0.7) or j.speed
-						local a = math.sin(t * spd + j.phase + rec.seed) * j.amp * f
-						if j.axis == "X" then
-							j.m.Transform = CFrame.Angles(a, 0, 0)
-						elseif j.axis == "Y" then
-							j.m.Transform = CFrame.Angles(0, a, 0)
-						else
-							j.m.Transform = CFrame.Angles(0, 0, a)
-						end
-					end
-					-- A gentle breathing bob for the body.
-					local rootJoint = rec.body and rec.body:FindFirstChild("Root")
-					if rootJoint then
-						rootJoint.Transform = CFrame.new(0, math.sin(t * 2 + rec.seed) * 0.08, 0) * CFrame.Angles(0, 0, math.sin(t * 1.3 + rec.seed) * 0.03)
-					end
-				end
-			elseif not model.Parent then
-				rigs[model] = nil
-			end
-		end
 	end)
 end
 

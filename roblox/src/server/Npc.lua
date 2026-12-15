@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Primordia")
 local Config = require(Shared:WaitForChild("Config"))
 local Rig = require(Shared:WaitForChild("Rig"))
-local Parts = require(Shared:WaitForChild("Parts"))
+local Genome = require(Shared:WaitForChild("Genome"))
 local World = require(script.Parent:WaitForChild("World"))
 
 local Npc = {}
@@ -19,37 +19,47 @@ local folder
 
 local COUNTS = { cell = 16, sea = 18, land = 20 }
 
-local TEMPLATES = {
-	cell = {
-		{ name = "Drifter", parts = { "filter_mouth", "cilia", "eyes" }, color = Color3.fromRGB(120, 200, 140), hp = 16, bite = 2, speed = 7, aggressive = false, reward = 6, scale = 0.8 },
-		{ name = "Snapper", parts = { "jaw_mouth", "flagellum", "spike", "eyes" }, color = Color3.fromRGB(220, 90, 80), hp = 22, bite = 4, speed = 9, aggressive = true, reward = 10, scale = 0.9 },
-		{ name = "Spineball", parts = { "filter_mouth", "spike", "spike", "spike", "shell_plate" }, color = Color3.fromRGB(210, 170, 80), hp = 32, bite = 3, speed = 5, aggressive = false, reward = 12, scale = 1.05 },
-		{ name = "Glowmite", parts = { "proboscis", "glow_spots", "flagellum", "eyes" }, color = Color3.fromRGB(90, 110, 220), hp = 24, bite = 4, speed = 10, aggressive = true, reward = 12, scale = 0.85, biome = "glow" },
-		{ name = "Murk Leech", parts = { "proboscis", "toxin_sac", "cilia" }, color = Color3.fromRGB(110, 140, 50), hp = 26, bite = 5, speed = 8, aggressive = true, reward = 12, scale = 0.9, biome = "murk" },
-	},
-	sea = {
-		{ name = "Minnow", parts = { "gill_filter", "tail_fin", "side_fins", "eyes" }, color = Color3.fromRGB(150, 190, 230), hp = 25, bite = 3, speed = 12, aggressive = false, reward = 8, scale = 0.6 },
-		{ name = "Reef Grazer", parts = { "gill_filter", "tail_fin", "dorsal_fin", "eyes" }, color = Color3.fromRGB(255, 170, 70), hp = 50, bite = 5, speed = 9, aggressive = false, reward = 14, scale = 0.9, biome = "reef" },
-		{ name = "Barracuda", parts = { "fish_jaws", "tail_fin", "side_fins", "eyes" }, color = Color3.fromRGB(120, 140, 150), hp = 55, bite = 9, speed = 14, aggressive = true, reward = 18, scale = 1.0 },
-		{ name = "Shellback", parts = { "snout_beak", "scales", "scales", "side_fins", "eyes" }, color = Color3.fromRGB(110, 150, 90), hp = 90, bite = 6, speed = 6, aggressive = false, reward = 20, scale = 1.2 },
-		{ name = "Abyss Angler", parts = { "fish_jaws", "angler_lure", "tail_fin", "eyes" }, color = Color3.fromRGB(50, 50, 80), hp = 80, bite = 13, speed = 10, aggressive = true, reward = 26, scale = 1.2, biome = "abyss" },
-		{ name = "Ice Eel", parts = { "fish_jaws", "frost_fins", "tail_fin" }, color = Color3.fromRGB(170, 210, 240), hp = 70, bite = 11, speed = 12, aggressive = true, reward = 22, scale = 1.0, biome = "frozen" },
-	},
-	land = {
-		{ name = "Hopper", parts = { "grazer_muzzle", "legs", "ears", "eyes" }, color = Color3.fromRGB(200, 170, 120), hp = 35, bite = 3, speed = 13, aggressive = false, reward = 10, scale = 0.6 },
-		{ name = "Grazer", parts = { "grazer_muzzle", "legs", "legs", "tail", "eyes" }, color = Color3.fromRGB(150, 120, 90), hp = 90, bite = 6, speed = 9, aggressive = false, reward = 20, scale = 1.15 },
-		{ name = "Raptor", parts = { "land_jaws", "legs", "tail", "claw_arms", "eyes" }, color = Color3.fromRGB(120, 150, 80), hp = 70, bite = 11, speed = 14, aggressive = true, reward = 24, scale = 0.95 },
-		{ name = "Tortoise", parts = { "land_beak", "legs", "legs", "back_plates", "back_plates" }, color = Color3.fromRGB(110, 130, 90), hp = 130, bite = 7, speed = 5, aggressive = false, reward = 26, scale = 1.2 },
-		{ name = "Jungle Stalker", parts = { "land_jaws", "legs", "legs", "vine_tail", "eyes" }, color = Color3.fromRGB(60, 90, 50), hp = 90, bite = 14, speed = 15, aggressive = true, reward = 30, scale = 1.0, biome = "jungle" },
-		{ name = "Magma Beast", parts = { "land_jaws", "legs", "legs", "magma_plates", "horns" }, color = Color3.fromRGB(70, 45, 40), hp = 150, bite = 16, speed = 8, aggressive = true, reward = 40, scale = 1.3, biome = "volcano" },
-	},
-}
+-- Every biome has its own species, designed at random by the web version's rules. They keep evolving
+-- while the server runs: each world level changes their bodies, parts and colors.
+local KINDS = { "herb", "carn", "omni" }
+local species = {} -- [area] = list of { name, gen, kind, biome, scale }
 
-local BONUS = {
-	cell = { "spike", "shell_plate", "cilia", "flagellum" },
-	sea = { "spines", "scales", "side_fins", "dorsal_fin" },
-	land = { "horns", "back_plates", "land_spikes", "tail" },
-}
+local function makeSpecies()
+	for areaId in pairs(COUNTS) do
+		species[areaId] = {}
+		for _, b in ipairs(Config.Areas[areaId].biomes) do
+			for i, kind in ipairs(KINDS) do
+				if i < 3 or areaId ~= "cell" then
+					table.insert(species[areaId], {
+						name = Genome.speciesName(rng),
+						gen = Genome.random(rng, areaId, kind, b.bio),
+						kind = kind,
+						biome = b,
+						scale = areaId == "cell" and rng:NextNumber(0.7, 1.05) or rng:NextNumber(0.75, 1.1),
+						temper = kind == "carn" or (kind == "omni" and rng:NextNumber() < 0.5),
+					})
+				end
+			end
+		end
+	end
+end
+
+-- Turn a species into the numbers one animal fights with.
+local function templateOf(sp, areaId)
+	local st = Genome.stats(sp.gen, areaId, "pack")
+	local size = sp.scale
+	return {
+		name = sp.name,
+		gen = sp.gen,
+		hp = st.hp * (areaId == "cell" and 0.7 or 0.55) * size,
+		bite = math.min(st.bite, areaId == "cell" and 9 or 30) * (areaId == "cell" and 0.4 or 0.42),
+		speed = math.clamp(st.speed * 0.8, 5, areaId == "cell" and 10 or 15),
+		def = st.def * 0.5,
+		aggressive = sp.temper,
+		reward = (areaId == "cell" and 5 or 10) + Genome.complexity(sp.gen) * (areaId == "cell" and 0.6 or 0.9) + (sp.temper and 4 or 0),
+		scale = size,
+	}
+end
 
 local function ensureFolder()
 	if not folder then
@@ -120,15 +130,8 @@ end
 function Npc.spawn(opts)
 	local tpl = opts.tpl
 	local level = opts.level or 0
-	local parts = table.clone(tpl.parts)
-	if not opts.owner then
-		local pool = BONUS[opts.area]
-		for i = 1, math.floor(level / 3) do
-			table.insert(parts, pool[((i - 1) % #pool) + 1])
-		end
-	end
-	local scale = (tpl.scale or 1) * (opts.owner and 1 or (1 + 0.03 * level))
-	local model, info = Rig.build(opts.area, parts, { color = tpl.color, scale = scale, npc = true, name = tpl.name })
+	local scale = (tpl.scale or 1) * (opts.owner and 1 or math.min(1.5, 1 + 0.02 * level))
+	local model, info = Rig.build(opts.area, tpl.gen, { scale = scale, npc = true, name = tpl.name })
 	local mult = opts.owner and 1 or (1 + 0.15 * level)
 	local npc = {
 		model = model,
@@ -183,23 +186,12 @@ function Npc.spawn(opts)
 	return npc
 end
 
-local function pickTemplate(areaId)
-	local list = TEMPLATES[areaId]
-	return list[rng:NextInteger(1, #list)]
-end
-
 local function spawnWild(areaId)
 	local area = Config.Areas[areaId]
-	local tpl = pickTemplate(areaId)
+	local sp = species[areaId][rng:NextInteger(1, #species[areaId])]
+	local tpl = templateOf(sp, areaId)
+	local bi = table.find(area.biomes, sp.biome)
 	for _ = 1, 10 do
-		local bi = rng:NextInteger(1, #area.biomes)
-		if tpl.biome then
-			for i, b in ipairs(area.biomes) do
-				if b.id == tpl.biome then
-					bi = i
-				end
-			end
-		end
 		local p = Config.randomInBiome(area, bi, 0.2, 0.85, rng)
 		local g = World.groundAt(p.X, p.Z)
 		if g and (areaId ~= "land" or g > 1.5) then
@@ -211,6 +203,7 @@ local function spawnWild(areaId)
 end
 
 function Npc.populate()
+	makeSpecies()
 	for areaId, n in pairs(COUNTS) do
 		for _ = 1, n do
 			spawnWild(areaId)
@@ -231,6 +224,20 @@ function Npc.remove(npc)
 	end
 	if npc.model then
 		npc.model:Destroy()
+	end
+end
+
+-- The wild species evolve with you: new parts, longer bodies, drifting colors.
+function Npc.evolve(areaId, steps)
+	for _, sp in ipairs(species[areaId] or {}) do
+		for _ = 1, math.min(steps, 6) do
+			Genome.mutate(rng, sp.gen, areaId, sp.biome.bio)
+		end
+	end
+	for _, npc in ipairs(Npc.all) do
+		if npc.area == areaId and not npc.owner and npc.tpl.gen then
+			npc.model:SetAttribute("Genome", Genome.encode(npc.tpl.gen))
+		end
 	end
 end
 
@@ -352,7 +359,13 @@ local function moveToward(npc, goal, speed)
 	return true
 end
 
+-- Everyone sees the creature's jaws snap.
+function Npc.chomp(model)
+	model:SetAttribute("Bite", (model:GetAttribute("Bite") or 0) + 1)
+end
+
 local function hitPlayer(npc, target)
+	Npc.chomp(npc.model)
 	if Npc.onPlayerHit then
 		Npc.onPlayerHit(target.player, npc.bite, npc)
 	end
@@ -422,6 +435,7 @@ function Npc.step(dt)
 					if dist <= reach then
 						if now - npc.lastAttack > 1.1 then
 							npc.lastAttack = now
+							Npc.chomp(npc.model)
 							local killed = Npc.damage(target, npc.bite, s.player, npc.poisonDps)
 							if killed and s.player and Npc.onKill then
 								-- reward handled in die()
@@ -454,7 +468,10 @@ function Npc.step(dt)
 				local target, tdist
 				for _, t in ipairs(players) do
 					local d = (t.root.Position - pos).Magnitude
-					if d < 34 and (not tdist or d < tdist) then
+					-- Nobody hunts right at the nest, so there is always a safe place.
+					local c = Config.Areas[npc.area].center
+					local safe = (Vector3.new(t.root.Position.X - c.X, 0, t.root.Position.Z - c.Z)).Magnitude < 26
+					if not safe and d < 34 * (1 - (t.stealth or 0)) and (not tdist or d < tdist) then
 						target, tdist = t, d
 					end
 				end
@@ -503,11 +520,10 @@ function Npc.spawnFollower(session, slot)
 		return nil
 	end
 	local stage = data.path
-	local stats = Parts.stats(stage, data.parts, data.life, Config)
+	local stats = Genome.stats(data.gen, stage, data.life)
 	local tpl = {
 		name = data.life == "hive" and "Worker" or "Packmate",
-		parts = data.parts,
-		color = Color3.new(data.color[1], data.color[2], data.color[3]),
+		gen = data.life == "hive" and Genome.worker(data.gen) or data.gen,
 		hp = math.max(10, stats.hp * life.fstat),
 		bite = math.max(2, stats.bite * life.fstat * (data.life == "hive" and 1.3 or 1)),
 		speed = stats.speed + 2,

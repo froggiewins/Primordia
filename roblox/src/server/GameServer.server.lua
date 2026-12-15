@@ -6,7 +6,8 @@ local Lighting = game:GetService("Lighting")
 
 local Shared = ReplicatedStorage:WaitForChild("Primordia")
 local Config = require(Shared:WaitForChild("Config"))
-local Parts = require(Shared:WaitForChild("Parts"))
+local Genome = require(Shared:WaitForChild("Genome"))
+local Catalog = require(Shared:WaitForChild("Catalog"))
 local Rig = require(Shared:WaitForChild("Rig"))
 local World = require(script.Parent:WaitForChild("World"))
 local Npc = require(script.Parent:WaitForChild("Npc"))
@@ -60,7 +61,7 @@ local function stageKey(data)
 end
 
 local function statsOf(s)
-	return Parts.stats(stageKey(s.data), s.data.parts, s.data.life, Config)
+	return Genome.stats(s.data.gen, stageKey(s.data), s.data.life)
 end
 
 local function buildState(s)
@@ -80,8 +81,7 @@ local function buildState(s)
 		path = d.path,
 		area = key,
 		life = d.life,
-		parts = d.parts,
-		color = d.color,
+		gen = d.gen,
 		unlocked = unlocked,
 		gens = d.gens,
 		stats = statsOf(s),
@@ -126,17 +126,21 @@ local function updateLevel(areaId)
 		end
 	end
 	if top ~= Npc.level[areaId] then
-		local oldAge = Config.ageForLevel(Npc.level[areaId])
+		local old = Npc.level[areaId]
+		local oldAge = Config.ageForLevel(old)
 		Npc.level[areaId] = top
 		local newAge = Config.ageForLevel(top)
 		if newAge ~= oldAge then
 			World.applyAge(areaId, newAge)
+			Npc.evolve(areaId, top - old)
 			Npc.refreshArea(areaId)
 			for _, s in pairs(sessions) do
 				if s.playing and s.area == areaId then
 					notify(s, "The world evolves: the " .. Config.Ages[newAge] .. " begins!", "age")
 				end
 			end
+		else
+			Npc.evolve(areaId, top - old)
 		end
 	end
 end
@@ -173,8 +177,7 @@ local onDied
 local function spawnCharacter(s, cf, healthFrac)
 	local d = s.data
 	local key = stageKey(d)
-	local color = Color3.new(d.color[1], d.color[2], d.color[3])
-	local model, info = Rig.build(key, d.parts, { color = color, name = s.player.Name })
+	local model, info = Rig.build(key, d.gen, { name = s.player.Name })
 	s.info = info
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	if not cf then
@@ -241,7 +244,7 @@ local function rebuild(s)
 	local frac = s.humanoid and s.humanoid.MaxHealth > 0 and (s.humanoid.Health / s.humanoid.MaxHealth) or 1
 	local key = stageKey(s.data)
 	local oldHip = (s.info and (s.info.hip + s.info.rootHalf)) or 0
-	local _, info = Rig.build(key, s.data.parts, { color = Color3.new(1, 1, 1) })
+	local info = Rig.measure(key, s.data.gen)
 	local newLift = info.hip + info.rootHalf
 	cf = cf + Vector3.new(0, math.max(0, newLift - oldHip) + 0.3, 0)
 	spawnCharacter(s, cf, frac)
@@ -386,10 +389,17 @@ R.Bite.OnServerEvent:Connect(function(player)
 	if not target then
 		return
 	end
+	Npc.chomp(s.character)
 	local dmg = st.bite * Random.new():NextNumber(0.9, 1.1)
+	if math.random() < st.crit then
+		dmg *= 1.8
+	end
 	s.lastTarget = target
 	local pos = target.root.Position
 	local killed, dealt = Npc.damage(target, dmg, player, st.poison)
+	if st.drain > 0 and dealt then
+		s.humanoid.Health = math.min(s.humanoid.MaxHealth, s.humanoid.Health + dealt * st.drain)
+	end
 	R.Hit:FireClient(player, pos + Vector3.new(0, target.R.Y + 1, 0), math.floor((dealt or dmg) + 0.5), killed)
 end)
 
@@ -420,8 +430,8 @@ Npc.onPlayerHit = function(player, damage, npc)
 		s.lastTarget = npc
 	end
 	-- Spines and spikes hurt whatever bites you.
-	if st.def > 0.05 then
-		Npc.damage(npc, st.bite * st.def, player)
+	if st.thorns > 0 then
+		Npc.damage(npc, st.thorns, player)
 	end
 end
 
@@ -429,7 +439,7 @@ Npc.getPlayers = function(areaId)
 	local out = {}
 	for _, s in pairs(sessions) do
 		if s.playing and not s.editing and s.area == areaId and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
-			out[#out + 1] = { player = s.player, root = s.root, R = s.info and math.max(s.info.R.X, s.info.R.Z) or 2, session = s }
+			out[#out + 1] = { player = s.player, root = s.root, R = s.info and math.max(s.info.R.X, s.info.R.Z) or 2, session = s, stealth = s.stats and s.stats.stealth or 0 }
 		end
 	end
 	return out
@@ -454,7 +464,7 @@ R.ChoosePath.OnServerEvent:Connect(function(player, path, life)
 	d.stage = "creature"
 	d.path = path
 	d.life = life
-	d.parts = table.clone(Config.Defaults[path])
+	d.gen = Genome.default(path, d.gen)
 	d.gens += 1
 	s.editing = false
 	s.biome = nil
@@ -480,6 +490,8 @@ R.BeginEdit.OnServerEvent:Connect(function(player)
 	sendState(s)
 end)
 
+-- "design": the whole creature as the editor shows it. The server checks it and charges for new parts.
+-- "life": solo, pack or hive.
 R.EditPart.OnServerInvoke = function(player, action, arg)
 	local s = sessions[player]
 	if not s or not s.editing then
@@ -487,65 +499,46 @@ R.EditPart.OnServerInvoke = function(player, action, arg)
 	end
 	local d = s.data
 	local key = stageKey(d)
-	if action == "add" then
-		local def = Parts.byId[arg]
-		if not def or not def.stages[key] then
-			return false, "That part doesn't fit this creature."
+	if action == "design" then
+		local gen = Genome.clean(arg, key)
+		if not gen then
+			return false, "That shape doesn't work."
 		end
-		if def.biome and not d.unlocked[def.id] then
-			return false, "Find this part in its biome first."
+		if not Genome.hasMouth(gen) then
+			return false, "You need at least one mouth."
 		end
-		if Parts.count(d.parts, def.id) >= def.max then
-			return false, "You already have the most of this part."
+		local had = {}
+		for _, p in ipairs(d.gen.parts) do
+			had[p.t] = true
 		end
-		if #d.parts >= Config.MaxParts and def.cat ~= "Mouth" then
-			return false, "Your creature can't hold more parts."
-		end
-		if d.dna < def.cost then
-			return false, "Not enough DNA."
-		end
-		d.dna -= def.cost
-		if def.cat == "Mouth" then
-			for i = #d.parts, 1, -1 do
-				local p = Parts.byId[d.parts[i]]
-				if p and p.cat == "Mouth" then
-					table.remove(d.parts, i)
-				end
+		for _, p in ipairs(gen.parts) do
+			if not had[p.t] and Genome.isLocked(p.t, d.unlocked) then
+				return false, "Find this part in its biome first."
 			end
 		end
-		table.insert(d.parts, def.id)
-	elseif action == "remove" then
-		local idx = table.find(d.parts, arg)
-		if not idx then
-			return false, "You don't have that part."
+		local price = Genome.cost(gen) - Genome.cost(d.gen)
+		if price > d.dna then
+			return false, "Not enough DNA."
 		end
-		local def = Parts.byId[arg]
-		if def and def.cat == "Mouth" then
-			return false, "Pick another mouth instead of removing it."
+		local before, after = Genome.clone(d.gen), Genome.clone(gen)
+		before.color, before.color2, before.skin, after.color, after.color2, after.skin = nil, nil, nil, nil, nil, nil
+		-- New colors or skin alone are not a new generation.
+		if Genome.encode(before) ~= Genome.encode(after) then
+			s.editChanged = true
 		end
-		table.remove(d.parts, idx)
-		if def then
-			d.dna += math.floor(def.cost / 2)
-		end
-	elseif action == "color" then
-		if type(arg) ~= "table" or #arg ~= 3 then
-			return false, "Bad color."
-		end
-		d.color = { math.clamp(tonumber(arg[1]) or 0, 0, 1), math.clamp(tonumber(arg[2]) or 0, 0, 1), math.clamp(tonumber(arg[3]) or 0, 0, 1) }
+		d.dna -= price
+		d.gen = gen
 	elseif action == "life" then
 		if d.stage ~= "creature" or not Config.Life[arg] then
 			return false, "You can choose this after the cell stage."
 		end
 		d.life = arg
+		s.editChanged = true
 	else
 		return false, "Unknown action."
 	end
 	s.editTouched = true
-	-- A new color alone is not a new generation.
-	if action ~= "color" then
-		s.editChanged = true
-	end
-	rebuild(s)
+	s.stats = statsOf(s)
 	sendState(s)
 	return true, buildState(s)
 end
@@ -562,6 +555,7 @@ R.FinishEdit.OnServerEvent:Connect(function(player)
 		updateLevel(s.area)
 	end
 	if s.editTouched then
+		rebuild(s)
 		spawnFollowers(s)
 	end
 	applyStats(s, s.humanoid and s.humanoid.MaxHealth > 0 and s.humanoid.Health / s.humanoid.MaxHealth or 1)
@@ -578,7 +572,7 @@ RunService.Heartbeat:Connect(function()
 		if s.playing and s.root and s.root.Parent and s.humanoid and s.humanoid.Health > 0 then
 			local pos = s.root.Position
 			local st = s.stats or statsOf(s)
-			local reach = (s.info and math.max(s.info.R.X, s.info.R.Y, s.info.R.Z) or 2) + 1.6
+			local reach = (s.info and math.max(s.info.R.X, s.info.R.Y, s.info.R.Z) or 2) + 1.6 + st.reach
 			local list = World.food[s.area]
 			for i = #list, 1, -1 do
 				local f = list[i]
@@ -589,6 +583,7 @@ RunService.Heartbeat:Connect(function()
 						if st.diet == "omni" then
 							v = math.max(1, math.floor(v * 0.75))
 						end
+						v += math.floor(st.dna)
 						s.data.dna += v
 						s.data.earned += v
 						s.humanoid.Health = math.min(s.humanoid.MaxHealth, s.humanoid.Health + v * 2)
@@ -597,7 +592,7 @@ RunService.Heartbeat:Connect(function()
 						s.dirty = true
 					elseif not s.dietHint or now - s.dietHint > 8 then
 						s.dietHint = now
-						notify(s, f.kind == "meat" and "Your mouth can't eat meat. Try a Jaw or a Beak in the editor." or "Your mouth can't eat plants. Try a Filter Mouth or a Beak.", "tip")
+						notify(s, f.kind == "meat" and "Your mouth can't eat meat. Add a meat-eating mouth in the editor." or "Your mouth can't eat plants. Add a plant-eating mouth in the editor.", "tip")
 					end
 				end
 			end
@@ -618,9 +613,12 @@ RunService.Heartbeat:Connect(function()
 				s.biome = b.id
 				if not s.data.visited[b.id] then
 					s.data.visited[b.id] = true
-					s.data.unlocked[b.part] = true
-					local pdef = Parts.byId[b.part]
-					notify(s, "Discovered " .. b.name .. "! New part: " .. (pdef and pdef.name or b.part), "unlock")
+					local names = {}
+					for _, id in ipairs(b.unlock) do
+						s.data.unlocked[id] = true
+						names[#names + 1] = Catalog.Parts[id].n
+					end
+					notify(s, "Discovered " .. b.name .. "! New: " .. table.concat(names, ", "), "unlock")
 				end
 				s.dirty = true
 			end

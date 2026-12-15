@@ -46,6 +46,9 @@ def scripts_in(folder):
     items = []
     for fn in sorted(os.listdir(folder)):
         path = os.path.join(folder, fn)
+        if os.path.isdir(path):
+            items.append(item("Folder", fn, children=scripts_in(path)))
+            continue
         if not fn.endswith(".lua"):
             continue
         with open(path, encoding="utf-8") as f:

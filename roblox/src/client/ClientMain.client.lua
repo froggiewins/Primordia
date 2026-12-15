@@ -13,7 +13,6 @@ local remoteFolder = ReplicatedStorage:WaitForChild("PrimordiaRemotes")
 local App = {
 	player = player,
 	Config = require(Shared:WaitForChild("Config")),
-	Parts = require(Shared:WaitForChild("Parts")),
 	Ui = require(script.Parent:WaitForChild("Ui")),
 	Fx = require(script.Parent:WaitForChild("Fx")),
 	remotes = {},
@@ -22,6 +21,9 @@ local App = {
 	mode = "title",
 	listeners = {},
 }
+local Creature = require(script.Parent:WaitForChild("Creature"))
+local Scenery = require(script.Parent:WaitForChild("Scenery"))
+local Tools = require(script.Parent:WaitForChild("EditorTools"))
 App.settings = table.clone(App.Config.DefaultSettings)
 
 for _, name in ipairs({ "GetInit", "StartGame", "MainMenu", "State", "Notify", "Bite", "Hit", "ChoosePath", "BeginEdit", "EditPart", "FinishEdit", "SaveSettings" }) do
@@ -63,7 +65,8 @@ local Hud = require(script.Parent:WaitForChild("Hud")).init(App)
 local Editor = require(script.Parent:WaitForChild("Editor")).init(App)
 local Choice = require(script.Parent:WaitForChild("EvolveChoice")).init(App)
 
-App.Fx.startAnimation()
+Creature.start()
+Scenery.start()
 
 ------------------------------------------------------------------ settings
 function App.applySettings()
@@ -79,8 +82,8 @@ end
 local camera = workspace.CurrentCamera
 local editorAngle = 0
 local editorPitch = 0.25
-local dragging = false
-local editorLift, editorDist
+local editorZoom = 1
+local editorFocus, editorDist
 
 local function titleCamera()
 	local land = App.Config.Areas.land
@@ -90,69 +93,54 @@ local function titleCamera()
 	camera.CFrame = CFrame.lookAt(pos, center + Vector3.new(math.cos(t + 1.2) * 60, 0, math.sin(t + 1.2) * 60))
 end
 
--- Packmates, passers-by and nearby trees are hidden on this screen only, so they don't block the view.
-local hidden = {}
+-- Other creatures, their name tags and nearby trees are hidden on this screen only while editing.
+local tags = {}
 local function hideCrowd(on)
+	Creature.showOnly(on and player.Character or nil)
 	if on then
 		local folder = workspace:FindFirstChild("Creatures")
 		for _, d in ipairs(folder and folder:GetDescendants() or {}) do
-			if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 then
-				d.LocalTransparencyModifier = 1
-				hidden[d] = true
-			elseif d:IsA("BillboardGui") and d.Enabled then
+			if d:IsA("BillboardGui") and d.Enabled then
 				d.Enabled = false
-				hidden[d] = true
-			end
-		end
-		local world = workspace:FindFirstChild("PrimordiaWorld")
-		local props = world and world:FindFirstChild("Props")
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if props and root then
-			for _, d in ipairs(props:GetDescendants()) do
-				if d:IsA("BasePart") and not hidden[d] then
-					local reach = (editorDist or 20) + 4 + math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
-					if (d.Position - root.Position).Magnitude < reach then
-						d.LocalTransparencyModifier = 1
-						hidden[d] = true
-					end
-				end
+				tags[d] = true
 			end
 		end
 	else
-		for d in pairs(hidden) do
-			if d:IsA("BasePart") then
-				d.LocalTransparencyModifier = 0
-			else
-				d.Enabled = true
-			end
+		for d in pairs(tags) do
+			d.Enabled = true
 		end
-		table.clear(hidden)
+		table.clear(tags)
 	end
 end
 
+Tools.orbit = function(dx, dy)
+	editorAngle -= dx * 0.01
+	editorPitch = math.clamp(editorPitch + dy * 0.008, -0.25, 1.35)
+end
+Tools.zoom = function(closer)
+	editorZoom = math.clamp(editorZoom * (closer and 1 / 1.1 or 1.1), 0.4, 2)
+end
+
 local function editorCamera(dt)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not root then
+	local mid, half = Tools.bounds()
+	if not mid then
 		return
 	end
-	if not dragging then
-		editorAngle += dt * 0.25
-	end
-	-- Fit the whole creature, legs, wings and all, between the two panels.
-	local box, size = char:GetBoundingBox()
-	local blend = math.min(1, dt * 5)
-	local lift = box.Position.Y - root.Position.Y
-	editorLift = editorLift and editorLift + (lift - editorLift) * blend or lift
+	-- Fit the whole creature between the two panels. Hold still while something is being dragged.
 	local tan = math.tan(math.rad(camera.FieldOfView / 2))
 	local middle, room = Editor.gap()
-	local want = math.max(9, size.Magnitude / 2 / math.min(tan * 0.85, tan * room) * 0.9)
-	editorDist = editorDist and editorDist + (want - editorDist) * blend or want
+	local want = math.max(8, half / math.min(tan * 0.62, tan * room * 0.9)) * editorZoom
+	if not editorFocus then
+		editorFocus, editorDist = mid, want
+	elseif not Tools.dragging() then
+		local blend = math.min(1, dt * 5)
+		editorFocus = editorFocus:Lerp(mid, blend)
+		editorDist += (want - editorDist) * blend
+	end
 	local dist = editorDist
-	local focus = root.Position + Vector3.new(0, editorLift, 0)
 	local offset = Vector3.new(math.sin(editorAngle) * math.cos(editorPitch), math.sin(editorPitch), math.cos(editorAngle) * math.cos(editorPitch)) * dist
-	-- Slide sideways so the creature sits in the middle of the free space.
-	camera.CFrame = CFrame.lookAt(focus + offset, focus) * CFrame.new(-middle * tan * dist, 0, 0)
+	-- Slide sideways so the creature sits in the middle of the free space, a little above the tools.
+	camera.CFrame = CFrame.lookAt(editorFocus + offset, editorFocus) * CFrame.new(-middle * tan * dist, -0.12 * tan * dist, 0)
 end
 
 RunService:BindToRenderStep("PrimordiaCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -162,23 +150,6 @@ RunService:BindToRenderStep("PrimordiaCamera", Enum.RenderPriority.Camera.Value 
 	elseif App.mode == "editor" then
 		camera.CameraType = Enum.CameraType.Scriptable
 		editorCamera(dt)
-	end
-end)
-
-UserInputService.InputBegan:Connect(function(input, processed)
-	if App.mode == "editor" and not processed and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-		dragging = true
-	end
-end)
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = false
-	end
-end)
-UserInputService.InputChanged:Connect(function(input)
-	if dragging and App.mode == "editor" and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		editorAngle -= input.Delta.X * 0.01
-		editorPitch = math.clamp(editorPitch + input.Delta.Y * 0.006, -0.3, 1.2)
 	end
 end)
 
@@ -284,13 +255,15 @@ function App.openEditor()
 	local root = player.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		local look = root.CFrame.LookVector
-		editorAngle = math.atan2(-look.X, -look.Z) + 0.7
+		-- From the side, a little in front, so the spine is easy to bend.
+		editorAngle = math.atan2(-look.X, -look.Z) + math.pi / 2 + math.pi * 0.85
 	end
+	editorFocus, editorZoom, editorPitch = nil, 1, 0.2
 	setMode("editor")
 end
 
 function App.closeEditor()
-	if App.mode ~= "editor" then
+	if App.mode ~= "editor" or not Editor.finish() or App.mode ~= "editor" then
 		return
 	end
 	App.remotes.FinishEdit:FireServer()
@@ -325,6 +298,9 @@ function App.bite()
 	lastBite = now
 	App.remotes.Bite:FireServer()
 	App.Fx.play("Bite", 0.5, 1.3)
+	if player.Character then
+		Creature.bite(player.Character)
+	end
 	-- Quick lunge of the camera to feel the bite.
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")

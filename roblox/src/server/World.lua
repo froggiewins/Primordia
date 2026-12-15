@@ -1,7 +1,11 @@
 -- Primordia (Roblox) world: terrain for the pond, the sea and the island, scenery, food and ages.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Config"))
+local CollectionService = game:GetService("CollectionService")
+local Shared = ReplicatedStorage:WaitForChild("Primordia")
+local Config = require(Shared:WaitForChild("Config"))
+local Catalog = require(Shared:WaitForChild("Catalog"))
+local Genome = require(Shared:WaitForChild("Genome"))
 
 local World = {}
 World.ready = false
@@ -248,177 +252,44 @@ function World.groundAt(x, z, fromY)
 	return nil
 end
 
-local function newProp(parentFolder, name, pos)
-	local m = Instance.new("Model")
-	m.Name = name
-	m:SetAttribute("Base", pos)
-	m.Parent = parentFolder
-	return m
-end
+-- A piece of scenery. The server keeps an invisible marker (solid for trunks and rocks); each player's
+-- screen draws the web version's model on it (client/Scenery).
+local UNIT = 2.2 -- studs per web unit for scenery
+local SOLID = { tree_a = 0.28, tree_b = 0.28, tree_c = 0.25, pine = 0.28, deadtree = 0.3, cactus = 0.35, rock_a = 0.6, rock_b = 0.6, lavarock = 0.6, smoker = 0.6, fumarole = 0.8 }
 
-local function addTo(m, p)
-	p.Parent = m
+local function prop(parentFolder, model, pos, scale, color, flip)
+	local w = (SOLID[model] or 0) * scale * UNIT * 2
+	local h = w > 0 and (w < 2 and 12 or w) or 1
+	local p = part({ Size = Vector3.new(math.max(w, 1), h, math.max(w, 1)), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0),
+		Transparency = 1, CastShadow = false, CanCollide = w > 0 })
+	p.Name = model
+	p:SetAttribute("Model", model)
+	p:SetAttribute("Scale", scale * UNIT)
+	p:SetAttribute("First", scale * UNIT)
+	p:SetAttribute("Sink", h / 2)
+	if color then
+		p:SetAttribute("Tint", color)
+		p:SetAttribute("FirstTint", color)
+	end
+	if flip then
+		p:SetAttribute("Flip", true)
+	end
+	p.Parent = parentFolder
+	CollectionService:AddTag(p, "PrimordiaProp")
 	return p
 end
 
-local builders = {}
+local DENSITY = { meadow = 1, jungle = 2.2, desert = 0.7, tundra = 1.2, swamp = 1.1, volcano = 0.7, reef = 1.5, kelp = 1.9, abyss = 1, ice = 0.9, vents = 1 }
+local TALL = { kelp = 2.2, seagrass = 1.4, coral_fan = 1.3, coral_a = 1.3, coral_b = 1.3 }
 
-local function plantColor(base, shift)
-	local h, s, v = base:ToHSV()
-	return Color3.fromHSV((h + shift) % 1, s, v)
-end
-
-builders.tide = function(m, pos, s)
-	for i = 1, 3 do
-		addTo(m, part({ Size = Vector3.new(0.6, 6 * s + i, 0.6) , CFrame = CFrame.new(pos + Vector3.new(i - 2, (6 * s + i) / 2, (i % 2) - 0.5)) * CFrame.Angles(0, 0, math.rad((i - 2) * 12)),
-			Color = Color3.fromRGB(90, 190, 110), mesh = true }))
-	end
-	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 3 * s, CFrame = CFrame.new(pos + Vector3.new(2, 0.5, 2)),
-		Color = Color3.fromRGB(200, 190, 160), Material = Enum.Material.Pebble }))
-end
-builders.glow = function(m, pos, s)
-	local stalk = 5 * s
-	addTo(m, part({ Size = Vector3.new(0.5, stalk, 0.5), CFrame = CFrame.new(pos + Vector3.new(0, stalk / 2, 0)), Color = Color3.fromRGB(60, 70, 130) }))
-	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 1.6 * s, CFrame = CFrame.new(pos + Vector3.new(0, stalk, 0)),
-		Color = Color3.fromRGB(90, 230, 255), Material = Enum.Material.Neon }))
-	local l = Instance.new("PointLight")
-	l.Color = Color3.fromRGB(90, 230, 255)
-	l.Range = 14
-	l.Brightness = 1.5
-	l.Parent = m:FindFirstChildWhichIsA("Part", true)
-end
-builders.murk = function(m, pos, s)
-	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 4 * s, CFrame = CFrame.new(pos + Vector3.new(0, 1, 0)),
-		Color = Color3.fromRGB(140, 200, 60), Material = Enum.Material.Glass, Transparency = 0.4 }))
-	addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2 * s, CFrame = CFrame.new(pos + Vector3.new(2.5, 3, 1)),
-		Color = Color3.fromRGB(170, 230, 70), Material = Enum.Material.Glass, Transparency = 0.4 }))
-end
-builders.vents = function(m, pos, s)
-	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(4 * s, 3 * s, 3 * s), CFrame = CFrame.new(pos + Vector3.new(0, 2 * s, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(50, 40, 40), Material = Enum.Material.Basalt }))
-	local top = addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2 * s, 2 * s), CFrame = CFrame.new(pos + Vector3.new(0, 4 * s, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(255, 120, 40), Material = Enum.Material.Neon }))
-	local pe = Instance.new("ParticleEmitter")
-	pe.Color = ColorSequence.new(Color3.fromRGB(255, 200, 150), Color3.fromRGB(90, 80, 80))
-	pe.Size = NumberSequence.new(0.8, 3)
-	pe.Transparency = NumberSequence.new(0.3, 1)
-	pe.Lifetime = NumberRange.new(2, 3)
-	pe.Rate = 6
-	pe.Speed = NumberRange.new(3, 5)
-	pe.EmissionDirection = Enum.NormalId.Right
-	pe.Parent = top
+-- One entry from a biome's list: { model, smallest, largest, hue from, hue to, saturation, lightness }.
+local function fromList(list)
+	local d = list[rng:NextInteger(1, #list)]
+	local color = d[6] > 0 and Genome.hsl(rng:NextNumber(d[4], math.max(d[4], d[5])), d[6], d[7] * 1.15) or nil
+	return d[1], rng:NextNumber(d[2], d[3]), color
 end
 
-builders.reef = function(m, pos, s)
-	local cols = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 170, 80), Color3.fromRGB(180, 90, 255), Color3.fromRGB(80, 200, 255) }
-	for i = 1, 4 do
-		local c = cols[rng:NextInteger(1, #cols)]
-		local h = rng:NextNumber(3, 8) * s
-		local off = Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
-		addTo(m, part({ Size = Vector3.new(1, h, 1), CFrame = CFrame.new(pos + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-20, 20)), 0, math.rad(rng:NextNumber(-20, 20))),
-			Color = c, mesh = true }))
-		addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(1.5, 3) * s, CFrame = CFrame.new(pos + off + Vector3.new(0, h, 0)), Color = c }))
-	end
-end
-builders.kelp = function(m, pos, s)
-	local h = rng:NextNumber(20, 40) * s
-	for i = 0, 3 do
-		addTo(m, part({ Size = Vector3.new(0.4, h / 4 + 1, 2), CFrame = CFrame.new(pos + Vector3.new(math.sin(i) * 0.8, h / 8 + i * h / 4, 0)) * CFrame.Angles(0, i * 0.7, math.rad(math.sin(i * 1.7) * 10)),
-			Color = Color3.fromRGB(70 + i * 10, 150 + i * 10, 50) }))
-	end
-end
-builders.frozen = function(m, pos, s)
-	local h = rng:NextNumber(6, 16) * s
-	addTo(m, part({ Size = Vector3.new(rng:NextNumber(4, 9), h, rng:NextNumber(4, 9)), CFrame = CFrame.new(pos + Vector3.new(0, h / 2 - 1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(8)),
-		Color = Color3.fromRGB(190, 235, 255), Material = Enum.Material.Glacier, Transparency = 0.15 }))
-end
-builders.firevents = builders.vents
-builders.abyss = function(m, pos, s)
-	local h = rng:NextNumber(3, 6) * s
-	addTo(m, part({ Size = Vector3.new(0.4, h, 0.4), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)), Color = Color3.fromRGB(40, 40, 70) }))
-	local bulb = addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 1.4 * s, CFrame = CFrame.new(pos + Vector3.new(0, h, 0)),
-		Color = Color3.fromRGB(120, 255, 230), Material = Enum.Material.Neon }))
-	local l = Instance.new("PointLight")
-	l.Color = bulb.Color
-	l.Range = 18
-	l.Brightness = 2
-	l.Parent = bulb
-end
-
-local function tree(m, pos, s, trunkCol, leafCol, h, w, leafMat)
-	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 1.6 * s, 1.6 * s), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = trunkCol, Material = Enum.Material.Wood, CanCollide = true }))
-	addTo(m, part({ Size = Vector3.new(w, w * 0.7, w), CFrame = CFrame.new(pos + Vector3.new(0, h + w * 0.2, 0)), Color = leafCol, Material = leafMat or Enum.Material.Grass, mesh = true }))
-end
-
-builders.meadow = function(m, pos, s)
-	if rng:NextNumber() < 0.5 then
-		tree(m, pos, s, Color3.fromRGB(110, 80, 55), Color3.fromRGB(90, 170, 70), 10 * s, 11 * s)
-	else
-		for i = 1, 5 do
-			local off = Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
-			addTo(m, part({ Size = Vector3.new(0.2, 1.6, 0.2), CFrame = CFrame.new(pos + off + Vector3.new(0, 0.8, 0)), Color = Color3.fromRGB(80, 160, 60) }))
-			addTo(m, part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.8, CFrame = CFrame.new(pos + off + Vector3.new(0, 1.7, 0)),
-				Color = ({ Color3.fromRGB(255, 220, 80), Color3.fromRGB(255, 120, 170), Color3.fromRGB(250, 250, 250) })[rng:NextInteger(1, 3)] }))
-		end
-	end
-end
-builders.jungle = function(m, pos, s)
-	tree(m, pos, s, Color3.fromRGB(90, 65, 45), Color3.fromRGB(40, 130, 50), rng:NextNumber(16, 26) * s, rng:NextNumber(12, 18) * s, Enum.Material.LeafyGrass)
-	addTo(m, part({ Size = Vector3.new(5, 0.3, 2), CFrame = CFrame.new(pos + Vector3.new(3, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(30)), Color = Color3.fromRGB(60, 150, 60) }))
-end
-builders.desert = function(m, pos, s)
-	local h = rng:NextNumber(6, 11) * s
-	local green = Color3.fromRGB(80, 150, 80)
-	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2 * s, 2 * s), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = green, CanCollide = true }))
-	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3 * s, 1.4 * s, 1.4 * s), CFrame = CFrame.new(pos + Vector3.new(1.8 * s, h * 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = green }))
-	addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.8 * s, 1.4 * s, 1.4 * s), CFrame = CFrame.new(pos + Vector3.new(0.9 * s, h * 0.6 - 0.2, 0)), Color = green }))
-end
-builders.tundra = function(m, pos, s)
-	local h = rng:NextNumber(10, 18) * s
-	addTo(m, part({ Size = Vector3.new(1.2, h * 0.4, 1.2), CFrame = CFrame.new(pos + Vector3.new(0, h * 0.2, 0)), Color = Color3.fromRGB(90, 70, 55), Material = Enum.Material.Wood }))
-	for i = 0, 2 do
-		local w = (6 - i * 1.6) * s
-		addTo(m, part({ Size = Vector3.new(w, h * 0.3, w), CFrame = CFrame.new(pos + Vector3.new(0, h * (0.35 + i * 0.22), 0)), Color = Color3.fromRGB(60, 110, 80), mesh = true }))
-		addTo(m, part({ Size = Vector3.new(w * 0.9, h * 0.12, w * 0.9), CFrame = CFrame.new(pos + Vector3.new(0, h * (0.43 + i * 0.22), 0)), Color = Color3.fromRGB(245, 248, 255), Material = Enum.Material.Snow, mesh = true }))
-	end
-end
-builders.swamp = function(m, pos, s)
-	if rng:NextNumber() < 0.5 then
-		local h = rng:NextNumber(8, 14) * s
-		addTo(m, part({ Size = Vector3.new(1.2, h, 1.2), CFrame = CFrame.new(pos + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(6)), Color = Color3.fromRGB(70, 60, 50), Material = Enum.Material.Wood }))
-		addTo(m, part({ Size = Vector3.new(5, 0.8, 0.8), CFrame = CFrame.new(pos + Vector3.new(1.5, h * 0.8, 0)) * CFrame.Angles(0, 0, math.rad(25)), Color = Color3.fromRGB(70, 60, 50), Material = Enum.Material.Wood }))
-	else
-		for i = 1, 3 do
-			addTo(m, part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 2.5, 2.5), CFrame = CFrame.new(pos + Vector3.new(i * 2.5, 0.3, i % 2 * 2)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(70, 140, 60) }))
-		end
-	end
-end
-builders.volcano = function(m, pos, s)
-	local h = rng:NextNumber(3, 7) * s
-	addTo(m, part({ Size = Vector3.new(h * 1.2, h, h), CFrame = CFrame.new(pos + Vector3.new(0, h / 3, 0)) * CFrame.Angles(rng:NextNumber(0, 1), rng:NextNumber(0, 6), 0), Color = Color3.fromRGB(45, 35, 35), Material = Enum.Material.Basalt, CanCollide = true }))
-	if rng:NextNumber() < 0.4 then
-		local fire = addTo(m, part({ Size = Vector3.new(2, 0.4, 2), CFrame = CFrame.new(pos + Vector3.new(h, 0.2, 0)), Color = Color3.fromRGB(255, 100, 30), Material = Enum.Material.Neon }))
-		local f = Instance.new("Fire")
-		f.Size = 4
-		f.Heat = 6
-		f.Parent = fire
-	end
-end
-
-local function crystal(m, pos, s, color)
-	for i = 1, 3 do
-		local h = rng:NextNumber(4, 10) * s
-		addTo(m, part({ Size = Vector3.new(1.4, h, 1.4), CFrame = CFrame.new(pos + Vector3.new(i - 2, h / 2 - 0.5, (i % 2) * 1.5)) * CFrame.Angles(math.rad(rng:NextNumber(-25, 25)), rng:NextNumber(0, 3), math.rad(rng:NextNumber(-25, 25))),
-			Color = color, Material = Enum.Material.Glass, Transparency = 0.15 }))
-	end
-	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = 16
-	l.Parent = m:FindFirstChildWhichIsA("BasePart")
-end
-
-local function scatter(areaId, perBiome)
+local function scatter(areaId)
 	local area = Config.Areas[areaId]
 	local af = Instance.new("Folder")
 	af.Name = areaId
@@ -427,38 +298,74 @@ local function scatter(areaId, perBiome)
 		local bf = Instance.new("Folder")
 		bf.Name = b.id
 		bf.Parent = af
-		local build = builders[b.id]
-		local placed, tries = 0, 0
-		while placed < perBiome and tries < perBiome * 4 do
-			tries += 1
-			local p = Config.randomInBiome(area, bi, 0.12, 0.9, rng)
-			local y = World.groundAt(p.X, p.Z)
-			if y and (areaId ~= "land" or y > 1 or b.id == "swamp") then
-				local pos = Vector3.new(p.X, y, p.Z)
-				local m = newProp(bf, b.id, pos)
-				build(m, pos, rng:NextNumber(0.8, 1.3))
-				placed += 1
+		local bio = Catalog.Bio[b.bio]
+		local function some(n, get, near)
+			for i = 1, n do
+				for _ = 1, 5 do
+					local p = Config.randomInBiome(area, bi, near or 0.1, 0.9, rng)
+					local y = World.groundAt(p.X, p.Z)
+					if y and (areaId ~= "land" or y > 1 or b.id == "swamp") then
+						local model, scale, color = get()
+						if model == "berg" then
+							prop(bf, "iceshard", Vector3.new(p.X, area.surfaceY + 1, p.Z), scale, nil, true)
+						else
+							prop(bf, model, Vector3.new(p.X, y - 0.3, p.Z), scale * (areaId == "sea" and TALL[model] or 1), color)
+						end
+						break
+					end
+				end
+				if i % 20 == 0 then
+					task.wait()
+				end
 			end
-			if tries % 20 == 0 then
-				task.wait()
-			end
+		end
+		if areaId == "cell" then
+			local t = bio.tint
+			some(20, function()
+				local m = bio.props[rng:NextInteger(1, #bio.props)]
+				local small = m == "crystals" or m == "fungus"
+				return m, (small and 4 or m == "smoker" and 0.7 or 1.1) * rng:NextNumber(0.8, 1.7), Genome.hsl(rng:NextNumber(t[1], t[2]), t[3], t[4] * 1.15)
+			end)
+			some(4, function()
+				return rng:NextNumber() < 0.5 and "rock_a" or "rock_b", rng:NextNumber(1.2, 3)
+			end, 0.3)
+		else
+			some(math.floor(15 * DENSITY[b.bio]), function()
+				return fromList(bio.trees)
+			end, 0.13)
+			some(14, function()
+				return fromList(bio.bush)
+			end)
+			some(8, function()
+				return fromList(bio.extra)
+			end)
+			some(6, function()
+				return bio.rock[rng:NextInteger(1, #bio.rock)], rng:NextNumber(0.8, 2.6)
+			end, 0.13)
 		end
 		-- Crystals that only show up in the Crystal Age.
 		local cf = Instance.new("Folder")
 		cf.Name = "Crystals"
-		cf.Parent = bf
-		for _ = 1, math.floor(perBiome / 3) do
+		for _ = 1, 8 do
 			local p = Config.randomInBiome(area, bi, 0.15, 0.85, rng)
 			local y = World.groundAt(p.X, p.Z)
 			if y then
-				local pos = Vector3.new(p.X, y, p.Z)
-				local m = newProp(cf, "Crystal", pos)
-				crystal(m, pos, 1, plantColor(b.plant, 0.5))
+				prop(cf, "crystals", Vector3.new(p.X, y - 0.2, p.Z), rng:NextNumber(5, 9))
 			end
 		end
-		cf.Parent = nil
 		World.crystals = World.crystals or {}
 		World.crystals[cf] = bf
+	end
+	-- Your kind's nest, with eggs, where you start.
+	local c = area.center
+	if areaId ~= "cell" then
+		local y = World.groundAt(c.X, c.Z) or 0
+		local nest = prop(af, "nest", Vector3.new(c.X, y - 0.1, c.Z), 1.2)
+		nest.Name = "Nest"
+		for i = 1, 3 do
+			local a = i / 3 * math.pi * 2
+			prop(af, "egg", Vector3.new(c.X + math.cos(a) * 0.8, y + 0.35, c.Z + math.sin(a) * 0.8), 0.75)
+		end
 	end
 end
 
@@ -482,16 +389,14 @@ end
 function World.spawnFood(areaId, kind, pos, value)
 	local area = Config.Areas[areaId]
 	local b = Config.biomeAt(areaId, pos)
-	local size = areaId == "cell" and 1.1 or 1.6
-	local color = kind == "meat" and Color3.fromRGB(200, 50, 50) or (b and b.plant or Color3.fromRGB(100, 220, 100))
-	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size, CFrame = CFrame.new(pos), Color = color,
-		Material = kind == "meat" and Enum.Material.SmoothPlastic or Enum.Material.Neon })
+	local model = kind == "meat" and (areaId == "land" and "meat" or "meatbit") or (areaId == "land" and "fruit" or "plant")
+	local size = (areaId == "cell" and 1.5 or 2) * (kind == "meat" and 1.15 or 1)
+	local p = part({ Size = Vector3.one * size, CFrame = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), Transparency = 1, CastShadow = false })
 	p.Name = kind == "meat" and "Meat" or "Plant"
-	if kind == "plant" and areaId == "land" then
-		p.Material = Enum.Material.SmoothPlastic
-		local leaf = part({ Size = Vector3.new(1.2, 0.2, 0.6), CFrame = CFrame.new(pos + Vector3.new(0, size / 2, 0)), Color = Color3.fromRGB(70, 150, 60) })
-		leaf.Parent = p
-	end
+	p:SetAttribute("Model", model)
+	p:SetAttribute("Fit", size)
+	p:SetAttribute("Tint", b and b.plant or Color3.fromRGB(100, 220, 100))
+	CollectionService:AddTag(p, "PrimordiaFood")
 	p.Parent = foodFolder
 	local item = { part = p, kind = kind, value = value, pos = pos, area = area.id }
 	table.insert(World.food[areaId], item)
@@ -578,30 +483,16 @@ function World.applyAge(areaId, age)
 	if not af then
 		return
 	end
-	local factor = 1 + 0.14 * (age - 1)
-	for _, bf in ipairs(af:GetChildren()) do
-		for _, m in ipairs(bf:GetChildren()) do
-			if m:IsA("Model") then
-				pcall(function()
-					m:ScaleTo(factor)
-					local base = m:GetAttribute("Base")
-					if base then
-						local pivot = m:GetPivot()
-						m:PivotTo(pivot + (base - pivot.Position) * Vector3.new(1, 0, 1))
-					end
-				end)
-				-- Plants become more colourful as the world ages.
-				for _, p in ipairs(m:GetDescendants()) do
-					if p:IsA("BasePart") then
-						local base = p:GetAttribute("BaseColor")
-						if not base then
-							p:SetAttribute("BaseColor", p.Color)
-							base = p.Color
-						end
-						local h, s, v = base:ToHSV()
-						p.Color = Color3.fromHSV(h, math.clamp(s * (1 + 0.12 * (age - 1)), 0, 1), math.clamp(v * (1 + 0.04 * (age - 1)), 0, 1))
-					end
-				end
+	-- Plants grow and become more colorful as the world ages.
+	local factor = 1 + 0.12 * (age - 1)
+	for _, p in ipairs(af:GetDescendants()) do
+		local first = p:GetAttribute("First")
+		if first and p.Name ~= "Nest" and p.Name ~= "egg" then
+			p:SetAttribute("Scale", first * factor)
+			local tint = p:GetAttribute("FirstTint")
+			if tint then
+				local h, s, v = tint:ToHSV()
+				p:SetAttribute("Tint", Color3.fromHSV((h + (age >= 4 and rng:NextNumber(-0.15, 0.15) or 0)) % 1, math.clamp(s * (1 + 0.1 * (age - 1)), 0, 1), math.clamp(v * (1 + 0.05 * (age - 1)), 0, 1)))
 			end
 		end
 	end
@@ -674,9 +565,9 @@ function World.generate()
 	emitterPart.Parent = folder
 	bubbles.Parent = emitterPart
 
-	scatter("cell", 22)
-	scatter("sea", 28)
-	scatter("land", 34)
+	scatter("cell")
+	scatter("sea")
+	scatter("land")
 
 	-- Sea ice on the Frozen Sea.
 	local sea = Config.Areas.sea

@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Config"))
-local Parts = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Parts"))
+local Genome = require(ReplicatedStorage:WaitForChild("Primordia"):WaitForChild("Genome"))
 
 local Data = {}
 Data.available = false
@@ -25,14 +25,13 @@ end
 
 function Data.default()
 	return {
-		v = 1,
+		v = 2,
 		dna = 0,
 		earned = 0,
 		stage = "cell",
 		path = nil,
 		life = "pack",
-		parts = table.clone(Config.Defaults.cell),
-		color = { 0.35, 0.75, 0.62 },
+		gen = Genome.default("cell"),
 		unlocked = {},
 		visited = {},
 		gens = 0,
@@ -47,7 +46,7 @@ function Data.clean(d)
 		return def
 	end
 	for k, v in pairs(def) do
-		if d[k] == nil or type(d[k]) ~= type(v) then
+		if type(d[k]) ~= type(v) then
 			if not (k == "path" and (d[k] == "sea" or d[k] == "land")) then
 				d[k] = v
 			end
@@ -64,14 +63,9 @@ function Data.clean(d)
 		d.life = "pack"
 	end
 	local stageKey = d.stage == "cell" and "cell" or d.path
-	local parts = {}
-	for _, id in ipairs(d.parts) do
-		local p = Parts.byId[id]
-		if p and p.stages[stageKey] and #parts < Config.MaxParts then
-			parts[#parts + 1] = id
-		end
-	end
-	d.parts = parts
+	-- Old saves had a plain list of parts; those creatures start from the basic body.
+	d.gen = Genome.clean(d.gen, stageKey) or Genome.default(stageKey)
+	d.parts, d.color, d.v = nil, nil, 2
 	for k, v in pairs(Config.DefaultSettings) do
 		if type(d.settings[k]) ~= type(v) then
 			d.settings[k] = v
