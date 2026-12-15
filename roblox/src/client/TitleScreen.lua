@@ -18,7 +18,8 @@ function TitleScreen.init(App)
 
 	-- Dark fade on the left so the menu reads well over the world.
 	local shade = Ui.make("Frame", {
-		Size = UDim2.fromScale(0.75, 1),
+		Position = UDim2.fromOffset(-120, -120),
+		Size = UDim2.new(0.75, 120, 1, 240),
 		BackgroundColor3 = C.shade,
 		BorderSizePixel = 0,
 		Parent = root,
@@ -33,7 +34,7 @@ function TitleScreen.init(App)
 	})
 
 	-- Floating cells drifting up the screen.
-	local bubbles = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
+	local bubbles = Ui.make("Frame", { Position = UDim2.fromOffset(-120, -120), Size = UDim2.new(1, 240, 1, 240), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
 	local cells = {}
 	for i = 1, 16 do
 		local d = math.random(14, 60)

@@ -61,7 +61,7 @@ Config.Areas = {
 	sea = {
 		id = "sea",
 		name = "The Sea",
-		center = Vector3.new(3000, 0, 0),
+		center = Vector3.new(25000, 0, 0),
 		radius = 320,
 		surfaceY = 0,
 		biomes = {
@@ -80,7 +80,7 @@ Config.Areas = {
 	land = {
 		id = "land",
 		name = "The Island",
-		center = Vector3.new(-3000, 0, 0),
+		center = Vector3.new(-25000, 0, 0),
 		radius = 360,
 		biomes = {
 			{ id = "meadow", name = "Meadow", mat = Enum.Material.Grass, part = "mane", height = 10, rough = 6,

@@ -61,7 +61,7 @@ Config.Areas = {
 	sea = {
 		id = "sea",
 		name = "The Sea",
-		center = Vector3.new(3000, 0, 0),
+		center = Vector3.new(25000, 0, 0),
 		radius = 320,
 		surfaceY = 0,
 		biomes = {
@@ -80,7 +80,7 @@ Config.Areas = {
 	land = {
 		id = "land",
 		name = "The Island",
-		center = Vector3.new(-3000, 0, 0),
+		center = Vector3.new(-25000, 0, 0),
 		radius = 360,
 		biomes = {
 			{ id = "meadow", name = "Meadow", mat = Enum.Material.Grass, part = "mane", height = 10, rough = 6,
@@ -551,8 +551,9 @@ add({
 add({
 	id = "legs", name = "Legs", cat = "Move", cost = 25, max = 3, stats = { speed = 6 },
 	stages = { land = true }, desc = "A pair of legs. More legs, more speed.",
-	build = function(k)
-		local zs = { -0.55, 0.55, 0 }
+	build = function(k, total)
+		-- A single pair stands under the middle of the body.
+		local zs = total == 1 and { 0 } or { -0.55, 0.55, 0 }
 		return { { size = V(0.9, 3.2, 0.9), at = V(0.6, -0.45, zs[k]), pivot = V(0, 1.4, 0), mirror = true, color = "body", ground = true,
 			swing = { axis = "X", amp = 35, speed = 9, mode = "move", phase = (k % 2) * math.pi },
 			children = { { size = V(1.0, 0.45, 1.4), off = V(0, -1.45, -0.25), color = "accent" } } } }
@@ -895,8 +896,8 @@ function Rig.build(stage, partIds, opts)
 
 	-- Lighter belly and, for cells, a nucleus.
 	local bellySpec = { size = bodySize * 0.9, color = "belly" }
-	local belly = makePart(bellySpec, bodySize * Vector3.new(0.9, 0.85, 0.92), colors)
-	belly.CFrame = CFrame.new(0, -R.Y * 0.16, 0)
+	local belly = makePart(bellySpec, bodySize * Vector3.new(0.94, 0.86, 0.95), colors)
+	belly.CFrame = CFrame.new(0, -R.Y * 0.2, 0)
 	belly.Parent = model
 	local bw = Instance.new("WeldConstraint")
 	bw.Part0 = body
@@ -915,6 +916,10 @@ function Rig.build(stage, partIds, opts)
 
 	local lowest = -R.Y
 	local counts = {}
+	local totals = {}
+	for _, id in ipairs(partIds) do
+		totals[id] = (totals[id] or 0) + 1
+	end
 	local motorIndex = 0
 
 	local function addPiece(spec, mirror, copyPhase)
@@ -981,7 +986,7 @@ function Rig.build(stage, partIds, opts)
 			counts[id] = (counts[id] or 0) + 1
 			local k = counts[id]
 			if k <= def.max then
-				local ok, pieces = pcall(def.build, k)
+				local ok, pieces = pcall(def.build, k, totals[id])
 				if ok and pieces then
 					for _, spec in ipairs(pieces) do
 						addPiece(spec, false, 0)
@@ -1854,6 +1859,21 @@ task.spawn(function()
 		if plantTimer > 4 then
 			plantTimer = 0
 			World.refillPlants()
+		end
+	end
+end)
+
+-- Anyone who falls out of the world comes back at their nest.
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for _, s in pairs(sessions) do
+			local root = s.root
+			if s.playing and s.character and root and (not root:IsDescendantOf(workspace) or root.Position.Y < -200) then
+				spawnCharacter(s, nil, 1)
+				spawnFollowers(s)
+				sendState(s)
+			end
 		end
 	end
 end)
@@ -3217,6 +3237,8 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "PrimordiaGui"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+-- Buttons stay clear of a phone's notch, while backgrounds may reach the screen edges.
+gui.ClipToDeviceSafeArea = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 App.gui = gui
@@ -3248,6 +3270,7 @@ local camera = workspace.CurrentCamera
 local editorAngle = 0
 local editorPitch = 0.25
 local dragging = false
+local editorLift, editorDist
 
 local function titleCamera()
 	local land = App.Config.Areas.land
@@ -3255,6 +3278,46 @@ local function titleCamera()
 	local center = land.center + Vector3.new(0, 24, 0)
 	local pos = center + Vector3.new(math.cos(t) * 230, 95, math.sin(t) * 230)
 	camera.CFrame = CFrame.lookAt(pos, center + Vector3.new(math.cos(t + 1.2) * 60, 0, math.sin(t + 1.2) * 60))
+end
+
+-- Packmates, passers-by and nearby trees are hidden on this screen only, so they don't block the view.
+local hidden = {}
+local function hideCrowd(on)
+	if on then
+		local folder = workspace:FindFirstChild("Creatures")
+		for _, d in ipairs(folder and folder:GetDescendants() or {}) do
+			if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 then
+				d.LocalTransparencyModifier = 1
+				hidden[d] = true
+			elseif d:IsA("BillboardGui") and d.Enabled then
+				d.Enabled = false
+				hidden[d] = true
+			end
+		end
+		local world = workspace:FindFirstChild("PrimordiaWorld")
+		local props = world and world:FindFirstChild("Props")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if props and root then
+			for _, d in ipairs(props:GetDescendants()) do
+				if d:IsA("BasePart") and not hidden[d] then
+					local reach = (editorDist or 20) + 4 + math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
+					if (d.Position - root.Position).Magnitude < reach then
+						d.LocalTransparencyModifier = 1
+						hidden[d] = true
+					end
+				end
+			end
+		end
+	else
+		for d in pairs(hidden) do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0
+			else
+				d.Enabled = true
+			end
+		end
+		table.clear(hidden)
+	end
 end
 
 local function editorCamera(dt)
@@ -3266,11 +3329,20 @@ local function editorCamera(dt)
 	if not dragging then
 		editorAngle += dt * 0.25
 	end
-	local size = root.Size.Magnitude
-	local dist = math.max(9, size * 2.1)
-	local focus = root.Position
+	-- Fit the whole creature, legs, wings and all, between the two panels.
+	local box, size = char:GetBoundingBox()
+	local blend = math.min(1, dt * 5)
+	local lift = box.Position.Y - root.Position.Y
+	editorLift = editorLift and editorLift + (lift - editorLift) * blend or lift
+	local tan = math.tan(math.rad(camera.FieldOfView / 2))
+	local middle, room = Editor.gap()
+	local want = math.max(9, size.Magnitude / 2 / math.min(tan * 0.85, tan * room) * 0.9)
+	editorDist = editorDist and editorDist + (want - editorDist) * blend or want
+	local dist = editorDist
+	local focus = root.Position + Vector3.new(0, editorLift, 0)
 	local offset = Vector3.new(math.sin(editorAngle) * math.cos(editorPitch), math.sin(editorPitch), math.cos(editorAngle) * math.cos(editorPitch)) * dist
-	camera.CFrame = CFrame.lookAt(focus + offset, focus)
+	-- Slide sideways so the creature sits in the middle of the free space.
+	camera.CFrame = CFrame.lookAt(focus + offset, focus) * CFrame.new(-middle * tan * dist, 0, 0)
 end
 
 RunService:BindToRenderStep("PrimordiaCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -3310,12 +3382,21 @@ local function followCharacter()
 	camera.FieldOfView = App.settings.fov
 end
 
+-- Start zoomed out far enough to see the creature and its packmates; players can zoom in after.
+local function zoomOut()
+	player.CameraMinZoomDistance = 22
+	task.delay(0.4, function()
+		player.CameraMinZoomDistance = 4
+	end)
+end
+
 ------------------------------------------------------------------ modes
 local function setMode(mode)
 	App.mode = mode
 	Title.show(mode == "title")
 	Hud.show(mode == "game")
 	Editor.show(mode == "editor")
+	hideCrowd(mode == "editor")
 	-- The thumbstick would cover the editor's buttons.
 	GuiService.TouchControlsEnabled = mode == "game"
 	if mode == "title" then
@@ -3331,6 +3412,14 @@ local function setMode(mode)
 		end
 	end
 end
+
+task.spawn(function()
+	while task.wait(0.5) do
+		if App.mode == "editor" then
+			hideCrowd(true)
+		end
+	end
+end)
 
 local starting = false
 function App.startGame(newGame)
@@ -3353,6 +3442,7 @@ function App.startGame(newGame)
 		starting = false
 		if player.Character then
 			setMode("game")
+			zoomOut()
 		else
 			Title.setBusy("Could not start. Try again.")
 		end
@@ -3408,6 +3498,7 @@ function App.setState(st)
 	App.state = st
 	App.emit("state", st)
 	if App.mode == "game" and st.area ~= oldArea then
+		zoomOut()
 		App.Fx.setLook(st.area)
 	end
 end
@@ -3909,6 +4000,16 @@ function Editor.init(App)
 		end
 	end)
 
+	-- The free space between the panels: its middle (-1 left to 1 right, scaled by the
+	-- screen's shape) and half its width, both measured in half screen heights.
+	function Editor.gap()
+		local vp = workspace.CurrentCamera.ViewportSize
+		local left = mine.AbsolutePosition.X + mine.AbsoluteSize.X
+		local right = shop.AbsolutePosition.X
+		local inset = root.AbsolutePosition.X + root.AbsoluteSize.X / 2
+		return ((left + right) / 2 - inset) / (vp.Y / 2), math.max(0.2, (right - left) / vp.Y)
+	end
+
 	function Editor.show(on)
 		root.Visible = on
 		if on then
@@ -3933,7 +4034,9 @@ function EvolveChoice.init(App)
 		Name = "EvolveChoice",
 		Text = "",
 		AutoButtonColor = false,
-		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 240, 1, 240),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.4,
 		Visible = false,
@@ -4285,8 +4388,6 @@ function Hud.init(App)
 	local C = Ui.C
 	local Config = App.Config
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local view = workspace.CurrentCamera.ViewportSize
-	local small = math.min(view.X, view.Y) <= 500
 
 	local root = Ui.make("Frame", {
 		Name = "Hud",
@@ -4413,9 +4514,8 @@ function Hud.init(App)
 	------------------------------------------------------------------ bite button
 	local bite = Ui.button(touch and "BITE" or "BITE\n<font size=\"13\">Click or F</font>", {
 		AnchorPoint = Vector2.new(1, 1),
-		-- On touch screens it sits just above Roblox's jump button, which is bigger on tablets.
-		Position = touch and UDim2.new(1, -20, 1, small and -112 or -226) or UDim2.new(1, -24, 1, -24),
-		Size = touch and small and UDim2.fromOffset(78, 78) or UDim2.fromOffset(96, 96),
+		Position = UDim2.new(1, -24, 1, -24),
+		Size = UDim2.fromOffset(96, 96),
 		TextSize = 26,
 		RichText = true,
 		Parent = root,
@@ -4424,6 +4524,18 @@ function Hud.init(App)
 	end, "danger")
 	bite:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 	Ui.stroke(bite, Color3.fromRGB(255, 200, 190), 2, 0.4)
+	if touch then
+		-- Sit just above Roblox's jump button, which is bigger on tablets.
+		local cam = workspace.CurrentCamera
+		local function place()
+			local tablet = math.min(cam.ViewportSize.X, cam.ViewportSize.Y) > 500
+			local d = tablet and 110 or 72
+			bite.Size = UDim2.fromOffset(d, d)
+			bite.Position = tablet and UDim2.new(1, -55, 1, -232) or UDim2.new(1, -24, 1, -102)
+		end
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+		place()
+	end
 
 	------------------------------------------------------------------ hints and fps
 	local hints = Ui.label("WASD move  ·  Space jump / swim up  ·  Click or F bite  ·  E edit", 14, {
@@ -4431,8 +4543,8 @@ function Hud.init(App)
 		Position = UDim2.new(0, 14, 1, -10),
 		Size = UDim2.fromOffset(560, 18),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.dim,
-		TextStrokeTransparency = 0.7,
+		TextColor3 = C.text,
+		TextStrokeTransparency = 0.3,
 		Visible = not touch,
 		Parent = root,
 	})
@@ -4655,7 +4767,9 @@ function SettingsMenu.init(App)
 		Name = "SettingsDim",
 		Text = "",
 		AutoButtonColor = false,
-		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 240, 1, 240),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.45,
 		Visible = false,
@@ -4826,7 +4940,8 @@ function TitleScreen.init(App)
 
 	-- Dark fade on the left so the menu reads well over the world.
 	local shade = Ui.make("Frame", {
-		Size = UDim2.fromScale(0.75, 1),
+		Position = UDim2.fromOffset(-120, -120),
+		Size = UDim2.new(0.75, 120, 1, 240),
 		BackgroundColor3 = C.shade,
 		BorderSizePixel = 0,
 		Parent = root,
@@ -4841,7 +4956,7 @@ function TitleScreen.init(App)
 	})
 
 	-- Floating cells drifting up the screen.
-	local bubbles = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
+	local bubbles = Ui.make("Frame", { Position = UDim2.fromOffset(-120, -120), Size = UDim2.new(1, 240, 1, 240), BackgroundTransparency = 1, ClipsDescendants = true, Parent = root })
 	local cells = {}
 	for i = 1, 16 do
 		local d = math.random(14, 60)

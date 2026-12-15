@@ -9,8 +9,6 @@ function Hud.init(App)
 	local C = Ui.C
 	local Config = App.Config
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local view = workspace.CurrentCamera.ViewportSize
-	local small = math.min(view.X, view.Y) <= 500
 
 	local root = Ui.make("Frame", {
 		Name = "Hud",
@@ -137,9 +135,8 @@ function Hud.init(App)
 	------------------------------------------------------------------ bite button
 	local bite = Ui.button(touch and "BITE" or "BITE\n<font size=\"13\">Click or F</font>", {
 		AnchorPoint = Vector2.new(1, 1),
-		-- On touch screens it sits just above Roblox's jump button, which is bigger on tablets.
-		Position = touch and UDim2.new(1, -20, 1, small and -112 or -226) or UDim2.new(1, -24, 1, -24),
-		Size = touch and small and UDim2.fromOffset(78, 78) or UDim2.fromOffset(96, 96),
+		Position = UDim2.new(1, -24, 1, -24),
+		Size = UDim2.fromOffset(96, 96),
 		TextSize = 26,
 		RichText = true,
 		Parent = root,
@@ -148,6 +145,18 @@ function Hud.init(App)
 	end, "danger")
 	bite:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 	Ui.stroke(bite, Color3.fromRGB(255, 200, 190), 2, 0.4)
+	if touch then
+		-- Sit just above Roblox's jump button, which is bigger on tablets.
+		local cam = workspace.CurrentCamera
+		local function place()
+			local tablet = math.min(cam.ViewportSize.X, cam.ViewportSize.Y) > 500
+			local d = tablet and 110 or 72
+			bite.Size = UDim2.fromOffset(d, d)
+			bite.Position = tablet and UDim2.new(1, -55, 1, -232) or UDim2.new(1, -24, 1, -102)
+		end
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+		place()
+	end
 
 	------------------------------------------------------------------ hints and fps
 	local hints = Ui.label("WASD move  ·  Space jump / swim up  ·  Click or F bite  ·  E edit", 14, {
@@ -155,8 +164,8 @@ function Hud.init(App)
 		Position = UDim2.new(0, 14, 1, -10),
 		Size = UDim2.fromOffset(560, 18),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.dim,
-		TextStrokeTransparency = 0.7,
+		TextColor3 = C.text,
+		TextStrokeTransparency = 0.3,
 		Visible = not touch,
 		Parent = root,
 	})

@@ -152,8 +152,8 @@ function Rig.build(stage, partIds, opts)
 
 	-- Lighter belly and, for cells, a nucleus.
 	local bellySpec = { size = bodySize * 0.9, color = "belly" }
-	local belly = makePart(bellySpec, bodySize * Vector3.new(0.9, 0.85, 0.92), colors)
-	belly.CFrame = CFrame.new(0, -R.Y * 0.16, 0)
+	local belly = makePart(bellySpec, bodySize * Vector3.new(0.94, 0.86, 0.95), colors)
+	belly.CFrame = CFrame.new(0, -R.Y * 0.2, 0)
 	belly.Parent = model
 	local bw = Instance.new("WeldConstraint")
 	bw.Part0 = body
@@ -172,6 +172,10 @@ function Rig.build(stage, partIds, opts)
 
 	local lowest = -R.Y
 	local counts = {}
+	local totals = {}
+	for _, id in ipairs(partIds) do
+		totals[id] = (totals[id] or 0) + 1
+	end
 	local motorIndex = 0
 
 	local function addPiece(spec, mirror, copyPhase)
@@ -238,7 +242,7 @@ function Rig.build(stage, partIds, opts)
 			counts[id] = (counts[id] or 0) + 1
 			local k = counts[id]
 			if k <= def.max then
-				local ok, pieces = pcall(def.build, k)
+				local ok, pieces = pcall(def.build, k, totals[id])
 				if ok and pieces then
 					for _, spec in ipairs(pieces) do
 						addPiece(spec, false, 0)

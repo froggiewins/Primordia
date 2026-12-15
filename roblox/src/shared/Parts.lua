@@ -373,8 +373,9 @@ add({
 add({
 	id = "legs", name = "Legs", cat = "Move", cost = 25, max = 3, stats = { speed = 6 },
 	stages = { land = true }, desc = "A pair of legs. More legs, more speed.",
-	build = function(k)
-		local zs = { -0.55, 0.55, 0 }
+	build = function(k, total)
+		-- A single pair stands under the middle of the body.
+		local zs = total == 1 and { 0 } or { -0.55, 0.55, 0 }
 		return { { size = V(0.9, 3.2, 0.9), at = V(0.6, -0.45, zs[k]), pivot = V(0, 1.4, 0), mirror = true, color = "body", ground = true,
 			swing = { axis = "X", amp = 35, speed = 9, mode = "move", phase = (k % 2) * math.pi },
 			children = { { size = V(1.0, 0.45, 1.4), off = V(0, -1.45, -0.25), color = "accent" } } } }

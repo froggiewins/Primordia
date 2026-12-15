@@ -47,6 +47,8 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "PrimordiaGui"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+-- Buttons stay clear of a phone's notch, while backgrounds may reach the screen edges.
+gui.ClipToDeviceSafeArea = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 App.gui = gui
@@ -78,6 +80,7 @@ local camera = workspace.CurrentCamera
 local editorAngle = 0
 local editorPitch = 0.25
 local dragging = false
+local editorLift, editorDist
 
 local function titleCamera()
 	local land = App.Config.Areas.land
@@ -85,6 +88,46 @@ local function titleCamera()
 	local center = land.center + Vector3.new(0, 24, 0)
 	local pos = center + Vector3.new(math.cos(t) * 230, 95, math.sin(t) * 230)
 	camera.CFrame = CFrame.lookAt(pos, center + Vector3.new(math.cos(t + 1.2) * 60, 0, math.sin(t + 1.2) * 60))
+end
+
+-- Packmates, passers-by and nearby trees are hidden on this screen only, so they don't block the view.
+local hidden = {}
+local function hideCrowd(on)
+	if on then
+		local folder = workspace:FindFirstChild("Creatures")
+		for _, d in ipairs(folder and folder:GetDescendants() or {}) do
+			if d:IsA("BasePart") and d.LocalTransparencyModifier < 1 then
+				d.LocalTransparencyModifier = 1
+				hidden[d] = true
+			elseif d:IsA("BillboardGui") and d.Enabled then
+				d.Enabled = false
+				hidden[d] = true
+			end
+		end
+		local world = workspace:FindFirstChild("PrimordiaWorld")
+		local props = world and world:FindFirstChild("Props")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if props and root then
+			for _, d in ipairs(props:GetDescendants()) do
+				if d:IsA("BasePart") and not hidden[d] then
+					local reach = (editorDist or 20) + 4 + math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
+					if (d.Position - root.Position).Magnitude < reach then
+						d.LocalTransparencyModifier = 1
+						hidden[d] = true
+					end
+				end
+			end
+		end
+	else
+		for d in pairs(hidden) do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0
+			else
+				d.Enabled = true
+			end
+		end
+		table.clear(hidden)
+	end
 end
 
 local function editorCamera(dt)
@@ -96,11 +139,20 @@ local function editorCamera(dt)
 	if not dragging then
 		editorAngle += dt * 0.25
 	end
-	local size = root.Size.Magnitude
-	local dist = math.max(9, size * 2.1)
-	local focus = root.Position
+	-- Fit the whole creature, legs, wings and all, between the two panels.
+	local box, size = char:GetBoundingBox()
+	local blend = math.min(1, dt * 5)
+	local lift = box.Position.Y - root.Position.Y
+	editorLift = editorLift and editorLift + (lift - editorLift) * blend or lift
+	local tan = math.tan(math.rad(camera.FieldOfView / 2))
+	local middle, room = Editor.gap()
+	local want = math.max(9, size.Magnitude / 2 / math.min(tan * 0.85, tan * room) * 0.9)
+	editorDist = editorDist and editorDist + (want - editorDist) * blend or want
+	local dist = editorDist
+	local focus = root.Position + Vector3.new(0, editorLift, 0)
 	local offset = Vector3.new(math.sin(editorAngle) * math.cos(editorPitch), math.sin(editorPitch), math.cos(editorAngle) * math.cos(editorPitch)) * dist
-	camera.CFrame = CFrame.lookAt(focus + offset, focus)
+	-- Slide sideways so the creature sits in the middle of the free space.
+	camera.CFrame = CFrame.lookAt(focus + offset, focus) * CFrame.new(-middle * tan * dist, 0, 0)
 end
 
 RunService:BindToRenderStep("PrimordiaCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
@@ -140,12 +192,21 @@ local function followCharacter()
 	camera.FieldOfView = App.settings.fov
 end
 
+-- Start zoomed out far enough to see the creature and its packmates; players can zoom in after.
+local function zoomOut()
+	player.CameraMinZoomDistance = 22
+	task.delay(0.4, function()
+		player.CameraMinZoomDistance = 4
+	end)
+end
+
 ------------------------------------------------------------------ modes
 local function setMode(mode)
 	App.mode = mode
 	Title.show(mode == "title")
 	Hud.show(mode == "game")
 	Editor.show(mode == "editor")
+	hideCrowd(mode == "editor")
 	-- The thumbstick would cover the editor's buttons.
 	GuiService.TouchControlsEnabled = mode == "game"
 	if mode == "title" then
@@ -161,6 +222,14 @@ local function setMode(mode)
 		end
 	end
 end
+
+task.spawn(function()
+	while task.wait(0.5) do
+		if App.mode == "editor" then
+			hideCrowd(true)
+		end
+	end
+end)
 
 local starting = false
 function App.startGame(newGame)
@@ -183,6 +252,7 @@ function App.startGame(newGame)
 		starting = false
 		if player.Character then
 			setMode("game")
+			zoomOut()
 		else
 			Title.setBusy("Could not start. Try again.")
 		end
@@ -238,6 +308,7 @@ function App.setState(st)
 	App.state = st
 	App.emit("state", st)
 	if App.mode == "game" and st.area ~= oldArea then
+		zoomOut()
 		App.Fx.setLook(st.area)
 	end
 end

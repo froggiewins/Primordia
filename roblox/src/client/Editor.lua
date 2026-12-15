@@ -372,6 +372,16 @@ function Editor.init(App)
 		end
 	end)
 
+	-- The free space between the panels: its middle (-1 left to 1 right, scaled by the
+	-- screen's shape) and half its width, both measured in half screen heights.
+	function Editor.gap()
+		local vp = workspace.CurrentCamera.ViewportSize
+		local left = mine.AbsolutePosition.X + mine.AbsoluteSize.X
+		local right = shop.AbsolutePosition.X
+		local inset = root.AbsolutePosition.X + root.AbsoluteSize.X / 2
+		return ((left + right) / 2 - inset) / (vp.Y / 2), math.max(0.2, (right - left) / vp.Y)
+	end
+
 	function Editor.show(on)
 		root.Visible = on
 		if on then

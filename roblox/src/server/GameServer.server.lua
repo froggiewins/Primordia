@@ -699,6 +699,21 @@ task.spawn(function()
 	end
 end)
 
+-- Anyone who falls out of the world comes back at their nest.
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for _, s in pairs(sessions) do
+			local root = s.root
+			if s.playing and s.character and root and (not root:IsDescendantOf(workspace) or root.Position.Y < -200) then
+				spawnCharacter(s, nil, 1)
+				spawnFollowers(s)
+				sendState(s)
+			end
+		end
+	end
+end)
+
 -- Autosave.
 task.spawn(function()
 	while true do
